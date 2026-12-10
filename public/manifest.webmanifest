@@ -1,0 +1,10 @@
+{
+  "name": "VANTIA · Control de Fresado",
+  "short_name": "VANTIA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F4F6",
+  "theme_color": "#2A2E3A",
+  "lang": "es",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

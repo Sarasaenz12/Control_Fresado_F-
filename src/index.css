@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Identidad visual provisional de VANTIA =====
+   Para aplicar la marca oficial basta con cambiar estas variables (RGB sin comas)
+   y los textos/logo en src/theme/brand.ts */
+:root {
+  --font: 'Plus Jakarta Sans';
+  --brand: 42 46 58;      /* grafito */
+  --brand-600: 33 36 46;
+  --brand-700: 24 27 35;
+  --brand-50: 244 243 252;
+  --brand-100: 232 229 250;
+  --accent: 109 93 232;   /* violeta */
+  --accent-600: 88 72 214;
+  --accent-100: 238 235 254;
+  --canvas: 244 244 246;
+  --surface: 255 255 255;
+  --line: 230 231 236;
+  --ink: 26 28 35;
+  --ink-2: 88 91 104;
+  --ink-3: 138 141 153;
+  --ok: 45 135 124;  --ok-bg: 231 244 242;
+  --warn: 170 120 56; --warn-bg: 249 241 230;
+  --bad: 180 78 108; --bad-bg: 249 236 241;
+  --info: 88 101 181; --info-bg: 238 240 250;
+  --mute: 100 104 118; --mute-bg: 239 239 243;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-canvas text-ink font-sans antialiased; -webkit-tap-highlight-color: transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; border-radius: 8px; }
+
+@layer components {
+  .card { @apply bg-surface rounded-2xl border border-line/70 shadow-card; }
+  .input { @apply w-full h-10 rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-3 transition focus:border-brand focus:ring-2 focus:ring-brand/15 outline-none disabled:bg-canvas disabled:text-ink-3; }
+  .label { @apply block text-xs font-medium text-ink-2 mb-1.5; }
+  .th { @apply text-left text-[11px] font-semibold uppercase tracking-wide text-ink-3 px-3 py-2.5 whitespace-nowrap; }
+  .td { @apply px-3 py-3 text-sm whitespace-nowrap; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap; }
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+@keyframes slideUp { from { transform: translateY(100%) } to { transform: none } }
+@keyframes slideIn { from { transform: translateX(100%) } to { transform: none } }
+.anim-in { animation: fadeIn .22s ease-out backwards; }
+.anim-up { animation: slideUp .26s cubic-bezier(.2,.8,.2,1) backwards; }
+.anim-side { animation: slideIn .26s cubic-bezier(.2,.8,.2,1) backwards; }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .card { box-shadow: none; break-inside: avoid; }
+}
