@@ -1,0 +1,50 @@
+/** Reglas de arquitectura del frontend. Ver docs/arquitectura.md */
+module.exports = {
+  forbidden: [
+    {
+      name: 'dominio-puro',
+      comment: 'domain/ son reglas de negocio puras: sin React ni capas de UI, estado o servicios.',
+      severity: 'error',
+      from: { path: '^src/domain/', pathNot: '\\.spec\\.ts$' },
+      to: { path: '^src/(pages|components|layout|store|services|data)/' },
+    },
+    {
+      name: 'dominio-sin-react',
+      severity: 'error',
+      from: { path: '^src/domain/', pathNot: '\\.spec\\.ts$' },
+      to: { path: '^node_modules/(react|react-dom|recharts|lucide-react)/' },
+    },
+    {
+      name: 'modelos-sin-dependencias',
+      comment: 'models/ solo define tipos: no depende de otras capas.',
+      severity: 'error',
+      from: { path: '^src/models/' },
+      to: { path: '^src/(pages|components|layout|store|services|data|domain)/' },
+    },
+    {
+      name: 'nadie-importa-paginas',
+      comment: 'Las páginas son hojas del árbol: solo las importa App.tsx.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: ['^src/pages/', '^src/App\\.tsx$'] },
+      to: { path: '^src/pages/' },
+    },
+    {
+      name: 'componentes-sin-paginas-ni-layout',
+      severity: 'error',
+      from: { path: '^src/components/' },
+      to: { path: '^src/(pages|layout)/' },
+    },
+    {
+      name: 'sin-circulares',
+      severity: 'warn',
+      from: {},
+      to: { circular: true },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.json' },
+    exclude: { path: '\\.spec\\.ts$|^src/test/' },
+  },
+}

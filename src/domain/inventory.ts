@@ -3,13 +3,34 @@ import type { AppState, Catalogs, Disc, DiscReference, DiscStatus, InventoryMove
 import type { Tone } from './labels'
 import { fdate as fd } from './labels'
 
-export const DISC_STATUS_LABEL: Record<DiscStatus, string> = { disponible: 'Disponible', en_uso: 'En utilización', retirado: 'Retirado', eliminado: 'Eliminado' }
-export const DISC_STATUS_TONE: Record<DiscStatus, Tone> = { disponible: 'ok', en_uso: 'brand', retirado: 'mute', eliminado: 'bad' }
-export const ORIGIN_LABEL_DISC = { ingreso: 'Ingreso registrado', historico: 'Histórico (ingreso no documentado)', manual: 'Creado en verificación (ingreso no documentado)' } as const
-export const MOVE_LABEL: Record<MovementType, string> = {
-  ingreso: 'Ingreso', entrega: 'Entrega', asignacion: 'Asignación de número', devolucion: 'Devolución y retiro', correccion: 'Corrección', importacion: 'Importación histórica',
+export const DISC_STATUS_LABEL: Record<DiscStatus, string> = {
+  disponible: 'Disponible',
+  en_uso: 'En utilización',
+  retirado: 'Retirado',
+  eliminado: 'Eliminado',
 }
-export const MOVE_TONE: Record<MovementType, Tone> = { ingreso: 'ok', entrega: 'brand', asignacion: 'info', devolucion: 'mute', correccion: 'warn', importacion: 'info' }
+export const DISC_STATUS_TONE: Record<DiscStatus, Tone> = { disponible: 'ok', en_uso: 'brand', retirado: 'mute', eliminado: 'bad' }
+export const ORIGIN_LABEL_DISC = {
+  ingreso: 'Ingreso registrado',
+  historico: 'Histórico (ingreso no documentado)',
+  manual: 'Creado en verificación (ingreso no documentado)',
+} as const
+export const MOVE_LABEL: Record<MovementType, string> = {
+  ingreso: 'Ingreso',
+  entrega: 'Entrega',
+  asignacion: 'Asignación de número',
+  devolucion: 'Devolución y retiro',
+  correccion: 'Corrección',
+  importacion: 'Importación histórica',
+}
+export const MOVE_TONE: Record<MovementType, Tone> = {
+  ingreso: 'ok',
+  entrega: 'brand',
+  asignacion: 'info',
+  devolucion: 'mute',
+  correccion: 'warn',
+  importacion: 'info',
+}
 
 export const PENDING_NUMBER = 'Pendiente de asignar'
 const nm = (l: { id: string; name: string }[], id?: string) => l.find((x) => x.id === id)?.name ?? ''
@@ -35,7 +56,7 @@ export const discNumber = (d?: Disc) => d?.number ?? PENDING_NUMBER
 export const discLabelById = (s: AppState, id?: string | null) => {
   if (!id) return '—'
   const d = s.discs.find((x) => x.id === id)
-  return d ? d.number ?? PENDING_NUMBER : '—'
+  return d ? (d.number ?? PENDING_NUMBER) : '—'
 }
 /** Busca un disco por identificador interno o por número («252», «#252» o «ZR-00175»). */
 export const findDisc = (s: AppState, key: string) => {
@@ -60,10 +81,14 @@ export const seqValue = (n?: string) => (n && SEQ_RE.test(n) ? parseInt(n.slice(
 
 /** Siguiente número consecutivo sugerido (nunca reutiliza números existentes, incluidos los de discos retirados). */
 export function nextDiscNumbers(s: AppState, count: number, skip: string[] = []) {
-  const used = new Set([...s.discs.map((d) => d.number).filter(Boolean) as string[], ...skip])
+  const used = new Set([...(s.discs.map((d) => d.number).filter(Boolean) as string[]), ...skip])
   let n = Math.max(0, ...s.discs.map((d) => seqValue(d.number)), ...skip.map(seqValue))
   const out: string[] = []
-  while (out.length < count) { n++; const v = `#${n}`; if (!used.has(v)) out.push(v) }
+  while (out.length < count) {
+    n++
+    const v = `#${n}`
+    if (!used.has(v)) out.push(v)
+  }
   return out
 }
 
@@ -81,7 +106,9 @@ export function availableUnits(s: AppState, referenceId?: string) {
 export function stockByReference(s: AppState) {
   const m = new Map<string, number>()
   s.catalogs.references.forEach((r) => m.set(r.id, 0))
-  s.discs.forEach((d) => { if (d.status === 'disponible' && d.reference) m.set(d.reference, (m.get(d.reference) ?? 0) + 1) })
+  s.discs.forEach((d) => {
+    if (d.status === 'disponible' && d.reference) m.set(d.reference, (m.get(d.reference) ?? 0) + 1)
+  })
   return m
 }
 
@@ -93,9 +120,10 @@ export function numberError(s: AppState, number: string, selfId?: string) {
   const n = normalizeNumber(raw)
   if (!SEQ_RE.test(n)) return 'El número de disco debe ser un entero positivo de hasta 7 cifras.'
   const other = s.discs.find((d) => d.id !== selfId && d.number === n)
-  if (other) return other.status === 'retirado' || other.status === 'eliminado'
-    ? `El número ${n} perteneció a un disco ya retirado. Los números no se reutilizan.`
-    : `El número ${n} ya está asignado a otro disco.`
+  if (other)
+    return other.status === 'retirado' || other.status === 'eliminado'
+      ? `El número ${n} perteneció a un disco ya retirado. Los números no se reutilizan.`
+      : `El número ${n} ya está asignado a otro disco.`
   return null
 }
 
@@ -103,19 +131,24 @@ export function numberError(s: AppState, number: string, selfId?: string) {
 export type StockState = 'disponible' | 'bajo' | 'agotado'
 export const STOCK_LABEL: Record<StockState, string> = { disponible: 'Disponible', bajo: 'Stock bajo', agotado: 'Agotado' }
 export const STOCK_TONE: Record<StockState, Tone> = { disponible: 'ok', bajo: 'warn', agotado: 'bad' }
-export const minStockOf = (s: AppState, r?: DiscReference) => (r?.minStock ?? s.settings.inventory.minStock ?? 0)
+export const minStockOf = (s: AppState, r?: DiscReference) => r?.minStock ?? s.settings.inventory.minStock ?? 0
 export const stockState = (qty: number, min: number): StockState => (qty <= 0 ? 'agotado' : qty <= min ? 'bajo' : 'disponible')
 /** Existencias por referencia con su mínimo y estado. */
 export function stockLevels(s: AppState, includeInactive = false) {
   const stock = stockByReference(s)
-  return s.catalogs.references.filter((r) => includeInactive || r.active).map((r) => {
-    const qty = stock.get(r.id) ?? 0
-    const min = minStockOf(s, r)
-    return { r, qty, min, state: stockState(qty, min) }
-  })
+  return s.catalogs.references
+    .filter((r) => includeInactive || r.active)
+    .map((r) => {
+      const qty = stock.get(r.id) ?? 0
+      const min = minStockOf(s, r)
+      return { r, qty, min, state: stockState(qty, min) }
+    })
 }
 /** Referencias activas que necesitan reposición (stock bajo o agotado). */
-export const restockList = (s: AppState) => stockLevels(s).filter((x) => x.state !== 'disponible').sort((a, b) => a.qty - b.qty || a.r.name.localeCompare(b.r.name))
+export const restockList = (s: AppState) =>
+  stockLevels(s)
+    .filter((x) => x.state !== 'disponible')
+    .sort((a, b) => a.qty - b.qty || a.r.name.localeCompare(b.r.name))
 
 /**
  * Regla de integración con fresados: los trabajos nuevos solo se asignan a discos en utilización.
@@ -128,15 +161,19 @@ export function millingCheck(s: AppState, discId: string, milledAt?: string): { 
   if (d.status === 'disponible') return { error: `El disco ${label} sigue en el inventario disponible. Registra primero su entrega.` }
   if (d.status === 'retirado' || d.status === 'eliminado') {
     const st = DISC_STATUS_LABEL[d.status].toLowerCase()
-    if (!d.finishedAt) return { error: `El disco ${label} está ${st} sin fecha final registrada. Complétala en la ficha del disco antes de registrar trabajos retrospectivos.` }
+    if (!d.finishedAt)
+      return { error: `El disco ${label} está ${st} sin fecha final registrada. Complétala en la ficha del disco antes de registrar trabajos retrospectivos.` }
     if (!milledAt) return { error: `El disco ${label} está ${st}. Para un registro retrospectivo indica la fecha real de fresado.` }
     const m = milledAt.slice(0, 10)
     if (m > d.finishedAt.slice(0, 10) || (d.deliveredAt && m < d.deliveredAt.slice(0, 10))) {
-      return { error: `El disco ${label} se utilizó ${d.deliveredAt ? `del ${fd(d.deliveredAt)} ` : ''}hasta el ${fd(d.finishedAt)}. La fecha de fresado está fuera de ese periodo.` }
+      return {
+        error: `El disco ${label} se utilizó ${d.deliveredAt ? `del ${fd(d.deliveredAt)} ` : ''}hasta el ${fd(d.finishedAt)}. La fecha de fresado está fuera de ese periodo.`,
+      }
     }
     return { warning: `Registro retrospectivo: el disco ${label} está ${st}, pero la fecha de fresado corresponde a su periodo de utilización.` }
   }
-  if (milledAt && d.deliveredAt && milledAt.slice(0, 10) < d.deliveredAt.slice(0, 10)) return { warning: `La fecha de fresado es anterior a la entrega del disco ${label} (${fd(d.deliveredAt)}). Verifica la fecha.` }
+  if (milledAt && d.deliveredAt && milledAt.slice(0, 10) < d.deliveredAt.slice(0, 10))
+    return { warning: `La fecha de fresado es anterior a la entrega del disco ${label} (${fd(d.deliveredAt)}). Verifica la fecha.` }
   return {}
 }
 

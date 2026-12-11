@@ -17,9 +17,11 @@ export function migrateState(saved: any): AppState | null {
   // Ubicaciones: se recuperan si una versión intermedia las había retirado del catálogo
   if (!st.catalogs.locations) st = { ...st, catalogs: { ...st.catalogs, locations: SEED_CATALOGS.locations } }
   // La gráfica personalizada de demostración se retira: solo se muestran las que cree el usuario
-  if (st.charts.some((c) => c.id === 'CH1' && c.name === 'Coronas por disco (zirconio)')) st = { ...st, charts: st.charts.filter((c) => !(c.id === 'CH1' && c.name === 'Coronas por disco (zirconio)')) }
+  if (st.charts.some((c) => c.id === 'CH1' && c.name === 'Coronas por disco (zirconio)'))
+    st = { ...st, charts: st.charts.filter((c) => !(c.id === 'CH1' && c.name === 'Coronas por disco (zirconio)')) }
   // Reprocesos guardados antes del campo «fresado autorizado»: se completan con el mismo criterio de los datos ficticios
-  if (st.reprocesses.some((r) => r.millingAuthorized === undefined)) st = { ...st, reprocesses: st.reprocesses.map((r, i) => (r.millingAuthorized === undefined ? { ...r, millingAuthorized: i % 3 !== 2 } : r)) }
+  if (st.reprocesses.some((r) => r.millingAuthorized === undefined))
+    st = { ...st, reprocesses: st.reprocesses.map((r, i) => (r.millingAuthorized === undefined ? { ...r, millingAuthorized: i % 3 !== 2 } : r)) }
   return st
 }
 
@@ -52,7 +54,16 @@ function v3to4(st: AppState): AppState {
     invoices: [],
     movements,
     settings: { ...st.settings, inventory: { defaultRecipient: 'Edgar', defaultArea: 'laboratorio', minStock: 2 }, monthlyReport: {} },
-    audit: [...st.audit, { id: 'E-MIG4', at: new Date().toISOString().slice(0, 19), type: 'inventario', title: 'Datos actualizados a la versión 4 (inventario de discos)', detail: `${discs.length} discos existentes conservados como históricos · ${units.length} unidades de demostración agregadas` }],
+    audit: [
+      ...st.audit,
+      {
+        id: 'E-MIG4',
+        at: new Date().toISOString().slice(0, 19),
+        type: 'inventario',
+        title: 'Datos actualizados a la versión 4 (inventario de discos)',
+        detail: `${discs.length} discos existentes conservados como históricos · ${units.length} unidades de demostración agregadas`,
+      },
+    ],
   }
 }
 
@@ -65,13 +76,18 @@ function v4to5(st: AppState): AppState {
     const name = inv.supplier?.trim()
     if (!name) return
     let item = suppliers.find((x) => x.name.toLowerCase() === name.toLowerCase())
-    if (!item) { item = { id: 'prov_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name, active: true }; suppliers.push(item) }
+    if (!item) {
+      item = { id: 'prov_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name, active: true }
+      suppliers.push(item)
+    }
     supplierOf.set(inv.id, item.id)
   })
   const discs = st.discs.map((d) => (d.invoiceId && supplierOf.has(d.invoiceId) && !d.supplier ? { ...d, supplier: supplierOf.get(d.invoiceId) } : d))
   const movements = st.movements.map((m) => (m.invoiceId && supplierOf.has(m.invoiceId) && !m.supplier ? { ...m, supplier: supplierOf.get(m.invoiceId) } : m))
   const charts = st.charts.map((c) => {
-    const f: any = { ...c.filters }; delete f.location; delete f.invoice
+    const f: any = { ...c.filters }
+    delete f.location
+    delete f.invoice
     const bad = (d?: string) => d === 'ubicacion' || d === 'factura'
     return { ...c, filters: f, dimension: bad(c.dimension) ? 'referencia' : c.dimension, series: bad(c.series) ? undefined : c.series } as typeof c
   })
@@ -79,9 +95,20 @@ function v4to5(st: AppState): AppState {
     ...st,
     version: SCHEMA_VERSION,
     catalogs: { ...rest, suppliers } as Catalogs,
-    discs, movements, charts,
+    discs,
+    movements,
+    charts,
     invoices: st.invoices ?? [],
     settings: { ...st.settings, inventory: { ...st.settings.inventory, minStock: st.settings.inventory?.minStock ?? 2 } },
-    audit: [...st.audit, { id: 'E-MIG5', at: new Date().toISOString().slice(0, 19), type: 'inventario', title: 'Inventario simplificado por referencia (versión 5)', detail: `Se conservan facturas, ubicaciones y registros anteriores. ${suppliers.length} proveedores disponibles. Stock mínimo general: ${st.settings.inventory?.minStock ?? 2}.` }],
+    audit: [
+      ...st.audit,
+      {
+        id: 'E-MIG5',
+        at: new Date().toISOString().slice(0, 19),
+        type: 'inventario',
+        title: 'Inventario simplificado por referencia (versión 5)',
+        detail: `Se conservan facturas, ubicaciones y registros anteriores. ${suppliers.length} proveedores disponibles. Stock mínimo general: ${st.settings.inventory?.minStock ?? 2}.`,
+      },
+    ],
   }
 }

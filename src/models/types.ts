@@ -2,16 +2,32 @@
 
 export type ID = string
 
-export interface CatalogItem { id: ID; name: string; active: boolean }
-export interface ProcedureType extends CatalogItem { requiresMilling: boolean; defaultMaterial?: ID }
+export interface CatalogItem {
+  id: ID
+  name: string
+  active: boolean
+}
+export interface ProcedureType extends CatalogItem {
+  requiresMilling: boolean
+  defaultMaterial?: ID
+}
 
 /** Diámetro del disco (p. ej. 98 mm). */
-export interface Diameter extends CatalogItem { mm: number }
+export interface Diameter extends CatalogItem {
+  mm: number
+}
 /** Altura / espesor del disco. */
-export interface Thickness extends CatalogItem { mm?: number }
+export interface Thickness extends CatalogItem {
+  mm?: number
+}
 /** Referencia comercial: combinación de material, marca, tipo, diámetro, altura y color. */
 export interface DiscReference extends CatalogItem {
-  material: ID; brand: ID; type: ID; diameter: ID; thickness: ID; color: ID
+  material: ID
+  brand: ID
+  type: ID
+  diameter: ID
+  thickness: ID
+  color: ID
   /** Código comercial original (opcional). */
   code?: string
   /** Stock mínimo propio de la referencia; si no se indica, aplica el mínimo general. */
@@ -37,8 +53,16 @@ export interface Catalogs {
 }
 export type CatalogKey = keyof Catalogs
 
-export interface Client { id: ID; name: string; clinic: string; area: ID }
-export interface Patient { id: ID; name: string }
+export interface Client {
+  id: ID
+  name: string
+  clinic: string
+  area: ID
+}
+export interface Patient {
+  id: ID
+  name: string
+}
 
 /** Estado del disco físico. «Eliminado» es un estado físico, no un borrado del registro. */
 export type DiscStatus = 'disponible' | 'en_uso' | 'retirado' | 'eliminado'
@@ -52,10 +76,15 @@ export type DiscOrigin = 'ingreso' | 'historico' | 'manual'
 export interface Disc {
   id: ID
   number?: string
-  material: ID; brand: ID; color: ID; thickness: ID
+  material: ID
+  brand: ID
+  color: ID
+  thickness: ID
   /** Área a la que se entregó ('' mientras está en inventario). */
   area: ID
-  reference?: ID; type?: ID; diameter?: ID
+  reference?: ID
+  type?: ID
+  diameter?: ID
   status: DiscStatus
   origin: DiscOrigin
   /** Proveedor del ingreso (catálogo de proveedores). */
@@ -89,7 +118,12 @@ export interface PurchaseInvoice {
 }
 
 export type MovementType = 'ingreso' | 'entrega' | 'asignacion' | 'devolucion' | 'correccion' | 'importacion'
-export interface MovementCorrection { at: string; reason: string; before: string; after: string }
+export interface MovementCorrection {
+  at: string
+  reason: string
+  before: string
+  after: string
+}
 export interface InventoryMovement {
   id: ID
   /** Momento del registro en el aplicativo */
@@ -132,7 +166,13 @@ export interface OrderLine {
   notes?: string
 }
 
-export interface OrderDocument { id: ID; name: string; kind: 'pdf' | 'foto'; source: string; receivedAt: string }
+export interface OrderDocument {
+  id: ID
+  name: string
+  kind: 'pdf' | 'foto'
+  source: string
+  receivedAt: string
+}
 
 export interface Order {
   id: ID // número único 00028
@@ -202,8 +242,21 @@ export interface Discrepancy {
 }
 
 export type AuditType =
-  | 'orden_creada' | 'sincronizacion' | 'pago' | 'autorizacion' | 'verificacion' | 'discrepancia'
-  | 'reproceso' | 'correccion' | 'eliminacion' | 'disco' | 'importacion' | 'documento' | 'catalogo' | 'conflicto' | 'inventario'
+  | 'orden_creada'
+  | 'sincronizacion'
+  | 'pago'
+  | 'autorizacion'
+  | 'verificacion'
+  | 'discrepancia'
+  | 'reproceso'
+  | 'correccion'
+  | 'eliminacion'
+  | 'disco'
+  | 'importacion'
+  | 'documento'
+  | 'catalogo'
+  | 'conflicto'
+  | 'inventario'
 export interface AuditEvent {
   id: ID
   at: string
@@ -218,8 +271,14 @@ export interface AuditEvent {
 }
 
 export type ReviewIssue =
-  | 'ilegible' | 'baja_calidad' | 'sin_numero' | 'incompleta' | 'duplicada' | 'proc_desconocido' | 'diferencia_sheets' | 'autorizacion_ambigua'
-export interface ExtractedLine { procedure?: ID; raw: string; qty?: number; authStatus?: AuthStatus; material?: ID }
+  'ilegible' | 'baja_calidad' | 'sin_numero' | 'incompleta' | 'duplicada' | 'proc_desconocido' | 'diferencia_sheets' | 'autorizacion_ambigua'
+export interface ExtractedLine {
+  procedure?: ID
+  raw: string
+  qty?: number
+  authStatus?: AuthStatus
+  material?: ID
+}
 export interface ReviewDoc {
   id: ID
   fileName: string
@@ -266,15 +325,40 @@ export interface Conflict {
   choice?: 'local' | 'remoto'
 }
 
-export type Metric = 'physical' | 'valid' | 'discs' | 'orders' | 'discrepancies' | 'reprocesses' | 'stock' | 'intakes' | 'outputs' | 'retired' | 'usage_days' | 'low_refs' | 'out_refs' | 'units_per_disc'
-export type Dimension = 'fecha' | 'procedimiento' | 'material' | 'marca' | 'color' | 'espesor' | 'area' | 'cliente' | 'disco' | 'estado' | 'motivo' | 'referencia' | 'tipo'
+export type Metric =
+  | 'physical'
+  | 'valid'
+  | 'discs'
+  | 'orders'
+  | 'discrepancies'
+  | 'reprocesses'
+  | 'stock'
+  | 'intakes'
+  | 'outputs'
+  | 'retired'
+  | 'usage_days'
+  | 'low_refs'
+  | 'out_refs'
+  | 'units_per_disc'
+export type Dimension =
+  'fecha' | 'procedimiento' | 'material' | 'marca' | 'color' | 'espesor' | 'area' | 'cliente' | 'disco' | 'estado' | 'motivo' | 'referencia' | 'tipo'
 export type ChartType = 'bar' | 'hbar' | 'line' | 'pie' | 'donut' | 'area' | 'table'
 export type Granularity = 'dia' | 'semana' | 'mes' | 'anio'
 
 export interface Filters {
-  from?: string; to?: string
-  area?: ID; material?: ID; procedure?: ID; brand?: ID; color?: ID; thickness?: ID; client?: ID; disc?: ID; status?: VerificationStatus
-  reference?: ID; dtype?: ID
+  from?: string
+  to?: string
+  area?: ID
+  material?: ID
+  procedure?: ID
+  brand?: ID
+  color?: ID
+  thickness?: ID
+  client?: ID
+  disc?: ID
+  status?: VerificationStatus
+  reference?: ID
+  dtype?: ID
 }
 
 export interface ChartConfig {
@@ -306,7 +390,18 @@ export interface Settings {
   monthlyReport: { millingUnit?: 'physical' | 'valid' | 'records' }
 }
 
-export interface ImportBatch { id: ID; at: string; source: string; fileName: string; found: number; valid: number; duplicates: number; incomplete: number; imported: number; review: number }
+export interface ImportBatch {
+  id: ID
+  at: string
+  source: string
+  fileName: string
+  found: number
+  valid: number
+  duplicates: number
+  incomplete: number
+  imported: number
+  review: number
+}
 
 export interface AppState {
   version: number

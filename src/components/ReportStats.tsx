@@ -9,8 +9,15 @@ export const SummarySlot = createContext<HTMLElement | null>(null)
 export function ReportStats({ children, cols = 4 }: { children: React.ReactNode; cols?: 3 | 4 | 5 }) {
   const slot = useContext(SummarySlot)
   const grid = (
-    <div className={cx('grid grid-cols-2 gap-2', cols === 3 ? 'md:grid-cols-3' : cols === 5 ? 'md:grid-cols-3 xl:grid-cols-5' : 'md:grid-cols-4',
-      '[&>*]:!border-0 [&>*]:!bg-canvas/70 [&>*]:!p-3 [&>*]:!shadow-none [&>*]:!ring-0')}>{children}</div>
+    <div
+      className={cx(
+        'grid grid-cols-2 gap-2',
+        cols === 3 ? 'md:grid-cols-3' : cols === 5 ? 'md:grid-cols-3 xl:grid-cols-5' : 'md:grid-cols-4',
+        '[&>*]:!border-0 [&>*]:!bg-canvas/70 [&>*]:!p-3 [&>*]:!shadow-none [&>*]:!ring-0',
+      )}
+    >
+      {children}
+    </div>
   )
   return slot ? createPortal(grid, slot) : grid
 }

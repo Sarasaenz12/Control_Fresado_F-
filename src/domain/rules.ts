@@ -63,24 +63,60 @@ export function reconcileDiscrepancies(s: AppState, now: string): AppState {
       const hasRecs = lineRecords(s, l).length > 0
       // Pendientes de cotización, rechazados o sin fresado no generan discrepancias
       if (!isMillable(s, l) || !hasRecs) {
-        if (open) discs = discs.map((d) => d === open ? { ...d, status: 'resuelta', resolvedAt: now, resolution: 'Cerrada: el procedimiento ya no requiere verificación.' } : d)
+        if (open)
+          discs = discs.map((d) =>
+            d === open ? { ...d, status: 'resuelta', resolvedAt: now, resolution: 'Cerrada: el procedimiento ya no requiere verificación.' } : d,
+          )
         continue
       }
       const v = validQty(s, l)
       if (v === l.authorized) {
         if (open) {
-          discs = discs.map((d) => d === open ? { ...d, milled: v, status: 'resuelta', resolvedAt: now, resolution: 'Resuelta automáticamente: las unidades válidas coinciden con las autorizadas.' } : d)
-          audit.push({ id: 'E' + Date.now().toString(36) + n++, at: now, type: 'discrepancia', title: `Discrepancia resuelta automáticamente (${o.id})`, orderId: o.id })
+          discs = discs.map((d) =>
+            d === open
+              ? {
+                  ...d,
+                  milled: v,
+                  status: 'resuelta',
+                  resolvedAt: now,
+                  resolution: 'Resuelta automáticamente: las unidades válidas coinciden con las autorizadas.',
+                }
+              : d,
+          )
+          audit.push({
+            id: 'E' + Date.now().toString(36) + n++,
+            at: now,
+            type: 'discrepancia',
+            title: `Discrepancia resuelta automáticamente (${o.id})`,
+            orderId: o.id,
+          })
         }
         continue
       }
       const type = v < l.authorized ? 'faltante' : 'excedente'
       if (open) {
-        if (open.milled !== v || open.type !== type || open.authorized !== l.authorized) discs = discs.map((d) => d === open ? { ...d, milled: v, type, authorized: l.authorized } : d)
+        if (open.milled !== v || open.type !== type || open.authorized !== l.authorized)
+          discs = discs.map((d) => (d === open ? { ...d, milled: v, type, authorized: l.authorized } : d))
       } else {
-        const d: Discrepancy = { id: 'X' + String(++n).padStart(4, '0') + Date.now().toString(36).slice(-3), orderId: o.id, lineId: l.id, type, authorized: l.authorized, milled: v, detectedAt: now, status: 'abierta', auto: true }
+        const d: Discrepancy = {
+          id: 'X' + String(++n).padStart(4, '0') + Date.now().toString(36).slice(-3),
+          orderId: o.id,
+          lineId: l.id,
+          type,
+          authorized: l.authorized,
+          milled: v,
+          detectedAt: now,
+          status: 'abierta',
+          auto: true,
+        }
         discs.push(d)
-        audit.push({ id: 'E' + Date.now().toString(36) + n, at: now, type: 'discrepancia', title: `Discrepancia detectada: ${type === 'faltante' ? `faltan ${l.authorized - v}` : `sobran ${v - l.authorized}`} u.`, orderId: o.id })
+        audit.push({
+          id: 'E' + Date.now().toString(36) + n,
+          at: now,
+          type: 'discrepancia',
+          title: `Discrepancia detectada: ${type === 'faltante' ? `faltan ${l.authorized - v}` : `sobran ${v - l.authorized}`} u.`,
+          orderId: o.id,
+        })
       }
     }
   }
