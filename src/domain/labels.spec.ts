@@ -40,7 +40,8 @@ describe('utilidades', () => {
     expect(plural(3, 'pieza', 'piezas')).toBe('3 piezas')
   })
   it('uid lleva prefijo y no se repite', () => {
-    const a = uid('X'), b = uid('X')
+    const a = uid('X'),
+      b = uid('X')
     expect(a.startsWith('X')).toBe(true)
     expect(a).not.toBe(b)
   })

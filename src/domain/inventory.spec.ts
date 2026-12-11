@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { crearEstado, disco, registro } from '../test/estado'
 import {
-  availableUnits, daysBetween, discLabelById, discNumber, discUsage, findDisc, matchReferences, millingCheck, nextDiscNumbers,
-  normalizeNumber, numberError, PENDING_NUMBER, referenceFull, referenceName, referenceShort, restockList, stockLevels, stockState,
+  availableUnits,
+  daysBetween,
+  discLabelById,
+  discNumber,
+  discUsage,
+  findDisc,
+  matchReferences,
+  millingCheck,
+  nextDiscNumbers,
+  normalizeNumber,
+  numberError,
+  PENDING_NUMBER,
+  referenceFull,
+  referenceName,
+  referenceShort,
+  restockList,
+  stockLevels,
+  stockState,
 } from './inventory'
 
 describe('normalizeNumber', () => {
@@ -43,10 +59,7 @@ describe('nextDiscNumbers (consecutivo global, sin reutilizar)', () => {
 
 describe('numberError', () => {
   const s = crearEstado({
-    discs: [
-      disco({ id: 'A', number: '#10', status: 'en_uso' }),
-      disco({ id: 'B', number: '#11', status: 'retirado' }),
-    ],
+    discs: [disco({ id: 'A', number: '#10', status: 'en_uso' }), disco({ id: 'B', number: '#11', status: 'retirado' })],
   })
 
   it('exige un número', () => expect(numberError(s, '  ')).toMatch(/obligatorio/))
@@ -163,7 +176,10 @@ describe('uso y fechas', () => {
 describe('nombres de referencia', () => {
   const catalogs = {
     diameters: [{ id: 'd98', name: '98', mm: 98 }],
-    thicknesses: [{ id: 't18', name: '18 mm', mm: 18 }, { id: 'tx', name: '14 mm' }],
+    thicknesses: [
+      { id: 't18', name: '18 mm', mm: 18 },
+      { id: 'tx', name: '14 mm' },
+    ],
     colors: [{ id: 'a2', name: 'A2' }],
     brands: [{ id: 'b1', name: 'Aidite' }],
     discTypes: [{ id: 'st', name: 'ST' }],

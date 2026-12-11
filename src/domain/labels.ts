@@ -3,7 +3,11 @@ import type { AuthStatus, DiscrepancyType, LineStatus, OrderOrigin, PaymentStatu
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'mute' | 'brand'
 
 export const VERIF_LABEL: Record<VerificationStatus, string> = {
-  pendiente: 'Pendiente de verificar', parcial: 'Parcialmente completa', discrepancias: 'Con discrepancias', completa: 'Completa', no_requiere: 'No requiere fresado',
+  pendiente: 'Pendiente de verificar',
+  parcial: 'Parcialmente completa',
+  discrepancias: 'Con discrepancias',
+  completa: 'Completa',
+  no_requiere: 'No requiere fresado',
 }
 export const VERIF_TONE: Record<VerificationStatus, Tone> = { pendiente: 'info', parcial: 'warn', discrepancias: 'bad', completa: 'ok', no_requiere: 'mute' }
 export const PAY_LABEL: Record<PaymentStatus, string> = { pendiente: 'Pendiente', parcial: 'Parcialmente pagada', pagada: 'Pagada' }
@@ -11,21 +15,44 @@ export const PAY_TONE: Record<PaymentStatus, Tone> = { pendiente: 'mute', parcia
 export const AUTH_LABEL: Record<AuthStatus, string> = { autorizado: 'Autorizado', pendiente_cotizacion: 'Pendiente de cotización', rechazado: 'Rechazado' }
 export const AUTH_TONE: Record<AuthStatus, Tone> = { autorizado: 'ok', pendiente_cotizacion: 'warn', rechazado: 'mute' }
 export const LINE_LABEL: Record<LineStatus, string> = {
-  pendiente: 'Pendiente', verificado: 'Verificado', discrepancia: 'Discrepancia', pendiente_cotizacion: 'En cotización', rechazado: 'Rechazado', no_requiere: 'No requiere fresado',
+  pendiente: 'Pendiente',
+  verificado: 'Verificado',
+  discrepancia: 'Discrepancia',
+  pendiente_cotizacion: 'En cotización',
+  rechazado: 'Rechazado',
+  no_requiere: 'No requiere fresado',
 }
-export const LINE_TONE: Record<LineStatus, Tone> = { pendiente: 'info', verificado: 'ok', discrepancia: 'bad', pendiente_cotizacion: 'warn', rechazado: 'mute', no_requiere: 'mute' }
+export const LINE_TONE: Record<LineStatus, Tone> = {
+  pendiente: 'info',
+  verificado: 'ok',
+  discrepancia: 'bad',
+  pendiente_cotizacion: 'warn',
+  rechazado: 'mute',
+  no_requiere: 'mute',
+}
 export const ORIGIN_LABEL: Record<OrderOrigin, string> = { sheets: 'Google Sheets', pdf: 'PDF / fotografía', manual: 'Formulario manual' }
 export const DISC_TYPE_LABEL: Record<DiscrepancyType, string> = {
-  faltante: 'Cantidad inferior a la autorizada', excedente: 'Cantidad superior a la autorizada', informacion: 'Diferencia en la información', manual: 'Otra inconsistencia',
+  faltante: 'Cantidad inferior a la autorizada',
+  excedente: 'Cantidad superior a la autorizada',
+  informacion: 'Diferencia en la información',
+  manual: 'Otra inconsistencia',
 }
 export const ISSUE_LABEL: Record<ReviewIssue, string> = {
-  ilegible: 'PDF ilegible', baja_calidad: 'Fotografía de baja calidad', sin_numero: 'Número de orden no identificado', incompleta: 'Información incompleta',
-  duplicada: 'Posible orden duplicada', proc_desconocido: 'Procedimiento desconocido', diferencia_sheets: 'Diferencia Sheets vs PDF', autorizacion_ambigua: 'Autorización ambigua',
+  ilegible: 'PDF ilegible',
+  baja_calidad: 'Fotografía de baja calidad',
+  sin_numero: 'Número de orden no identificado',
+  incompleta: 'Información incompleta',
+  duplicada: 'Posible orden duplicada',
+  proc_desconocido: 'Procedimiento desconocido',
+  diferencia_sheets: 'Diferencia Sheets vs PDF',
+  autorizacion_ambigua: 'Autorización ambigua',
 }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 let DATE_FMT: 'dd/mm/aaaa' | 'aaaa-mm-dd' | 'dd mmm aaaa' = 'dd/mm/aaaa'
-export const setDateFormat = (f: typeof DATE_FMT) => { DATE_FMT = f }
+export const setDateFormat = (f: typeof DATE_FMT) => {
+  DATE_FMT = f
+}
 export function fdate(iso?: string) {
   if (!iso) return '—'
   const [y, m, d] = iso.slice(0, 10).split('-')

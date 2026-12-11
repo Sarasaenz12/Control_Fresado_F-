@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { crearEstado, disco, linea, orden, registro } from '../test/estado'
 import {
-  diffLabel, discAreaWarning, isMillable, lineStatus, orderProgress, orderStatus,
-  physicalQty, reconcileDiscrepancies, recordsOfDisc, requiresMilling, validQty,
+  diffLabel,
+  discAreaWarning,
+  isMillable,
+  lineStatus,
+  orderProgress,
+  orderStatus,
+  physicalQty,
+  reconcileDiscrepancies,
+  recordsOfDisc,
+  requiresMilling,
+  validQty,
 } from './rules'
 
 describe('lineStatus', () => {
