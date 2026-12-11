@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Check requerido para poder mergear: lint, formato, tipos, arquitectura, build, pruebas,
+  # cobertura mínima y puerta de calidad de SonarQube Cloud.
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # SonarQube necesita el historial para detectar código nuevo
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Sin scripts de ciclo de vida de paquetes de terceros.
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - name: Reglas de arquitectura (capas)
+        run: npm run arquitectura
+      - run: npm run build
+      - name: Pruebas con cobertura mínima
+        run: npm run test:cov
+      - name: Puerta de calidad de SonarQube Cloud
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Aviso — SonarQube sin configurar
+        if: env.SONAR_TOKEN == ''
+        run: echo "::warning::Falta el secreto SONAR_TOKEN; la puerta de calidad de SonarQube NO se ejecutó. Ver docs/calidad.md"
+
+  # Seguridad: dependencias vulnerables y secretos o datos subidos por error.
+  seguridad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # gitleaks lista los commits del PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Hoy solo bloquea las críticas: `xlsx` (npm) tiene 2 vulnerabilidades altas sin parche publicado
+      # (prototype pollution y ReDoS al leer archivos). Sube a `high` al reemplazarla (ver issue «Reemplazar xlsx»).
+      - name: Auditoría de dependencias de producción (crítica)
+        run: npm audit --omit=dev --audit-level=critical
+      - name: Informe de vulnerabilidades altas (no bloquea)
+        run: npm audit --omit=dev --audit-level=high || echo "::warning::Hay vulnerabilidades altas en dependencias de producción (xlsx). Ver issue «Reemplazar xlsx»."
+      - name: Escaneo de secretos
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

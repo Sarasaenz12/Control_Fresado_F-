@@ -2,6 +2,8 @@
 
 PWA del sistema de control de fresado (React 18 + Vite + Tailwind). Hoy es el **prototipo** con datos ficticios en IndexedDB; se irá conectando al backend (`Control_Fresado_B`) módulo por módulo. Las reglas de negocio puras viven en `src/domain/`.
 
+[![CI](https://github.com/Sarasaenz12/Control_Fresado_F-/actions/workflows/ci.yml/badge.svg)](https://github.com/Sarasaenz12/Control_Fresado_F-/actions/workflows/ci.yml)
+
 ## Prototipo
 
 Prototipo navegable de alta fidelidad (PWA) con datos ficticios. No se conecta a servicios externos reales.
@@ -76,3 +78,10 @@ Los servicios de `src/services/` están aislados para reemplazarlos más adelant
 - Pérdida de conexión: se simula desde el indicador de conexión de la barra superior.
 
 La exportación a Excel y PNG genera archivos reales.
+
+## Calidad y arquitectura
+
+- `npm run verificar` — lint, formato, tipos, arquitectura, build y pruebas con cobertura (lo mismo que el CI).
+- `npm test` — pruebas de dominio (Vitest).
+- `docs/arquitectura.md` — capas y reglas de dependencias.
+- `docs/calidad.md` — qué revisa el CI y cómo activar SonarQube Cloud.
