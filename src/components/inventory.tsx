@@ -6,7 +6,7 @@ import type { Disc, DiscReference, InventoryMovement } from '../models/types'
 import { useApp } from '../store/store'
 import { Alert, Badge, Button, DataTable, Field, Modal, Segmented, Select, cx } from './ui'
 import { DiscNumber, nm } from './domain'
-import { ReferenceFields } from '../pages/Settings'
+import { ReferenceFields } from './ReferenceFields'
 import {
   DISC_STATUS_LABEL, MOVE_LABEL, MOVE_TONE, PENDING_NUMBER, STOCK_LABEL, STOCK_TONE, daysBetween, discUsage, findDisc, minStockOf, nextDiscNumbers, numberError,
   referenceFull, referenceName, stockByReference, stockState,
