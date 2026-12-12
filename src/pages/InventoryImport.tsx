@@ -192,7 +192,7 @@ export function InventoryImportWizard({ onClose }: { onClose: () => void }) {
       // Ingreso de discos nuevos (suma existencias)
       if (status === 'disponible') {
         const qtyTxt = g('cantidad')
-        const qty = qtyTxt ? Number(qtyTxt) : NaN
+        const qty = qtyTxt ? Number(qtyTxt) : Number.NaN
         const date = parseDate(g('fecha_ingreso'))
         if (!refTxt) issues.push('Sin referencia')
         if (!date) issues.push('Sin fecha de ingreso (no se inventa)')
@@ -264,7 +264,7 @@ export function InventoryImportWizard({ onClose }: { onClose: () => void }) {
         const uses = [
           ...s.records.filter((x) => x.discId === existing.id && !x.voided).map((x) => (x.milledAt ?? x.registeredAt).slice(0, 10)),
           ...s.reprocesses.filter((x) => x.discId === existing.id && !x.voided).map((x) => x.date.slice(0, 10)),
-        ].sort()
+        ].sort((a, b) => a.localeCompare(b))
         const lastUse = uses[uses.length - 1],
           firstUse = uses[0]
         if (finishedAt && lastUse && finishedAt < lastUse)

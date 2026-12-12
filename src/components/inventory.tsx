@@ -25,6 +25,7 @@ import { useApp } from '../store/store'
 import { Alert, Badge, Button, DataTable, Field, Modal, Segmented, Select, cx } from './ui'
 import { DiscNumber, nm } from './domain'
 import { ReferenceFields } from './ReferenceFields'
+import { focusOnMount } from './focus'
 import {
   DISC_STATUS_LABEL,
   MOVE_LABEL,
@@ -86,7 +87,7 @@ export function DiscNumberInput({
     >
       <span className="flex h-full items-center bg-canvas px-2.5 text-base font-bold text-ink-2">#</span>
       <input
-        autoFocus={autoFocus}
+        ref={autoFocus ? focusOnMount : undefined}
         inputMode="numeric"
         pattern="[0-9]*"
         aria-label={ariaLabel}
@@ -497,7 +498,7 @@ export function DeliverModal({ open, onClose, initialRef }: { open: boolean; onC
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
               <input
-                autoFocus
+                ref={focusOnMount}
                 className="input pl-9"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -736,7 +737,7 @@ export function ReturnModal({ open, onClose, discId }: { open: boolean; onClose:
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
               <input
-                autoFocus
+                ref={focusOnMount}
                 className="input pl-9"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}

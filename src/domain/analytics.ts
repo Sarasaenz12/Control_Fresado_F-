@@ -473,7 +473,7 @@ export function aggregateSeries(s: AppState, metric: Metric, dim: Dimension, ser
   let dimKeys = [...cell.keys()]
   dimKeys =
     dim === 'fecha'
-      ? dimKeys.sort()
+      ? dimKeys.sort((a, b) => a.localeCompare(b))
       : dimKeys.sort((a, b) => [...cell.get(b)!.values()].reduce((x, c) => x + c.sum, 0) - [...cell.get(a)!.values()].reduce((x, c) => x + c.sum, 0))
   const data = dimKeys.map((a) => {
     const row: Record<string, string | number> = { label: dimLabel(s, dim, a, g) }

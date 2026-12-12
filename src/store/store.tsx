@@ -46,7 +46,7 @@ function useStoreImpl() {
   const [syncing, setSyncing] = useState(false)
 
   useEffect(() => {
-    loadState().then((saved) => {
+    void loadState().then((saved) => {
       const st = migrateState(saved) ?? buildSeed()
       setDateFormat(st.settings.dateFormat)
       setS(st)

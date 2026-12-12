@@ -258,7 +258,7 @@ export function ReviewDetail({ id }: { id: string }) {
                     toast({ tone: 'bad', title: 'La orden ya existe', body: 'Usa «Asociar a orden existente».' })
                     return
                   }
-                  const { order, newPatient } = materializePatient(s, { ...o, origin: doc.kind === 'foto' ? 'pdf' : 'pdf' })
+                  const { order, newPatient } = materializePatient(s, { ...o, origin: 'pdf' })
                   if (newPatient) act.addPatient(newPatient)
                   act.resolveReview(doc.id, 'creado', { order })
                   toast({ tone: 'ok', title: `Orden ${order.id} creada`, body: 'El documento original quedó asociado.' })

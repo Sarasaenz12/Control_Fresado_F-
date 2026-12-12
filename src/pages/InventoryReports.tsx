@@ -339,7 +339,7 @@ export function FlowReport({ f, g, setG }: { f: Filters; g: Granularity; setG: (
   const { s, toast } = useApp()
   const ins = aggregate(s, 'intakes', 'fecha', f, g),
     outs = aggregate(s, 'outputs', 'fecha', f, g)
-  const keys = [...new Set([...ins.map((p) => p.key), ...outs.map((p) => p.key)])].sort()
+  const keys = [...new Set([...ins.map((p) => p.key), ...outs.map((p) => p.key)])].sort((a, b) => a.localeCompare(b))
   const rows = keys.map((k) => ({
     label: (ins.find((p) => p.key === k) ?? outs.find((p) => p.key === k))!.label,
     Ingresos: ins.find((p) => p.key === k)?.value ?? 0,
@@ -567,7 +567,10 @@ const UNIT_LABEL = {
 } as const
 export function MonthlyReport() {
   const { s, act, toast } = useApp()
-  const months = useMemo(() => [...new Set([today().slice(0, 7), ...s.records.map((r) => (r.milledAt ?? r.registeredAt).slice(0, 7))])].sort().reverse(), [s])
+  const months = useMemo(
+    () => [...new Set([today().slice(0, 7), ...s.records.map((r) => (r.milledAt ?? r.registeredAt).slice(0, 7))])].sort((a, b) => b.localeCompare(a)),
+    [s],
+  )
   const [m, setM] = useState(months[0])
   const unit = s.settings.monthlyReport.millingUnit
   const [pick, setPick] = useState<'physical' | 'valid' | 'records'>('physical')

@@ -960,7 +960,7 @@ export function buildInventory(records: MillingRecord[], reprocesses: Reprocess[
     [
       ...records.filter((r) => r.discId === id).map((r) => (r.milledAt ?? r.registeredAt).slice(0, 10)),
       ...reprocesses.filter((r) => r.discId === id).map((r) => r.date.slice(0, 10)),
-    ].sort()
+    ].sort((a, b) => a.localeCompare(b))
   legacy.forEach((d) => {
     const u = uses(d.id)
     if (u[0] && u[0] < d.createdAt) d.deliveredAt = u[0]

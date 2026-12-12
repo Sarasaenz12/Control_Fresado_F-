@@ -8,7 +8,7 @@ self.addEventListener('fetch', (e) => {
     caches.open(CACHE).then(async (cache) => {
       try {
         const res = await fetch(e.request)
-        if (res.ok && new URL(e.request.url).origin === location.origin) cache.put(e.request, res.clone())
+        if (res.ok && new URL(e.request.url).origin === location.origin) void cache.put(e.request, res.clone())
         return res
       } catch {
         return (await cache.match(e.request)) || (await cache.match('/'))

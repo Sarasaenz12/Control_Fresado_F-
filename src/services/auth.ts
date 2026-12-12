@@ -1,5 +1,6 @@
 // Autenticación simulada: una única usuaria autorizada. Reemplazar por proveedor real.
 import { DEMO_USER } from '../data/seed'
+import { isEmail } from '../domain/email'
 
 const KEY = 'vantia-session'
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -33,6 +34,6 @@ export function logout() {
 }
 export async function requestReset(email: string) {
   await wait(800)
-  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Escribe un correo válido.')
+  if (!isEmail(email)) throw new Error('Escribe un correo válido.')
   return true // Simulado: no se envía ningún correo real
 }

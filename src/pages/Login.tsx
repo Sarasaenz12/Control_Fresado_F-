@@ -4,6 +4,8 @@ import { login, requestReset } from '../services/auth'
 import { Alert, Button, Field, Modal } from '../components/ui'
 import { Logo } from '../components/domain'
 import { DEMO_USER } from '../data/seed'
+import { isEmail } from '../domain/email'
+import { focusOnMount } from '../components/focus'
 import { brand } from '../theme/brand'
 
 export function Login({ onLogin }: { onLogin: () => void }) {
@@ -19,7 +21,7 @@ export function Login({ onLogin }: { onLogin: () => void }) {
     e.preventDefault()
     const fe: typeof fieldErr = {}
     if (!email.trim()) fe.email = 'Escribe tu correo electrónico.'
-    else if (!/^\S+@\S+\.\S+$/.test(email)) fe.email = 'El formato del correo no es válido.'
+    else if (!isEmail(email)) fe.email = 'El formato del correo no es válido.'
     if (!password) fe.password = 'Escribe tu contraseña.'
     setFieldErr(fe)
     setError('')
@@ -205,7 +207,7 @@ function ResetModal({ open, onClose, initial }: { open: boolean; onClose: () => 
         <>
           <p className="mb-4 text-sm text-ink-2">Te enviaremos un enlace para crear una nueva contraseña.</p>
           <Field label="Correo electrónico" error={err}>
-            <input autoFocus type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="nombre@vantia.lab" />
+            <input ref={focusOnMount} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="nombre@vantia.lab" />
           </Field>
         </>
       )}
