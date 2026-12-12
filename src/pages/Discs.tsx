@@ -43,7 +43,7 @@ function discStats(s: ReturnType<typeof useApp>['s'], id: string) {
   const reps = s.reprocesses.filter((r) => r.discId === id && !r.voided)
   const units = recs.reduce((a, r) => a + r.qty, 0) + reps.reduce((a, r) => a + r.qty, 0)
   const jobs = recs.length + reps.length
-  const last = [...recs.map((r) => r.milledAt ?? r.registeredAt), ...reps.map((r) => r.date)].sort().pop()
+  const last = [...recs.map((r) => r.milledAt ?? r.registeredAt), ...reps.map((r) => r.date)].sort((a, b) => a.localeCompare(b)).pop()
   return { recs, reps, units, jobs, last }
 }
 

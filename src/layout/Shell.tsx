@@ -31,6 +31,7 @@ import {
 import { referenceFull, restockList } from '../domain/inventory'
 import { go, useApp, useRoute } from '../store/store'
 import { cx, IconButton, Toggle, Badge } from '../components/ui'
+import { focusOnMount } from '../components/focus'
 import { Logo, patientName, clientName, VerifBadge } from '../components/domain'
 import { orderStatus } from '../domain/rules'
 import { relTime } from '../domain/labels'
@@ -201,7 +202,7 @@ export function Shell({ children, onLogout }: { children: React.ReactNode; onLog
       </nav>
       {more && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-ink/30 anim-in" onClick={() => setMore(false)} />
+          <div className="absolute inset-0 bg-ink/30 anim-in" role="presentation" onClick={() => setMore(false)} />
           <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-surface p-4 pb-safe shadow-pop anim-up">
             <div className="mb-3 flex items-center justify-between">
               <Logo />
@@ -377,7 +378,7 @@ function Topbar({ onLogout }: { onLogout: () => void }) {
           </button>
           {menu && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
+              <div className="fixed inset-0 z-10" role="presentation" onClick={() => setMenu(false)} />
               <div role="menu" className="absolute right-0 top-12 z-20 w-64 rounded-2xl border border-line bg-surface p-2 shadow-pop anim-in">
                 <div className="px-3 py-2">
                   <p className="text-sm font-semibold">{s.settings.profile.name}</p>
@@ -482,7 +483,7 @@ function GlobalSearch({ autoFocus, onPick }: { autoFocus?: boolean; onPick?: () 
     <div ref={ref} className="relative max-w-xl">
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
       <input
-        autoFocus={autoFocus}
+        ref={autoFocus ? focusOnMount : undefined}
         value={q}
         onChange={(e) => {
           setQ(e.target.value)
@@ -578,7 +579,7 @@ function ConnectionIndicator() {
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-10" role="presentation" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-11 z-20 w-72 rounded-2xl border border-line bg-surface p-4 shadow-pop anim-in">
             <p className="text-sm font-semibold">Estado de conexión</p>
             <p className="mt-1 text-xs text-ink-2">Última sincronización con fuentes externas {relTime(s.lastSync)}.</p>

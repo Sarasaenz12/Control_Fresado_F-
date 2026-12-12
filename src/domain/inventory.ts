@@ -39,7 +39,7 @@ const nm = (l: { id: string; name: string }[], id?: string) => l.find((x) => x.i
 export function referenceName(c: Pick<Catalogs, 'diameters' | 'thicknesses' | 'colors'>, r: Pick<DiscReference, 'diameter' | 'thickness' | 'color'>) {
   const dia = c.diameters.find((d) => d.id === r.diameter)
   const th = c.thicknesses.find((t) => t.id === r.thickness)
-  const thMm = th?.mm ?? (th ? parseInt(th.name) : NaN)
+  const thMm = th?.mm ?? (th ? Number.parseInt(th.name, 10) : Number.NaN)
   const col = nm(c.colors, r.color)
   return `${dia?.mm ?? '?'}×${Number.isFinite(thMm) ? thMm : '?'} ${col || '?'}`.trim()
 }
@@ -70,14 +70,15 @@ export const findDisc = (s: AppState, key: string) => {
  */
 export const normalizeNumber = (v: string) => {
   const t = v.trim().toUpperCase().replace(/\s+/g, '')
-  const m = t.match(/^#?0*(\d+)$/)
-  return m ? `#${m[1]}` : t
+  const m = /^#?(\d+)$/.exec(t)
+  // Sin ceros a la izquierda: se quitan aparte (una sola expresión con `0*(\d+)` retrocede en cadenas largas de ceros).
+  return m ? `#${m[1].replace(/^0+(?=\d)/, '')}` : t
 }
 /** Números válidos para buscar o registrar en verificaciones: consecutivos (#252) o históricos (ZR-00175). */
 export const NUMBER_RE = /^(#[1-9]\d{0,6}|[A-Z]{2,4}-?\d{3,6})$/
 /** Números nuevos asignados por Camila: enteros positivos consecutivos. */
 export const SEQ_RE = /^#[1-9]\d{0,6}$/
-export const seqValue = (n?: string) => (n && SEQ_RE.test(n) ? parseInt(n.slice(1), 10) : 0)
+export const seqValue = (n?: string) => (n && SEQ_RE.test(n) ? Number.parseInt(n.slice(1), 10) : 0)
 
 /** Siguiente número consecutivo sugerido (nunca reutiliza números existentes, incluidos los de discos retirados). */
 export function nextDiscNumbers(s: AppState, count: number, skip: string[] = []) {
@@ -116,7 +117,7 @@ export function stockByReference(s: AppState) {
 export function numberError(s: AppState, number: string, selfId?: string) {
   const raw = number.trim().replace(/^#/, '')
   if (!raw) return 'El número de disco es obligatorio.'
-  if (!/^\d+$/.test(raw) || parseInt(raw, 10) < 1) return 'El número de disco debe ser un entero positivo (ej. 252).'
+  if (!/^\d+$/.test(raw) || Number.parseInt(raw, 10) < 1) return 'El número de disco debe ser un entero positivo (ej. 252).'
   const n = normalizeNumber(raw)
   if (!SEQ_RE.test(n)) return 'El número de disco debe ser un entero positivo de hasta 7 cifras.'
   const other = s.discs.find((d) => d.id !== selfId && d.number === n)
@@ -186,7 +187,7 @@ export function discUsage(s: AppState, id: string) {
   const reps = s.reprocesses.filter((r) => r.discId === id && !r.voided)
   const units = recs.reduce((a, r) => a + r.qty, 0) + reps.reduce((a, r) => a + r.qty, 0)
   const orders = [...new Set(recs.map((r) => r.orderId).filter(Boolean) as string[])]
-  const last = [...recs.map((r) => r.milledAt ?? r.registeredAt), ...reps.map((r) => r.date)].sort().pop()
+  const last = [...recs.map((r) => r.milledAt ?? r.registeredAt), ...reps.map((r) => r.date)].sort((a, b) => a.localeCompare(b)).pop()
   return { recs, reps, units, jobs: recs.length + reps.length, orders, last }
 }
 

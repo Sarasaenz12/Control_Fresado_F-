@@ -5,6 +5,7 @@ import { CheckCircle2, Plus, Disc3, Hash, History } from 'lucide-react'
 import type { Disc } from '../models/types'
 import { useApp } from '../store/store'
 import { Badge, Button, Field, Select, cx } from './ui'
+import { focusOnMount } from './focus'
 import { DiscSpecs, DiscStatusBadge, matColor, nm } from './domain'
 import { NUMBER_RE, PENDING_NUMBER, findDisc, normalizeNumber, referenceFull } from '../domain/inventory'
 import { today } from '../domain/labels'
@@ -71,7 +72,7 @@ export function DiscPicker({
       <div className="relative">
         <Disc3 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
         <input
-          autoFocus={autoFocus}
+          ref={autoFocus ? focusOnMount : undefined}
           value={q}
           placeholder={placeholder ?? 'Número de disco, ej. 252'}
           autoCapitalize="characters"
@@ -220,7 +221,7 @@ function AssignInline({ number, onCancel, onDone }: { number: string; onCancel: 
               pick === d.id ? 'border-brand' : 'border-line',
             )}
           >
-            <input type="radio" name="assign" checked={pick === d.id} onChange={() => setPick(d.id)} />
+            <input type="radio" name="assign" aria-label={`Disco ${referenceFull(s, d.reference)}`} checked={pick === d.id} onChange={() => setPick(d.id)} />
             <span className="flex-1">
               <b>{referenceFull(s, d.reference)}</b>
               <span className="block text-xs text-ink-3">

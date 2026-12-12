@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, Search, X, Inbox } from 'lucide-react'
 import type { Tone } from '../domain/labels'
+import { activateOnKey, focusOnMount } from './focus'
 
 export const cx = (...c: (string | number | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -229,7 +230,13 @@ export function SearchInput({
   return (
     <div className={cx('relative', className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
-      <input autoFocus={autoFocus} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="input pl-9 pr-8" />
+      <input
+        ref={autoFocus ? focusOnMount : undefined}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="input pl-9 pr-8"
+      />
       {value && (
         <button
           aria-label="Limpiar búsqueda"
@@ -341,7 +348,7 @@ export function Modal({
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 'sm:max-w-5xl' }[size]
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px] anim-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px] anim-in" role="presentation" onClick={onClose} />
       <div
         className={cx(
           'relative flex max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop anim-up sm:rounded-2xl sm:anim-in',
@@ -423,7 +430,7 @@ export function ConfirmDialog({
       {requireReason && (
         <Field label={reasonLabel} error={err} className="mt-4" required>
           <textarea
-            autoFocus
+            ref={focusOnMount}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
@@ -665,7 +672,14 @@ export function DataTable<T>({
       </div>
       <div className="divide-y divide-line/70 md:hidden">
         {view.map((r) => (
-          <div key={rowKey(r)} onClick={() => onRow?.(r)} className={cx('px-4 py-3.5', onRow && 'active:bg-canvas')}>
+          <div
+            key={rowKey(r)}
+            role={onRow ? 'button' : undefined}
+            tabIndex={onRow ? 0 : undefined}
+            onClick={() => onRow?.(r)}
+            onKeyDown={onRow ? activateOnKey(() => onRow(r)) : undefined}
+            className={cx('px-4 py-3.5', onRow && 'active:bg-canvas')}
+          >
             {mobileCard(r)}
           </div>
         ))}

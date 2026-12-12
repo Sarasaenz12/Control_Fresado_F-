@@ -346,7 +346,7 @@ function StockTab({
     )
   const count = (st: StockFilter) => levels.filter((x) => st === 'todas' || (st === 'reponer' ? x.state !== 'disponible' : x.state === st)).length
   const actions = (refId: string, qty: number) => (
-    <span className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+    <span className="flex justify-end gap-1" role="presentation" onClick={(e) => e.stopPropagation()}>
       <Button size="sm" variant="ghost" icon={PackagePlus} onClick={() => onIntake(refId)}>
         Ingreso
       </Button>
@@ -448,7 +448,7 @@ function InUseTab({ rows, onAssign, onReturn }: { rows: Disc[]; onAssign: (d: Di
     .sort((a, b) => (b.d.deliveredAt ?? '').localeCompare(a.d.deliveredAt ?? ''))
   const pend = data.filter((x) => !x.d.number).length
   const actions = (d: Disc) => (
-    <span className="flex flex-wrap justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+    <span className="flex flex-wrap justify-end gap-1" role="presentation" onClick={(e) => e.stopPropagation()}>
       <Button size="sm" variant="ghost" icon={ListChecks} onClick={() => go('/discos/' + d.id)}>
         Historial
       </Button>

@@ -25,6 +25,7 @@ import { minStockOf, referenceFull, referenceName, stockByReference, stockState 
 import { StockBadge } from '../components/inventory'
 import { ReferenceFields } from '../components/ReferenceFields'
 import { nm } from '../components/domain'
+import { focusOnMount } from '../components/focus'
 import { storageEstimate } from '../services/storage'
 import { wait } from '../services/auth'
 
@@ -364,7 +365,7 @@ function CatalogModal({ item, catKey, onClose }: { item: any | null; catKey: Cat
           err && <Alert tone="bad">{err}</Alert>
         ) : (
           <Field label="Nombre" error={err}>
-            <input autoFocus className="input" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+            <input ref={focusOnMount} className="input" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
           </Field>
         )}
         {catKey === 'references' && <ReferenceFields d={d} setD={setD} />}

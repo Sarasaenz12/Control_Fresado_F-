@@ -34,7 +34,7 @@ function v3to4(st: AppState): AppState {
     ;(catalogs as any)[k] = [...cur.map((c) => ({ ...(SEED_CATALOGS[k] as any[]).find((x) => x.id === c.id), ...c })), ...extra]
   }
   ;(['brands', 'colors', 'thicknesses', 'discTypes', 'diameters', 'references', 'retireReasons'] as (keyof Catalogs)[]).forEach(mergeList)
-  catalogs.thicknesses = catalogs.thicknesses.map((t) => ({ ...t, mm: t.mm ?? (parseInt(t.name) || undefined) }))
+  catalogs.thicknesses = catalogs.thicknesses.map((t) => ({ ...t, mm: t.mm ?? (Number.parseInt(t.name, 10) || undefined) }))
 
   // 2. Discos existentes: mismo identificador; su número de fresado es el que ya tenían. Ingreso no documentado.
   const discs: Disc[] = st.discs.map((d: any) => ({ ...d, number: d.number ?? d.id, status: d.status ?? 'en_uso', origin: d.origin ?? 'historico' }))

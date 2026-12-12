@@ -22,6 +22,7 @@ import { Alert, Badge, Button, Card, Empty, Kpi, Modal, PageHeader, Select, Step
 import { DEMO_IMPORT_CSV } from '../data/seed'
 import { fdatetime, nowIso, uid } from '../domain/labels'
 import { normalizeDisc } from '../components/DiscPicker'
+import { activateOnKey } from '../components/focus'
 import { wait } from '../services/auth'
 import { InventoryImportWizard } from './InventoryImport'
 import { Boxes } from 'lucide-react'
@@ -358,7 +359,11 @@ function ImportWizard({ onClose }: { onClose: () => void }) {
           ) : (
             <>
               <div
+                role="button"
+                tabIndex={0}
+                aria-label="Seleccionar un archivo"
                 onClick={() => input.current?.click()}
+                onKeyDown={activateOnKey(() => input.current?.click())}
                 className="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-line px-6 py-10 text-center hover:border-brand/50"
               >
                 <UploadCloud className="h-9 w-9 text-brand" />

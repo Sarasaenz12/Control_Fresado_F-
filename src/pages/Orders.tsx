@@ -20,6 +20,7 @@ import type { AppState, AuthStatus, Order, OrderLine, OrderOrigin, PaymentStatus
 import { go, useApp, useRoute } from '../store/store'
 import { Alert, Badge, Button, DataTable, Field, Modal, PageHeader, SearchInput, Select, Tabs, cx } from '../components/ui'
 import { DiscChip, PayBadge, VerifBadge, clientName, patientName } from '../components/domain'
+import { activateOnKey } from '../components/focus'
 import { orderProgress, orderStatus } from '../domain/rules'
 import { AUTH_LABEL, ORIGIN_LABEL, PAY_LABEL, VERIF_LABEL, fdate, nowIso, uid } from '../domain/labels'
 import { DEMO_DOCS } from '../services/integrations'
@@ -400,7 +401,7 @@ function UploadModal({ open, onClose, onBack }: { open: boolean; onClose: () => 
       setState('error')
       return
     }
-    run(f.name, f.type.includes('pdf') || f.name.endsWith('.pdf') ? 'pdf' : 'foto')
+    void run(f.name, f.type.includes('pdf') || f.name.endsWith('.pdf') ? 'pdf' : 'foto')
   }
   return (
     <Modal
@@ -483,6 +484,10 @@ function UploadModal({ open, onClose, onBack }: { open: boolean; onClose: () => 
             </div>
           )}
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Seleccionar un documento"
+            onKeyDown={activateOnKey(() => input.current?.click())}
             onDragOver={(e) => {
               e.preventDefault()
               setDrag(true)
