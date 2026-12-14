@@ -16,11 +16,20 @@ import type {
 } from '../models/types'
 import { buildSeed } from '../data/seed'
 import { migrateState } from '../data/migrate'
-import { discLabelById, referenceName } from '../domain/inventory'
+import { referenceName } from '../domain/inventory'
 import { loadState, saveState, clearState } from '../services/storage'
 import { processRemote, queueQuoteAccepted, simulateExternalActivity, extractDocument } from '../services/integrations'
 import { reconcileDiscrepancies } from '../domain/rules'
 import { auditEvent } from '../domain/events'
+import {
+  applyDiscCreation,
+  applyDiscEdit,
+  applyRecordCorrection,
+  applyRecordVoid,
+  applyVerification,
+  type NewDisc,
+  type VerificationInput,
+} from '../domain/millingOps'
 import {
   nextUnitIds,
   applyInventoryImport,
@@ -35,7 +44,7 @@ import {
   type MovementCorrection,
   type ReturnInput,
 } from '../domain/inventoryOps'
-import { nowIso, uid, setDateFormat, fdate } from '../domain/labels'
+import { nowIso, uid, setDateFormat } from '../domain/labels'
 import { wait } from '../services/wait'
 
 export type Connection = 'online' | 'offline' | 'syncing'
@@ -82,83 +91,16 @@ function useStoreImpl() {
   offlineRef.current = offline
 
   // ---------- Verificación de fresados ----------
-  const verify = (p: { orderId: string; lineId: string; entries: { discId: string; qty: number }[]; notes?: string; milledAt?: string }) => {
-    const now = nowIso()
-    const batch = uid('B')
+  const verify = (p: VerificationInput) => {
     const pending = offlineRef.current
-    update((st) => {
-      const o = st.orders.find((x) => x.id === p.orderId)!
-      const l = o.lines.find((x) => x.id === p.lineId)!
-      const recs: MillingRecord[] = p.entries
-        .filter((e) => e.qty > 0)
-        .map((e) => ({
-          id: uid('R'),
-          orderId: o.id,
-          lineId: l.id,
-          procedure: l.procedure,
-          discId: e.discId,
-          qty: e.qty,
-          registeredAt: now,
-          milledAt: p.milledAt || undefined,
-          notes: p.notes,
-          source: 'app',
-          batch,
-          pendingSync: pending || undefined,
-        }))
-      const total = recs.reduce((a, r) => a + r.qty, 0)
-      const procName = st.catalogs.procedures.find((x) => x.id === l.procedure)?.name
-      let next: AppState = {
-        ...st,
-        records: [...st.records, ...recs],
-        audit: [
-          ...st.audit,
-          ev({
-            type: 'verificacion',
-            title: `Verificación: ${total} × ${procName}`,
-            detail: recs.map((r) => `${discLabelById(st, r.discId)}: ${r.qty}`).join(' · ') + (pending ? ' · guardado sin conexión' : ''),
-            orderId: o.id,
-            discId: recs[0]?.discId,
-          }),
-        ],
-        pendingOps: st.pendingOps + (pending ? 1 : 0),
-      }
-      next = reconcileDiscrepancies(next, now)
-      return next
-    })
+    update((st) => applyVerification(st, p, pending))
   }
 
   /** Disco creado durante una verificación o registrado como histórico: no incrementa el inventario disponible. */
-  const createDisc = (d: Omit<Disc, 'createdAt' | 'status' | 'origin'> & Partial<Pick<Disc, 'status' | 'origin'>>) => {
-    // El número visible se conserva; el identificador interno no puede contener «#» (se usa en las rutas)
-    const disc: Disc = { status: 'en_uso', origin: 'manual', number: d.id, ...d, id: d.id.startsWith('#') ? `D-${d.id.slice(1)}` : d.id, createdAt: nowIso() }
-    update((st) => ({
-      ...st,
-      discs: [...st.discs, disc],
-      movements: [
-        ...st.movements,
-        {
-          id: uid('M'),
-          at: nowIso(),
-          date: (disc.deliveredAt ?? nowIso()).slice(0, 10),
-          type: 'importacion' as const,
-          discIds: [disc.id],
-          reference: disc.reference,
-          qty: 1,
-          by: st.settings.profile.name,
-          fromStatus: null,
-          toStatus: disc.status,
-          number: disc.number,
-          recipient: disc.deliveredTo,
-          area: disc.area,
-          notes: 'Disco registrado sin ingreso documentado (no suma al inventario disponible).',
-        },
-      ],
-      audit: [
-        ...st.audit,
-        ev({ type: 'disco', title: `Disco ${disc.number ?? 'sin número'} creado`, detail: 'Sin ingreso documentado: no suma existencias', discId: disc.id }),
-      ],
-    }))
-    return disc.id
+  const createDisc = (d: NewDisc) => {
+    const r = applyDiscCreation(ref.current!, d)
+    update(() => r.state)
+    return r.discId
   }
 
   // ---------- Inventario de discos ----------
@@ -205,75 +147,12 @@ function useStoreImpl() {
   /** Importación histórica de inventario (operación atómica). */
   const commitInventoryImport = (p: InventoryImportInput) => update((st) => applyInventoryImport(st, p))
   const nextUnits = (n: number) => nextUnitIds(ref.current!, n)
-  const updateDisc = (d: Disc, reason: string) => {
-    update((st) => {
-      const before = st.discs.find((x) => x.id === d.id)
-      return {
-        ...st,
-        discs: st.discs.map((x) => (x.id === d.id ? d : x)),
-        audit: [
-          ...st.audit,
-          ev({
-            type: 'correccion',
-            title: `Disco ${d.number ?? 'sin número'} editado`,
-            discId: d.id,
-            reason,
-            before: JSON.stringify(before),
-            after: JSON.stringify(d),
-          }),
-        ],
-      }
-    })
-  }
+  const updateDisc = (d: Disc, reason: string) => update((st) => applyDiscEdit(st, d, reason))
 
   // ---------- Correcciones de registros (con motivo e historial) ----------
-  const correctRecord = (id: string, changes: Partial<Pick<MillingRecord, 'qty' | 'discId' | 'milledAt' | 'notes'>>, reason: string) => {
-    const now = nowIso()
-    update((st) => {
-      const r = st.records.find((x) => x.id === id)!
-      const desc = (x: Partial<MillingRecord>) => `Disco ${discLabelById(st, x.discId)} · ${x.qty} u. · fresado ${x.milledAt ? fdate(x.milledAt) : 'sin fecha'}`
-      const nr = { ...r, ...changes }
-      let next: AppState = {
-        ...st,
-        records: st.records.map((x) => (x.id === id ? nr : x)),
-        audit: [
-          ...st.audit,
-          ev({
-            type: 'correccion',
-            title: `Registro de fresado corregido`,
-            orderId: r.orderId ?? undefined,
-            discId: nr.discId,
-            reason,
-            before: desc(r),
-            after: desc(nr),
-          }),
-        ],
-      }
-      return reconcileDiscrepancies(next, now)
-    })
-  }
-  const voidRecord = (id: string, reason: string) => {
-    const now = nowIso()
-    update((st) => {
-      const r = st.records.find((x) => x.id === id)!
-      const next: AppState = {
-        ...st,
-        records: st.records.map((x) => (x.id === id ? { ...x, voided: { at: now, reason } } : x)),
-        audit: [
-          ...st.audit,
-          ev({
-            type: 'eliminacion',
-            title: `Registro anulado (eliminación lógica)`,
-            orderId: r.orderId ?? undefined,
-            discId: r.discId,
-            reason,
-            before: `${discLabelById(st, r.discId)} · ${r.qty} u.`,
-          }),
-        ],
-      }
-      return reconcileDiscrepancies(next, now)
-    })
-  }
+  const correctRecord = (id: string, changes: Partial<Pick<MillingRecord, 'qty' | 'discId' | 'milledAt' | 'notes'>>, reason: string) =>
+    update((st) => applyRecordCorrection(st, id, changes, reason))
+  const voidRecord = (id: string, reason: string) => update((st) => applyRecordVoid(st, id, reason))
 
   // ---------- Reprocesos ----------
   const addReprocess = (r: Omit<Reprocess, 'id' | 'date'> & { date?: string }) => {
