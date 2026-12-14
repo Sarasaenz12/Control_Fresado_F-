@@ -198,3 +198,70 @@ describe('applyReturn', () => {
     expect(e(ret({}, after.state))).toMatch(/no está en utilización/)
   })
 })
+
+// ---------- Corrección de movimientos e importación ----------
+import { applyInventoryImport, applyMovementCorrection } from './inventoryOps'
+import type { ImportBatch } from '../models/types'
+
+describe('applyMovementCorrection', () => {
+  const delivered = dok({ numbers: [FREE[0]], recipient: 'Edgar' }).state
+  const move = delivered.movements.at(-1)!
+  const fix = (changes: Parameters<typeof applyMovementCorrection>[2], why = 'Se escribió mal', st = delivered, id = move.id) =>
+    applyMovementCorrection(st, id, changes, why)
+  const e = (r: ReturnType<typeof fix>) => (r as { error: string }).error
+
+  it('valida movimiento, justificación y fecha', () => {
+    expect(e(fix({}, 'x', delivered, 'nope'))).toBe('Movimiento no encontrado.')
+    expect(e(fix({ recipient: 'Otra' }, 'abcd'))).toBe('La justificación es obligatoria (mínimo 5 caracteres).')
+    expect(e(fix({ date: '2999-01-01' }))).toBe('La fecha no puede ser futura.')
+    expect(e(fix({ date: '2000-01-01' }))).toMatch(/anterior al ingreso/)
+    expect(e(fix({ recipient: '  ' }))).toBe('Indica la persona que recibió el disco.')
+  })
+  it('sin cambios reales no guarda', () => {
+    expect(e(fix({ recipient: 'Edgar' }))).toBe('No hay cambios para guardar.')
+  })
+  it('corrige la entrega: actualiza los discos, conserva el original con su historial y deja un movimiento de corrección', () => {
+    const r = fix({ recipient: 'Camila' })
+    if ('error' in r) throw new Error(r.error)
+    const original = r.state.movements.find((m) => m.id === move.id)!
+    expect(original.recipient).toBe('Camila')
+    expect(original.corrections).toHaveLength(1)
+    expect(original.corrections![0]).toMatchObject({ reason: 'Se escribió mal' })
+    expect(original.corrections![0].before).toContain('Recibe Edgar')
+    expect(original.corrections![0].after).toContain('Recibe Camila')
+    expect(r.state.discs.find((d) => d.id === move.discIds[0])!.deliveredTo).toBe('Camila')
+    expect(r.state.movements.at(-1)).toMatchObject({ type: 'correccion', correctsId: move.id })
+    expect(r.state.audit.at(-1)).toMatchObject({ type: 'correccion' })
+  })
+  it('no modifica el estado recibido', () => {
+    const snapshot = JSON.stringify(delivered)
+    fix({ recipient: 'Camila' })
+    expect(JSON.stringify(delivered)).toBe(snapshot)
+  })
+})
+
+describe('applyInventoryImport', () => {
+  const batch: ImportBatch = { id: 'B1', source: 'Excel', fileName: 'inventario.xlsx', imported: 1 } as ImportBatch
+  const newDisc = { ...base.discs[0], id: 'U-99999', number: '#99999' }
+  const patched = base.discs[1]
+
+  it('agrega discos, aplica actualizaciones y movimientos, registra el lote y la auditoría', () => {
+    const state = applyInventoryImport(base, {
+      discs: [newDisc],
+      updates: [{ id: patched.id, patch: { notes: 'importado' } }],
+      movements: [{ date: PAST, type: 'importacion', discIds: [newDisc.id], reference: newDisc.reference, qty: 1, fromStatus: null, toStatus: 'disponible' }],
+      batch,
+    })
+    expect(state.discs).toHaveLength(base.discs.length + 1)
+    expect(state.discs.find((d) => d.id === patched.id)!.notes).toBe('importado')
+    expect(state.discs.at(-1)!.id).toBe('U-99999')
+    expect(state.movements.at(-1)).toMatchObject({ type: 'importacion' })
+    expect(state.imports[0]).toBe(batch)
+    expect(state.audit.at(-1)!.title).toBe('Importación de inventario: 1 discos nuevos · 1 actualizados')
+  })
+  it('no modifica el estado recibido', () => {
+    const snapshot = JSON.stringify(base)
+    applyInventoryImport(base, { discs: [newDisc], updates: [], movements: [], batch })
+    expect(JSON.stringify(base)).toBe(snapshot)
+  })
+})
