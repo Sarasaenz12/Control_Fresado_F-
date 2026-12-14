@@ -18,8 +18,9 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    permissions:
+      contents: read
+      id-token: write # análisis de SonarQube Cloud sin secreto (OIDC)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,14 +39,21 @@ jobs:
       - run: npm run build
       - name: Pruebas con cobertura mínima
         run: npm run test:cov
+      # Sin secreto: GitHub entrega un token OIDC y Sonar lo cambia por uno de 30 min limitado a este proyecto.
+      # No corre en PR de forks ni de Dependabot (GitHub no les da `id-token`).
+      - name: Autenticación de SonarQube Cloud (sin secreto)
+        id: sonar-auth
+        if: github.event.pull_request.head.repo.fork != true && github.actor != 'dependabot[bot]'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
       - name: Puerta de calidad de SonarQube Cloud
-        if: env.SONAR_TOKEN != ''
+        if: steps.sonar-auth.outcome == 'success'
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.sonar-auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar-auth.outputs.project-key }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Aviso — SonarQube sin configurar
-        if: env.SONAR_TOKEN == ''
-        run: echo "::warning::Falta el secreto SONAR_TOKEN; la puerta de calidad de SonarQube NO se ejecutó. Ver docs/calidad.md"
 
   # Seguridad: dependencias vulnerables y secretos o datos subidos por error.
   seguridad:
