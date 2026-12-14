@@ -8,10 +8,9 @@ PWA del sistema de control de fresado (React 18 + Vite + Tailwind). Hoy es el **
 
 Prototipo navegable de alta fidelidad (PWA) con datos ficticios. No se conecta a servicios externos reales.
 
-## Acceso de demostración
+## Inicio de sesión
 
-- Correo: `camila@vantia.lab`
-- Contraseña: `Vantia2026`
+El acceso es real: necesita el backend en marcha (`VITE_API_URL`, ver `.env.example`) y una persona creada por Camila en Usuarios. No hay credenciales de demostración en el código.
 
 Los datos se guardan en el navegador (IndexedDB). Para volver a los datos iniciales: menú de perfil → **Restablecer demo**.
 

@@ -44,3 +44,11 @@ test/        constructores de estado ficticio para pruebas
 - **Estados:** toda pantalla que lea del servidor envuelve su contenido en `<QueryState query={…}>`: cargando, error con «Reintentar» (mensaje en español), vacío, y contenido; si falla una actualización conserva los últimos datos y avisa.
 - **Migración por módulos:** `VITE_DATA_SOURCE=api` hace que los módulos ya migrados lean del backend; sin ella (por defecto) todo sigue con el prototipo local (IndexedDB). Migrado hoy: **existencias por referencia** (`StockFromApi`, pestaña «Disponibles» de Inventario). Con `api` esas pantallas necesitan sesión real, que llega con el inicio de sesión (F1).
 - **Pendiente de migrar:** el resto de inventario (ingresos, entregas, devoluciones, facturas), órdenes, verificaciones y producción; el almacén local (`store/`) se retira cuando el último módulo se migre.
+
+## Sesión (`src/services/auth/`, `src/auth/`)
+
+- **Capas:** `services/auth/authService.ts` es el flujo (iniciar, recuperar al recargar, cerrar) sin React ni almacenamiento del navegador; `auth/AuthProvider.tsx` solo lo expone a los componentes con `useAuth()` (`status`: `loading` · `anonymous` · `authenticated`). Las dependencias se inyectan, así ambas se prueban con un `fetch` simulado.
+- **Sin secretos en el navegador:** el token de acceso vive solo en memoria; el de refresco va en una cookie HttpOnly. Nada en `localStorage`/`sessionStorage`. Al recargar, `restore()` pide un token nuevo con la cookie.
+- **Sesión vencida:** si no se puede renovar, el cliente avisa (`onSessionExpired`) y la app pasa a `anonymous` **sin tocar la ruta** (`#/…`): tras iniciar sesión la persona sigue donde estaba. Cerrar sesión a mano vuelve al inicio.
+- **Errores sin filtrar información:** credenciales malas, correo inexistente o usuario inactivo dan el mismo «Correo o contraseña incorrectos.»; el bloqueo temporal indica cuánto esperar.
+- **Recuperar contraseña:** el backend no tiene ese flujo (no hay correo saliente en V1); la pantalla indica pedirle a Camila que la restablezca desde Usuarios.

@@ -23,7 +23,8 @@ import type {
 import { reconcileDiscrepancies } from '../domain/rules'
 import { referenceName } from '../domain/inventory'
 
-export const DEMO_USER = { email: 'camila@vantia.lab', password: 'Vantia2026', name: 'Camila Restrepo' }
+/** Persona ficticia del perfil del prototipo (el acceso real es contra la API, sin contraseñas en el código). */
+export const DEMO_USER = { email: 'camila@vantia.lab', name: 'Camila Restrepo' }
 
 const catalogs: Catalogs = {
   procedures: [

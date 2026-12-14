@@ -1,21 +1,20 @@
 import React, { useState } from 'react'
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, CheckCircle2, Disc3, ClipboardCheck, BarChart3 } from 'lucide-react'
-import { login, requestReset } from '../services/auth'
-import { Alert, Button, Field, Modal } from '../components/ui'
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, Disc3, ClipboardCheck, BarChart3 } from 'lucide-react'
+import { useAuth } from '../auth/AuthProvider'
+import { ApiError } from '../services/api'
+import { Alert, Button, Field } from '../components/ui'
 import { Logo } from '../components/domain'
-import { DEMO_USER } from '../data/seed'
 import { isEmail } from '../domain/email'
-import { focusOnMount } from '../components/focus'
 import { brand } from '../theme/brand'
 
-export function Login({ onLogin }: { onLogin: () => void }) {
+export function Login() {
+  const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [fieldErr, setFieldErr] = useState<{ email?: string; password?: string }>({})
-  const [reset, setReset] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -29,9 +28,8 @@ export function Login({ onLogin }: { onLogin: () => void }) {
     setLoading(true)
     try {
       await login(email, password)
-      onLogin()
     } catch (err) {
-      setError((err as Error).message)
+      setError(err instanceof ApiError ? err.message : 'No se pudo iniciar sesión. Intenta de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -120,97 +118,13 @@ export function Login({ onLogin }: { onLogin: () => void }) {
                 </button>
               </div>
             </Field>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => setReset(true)} className="text-xs font-semibold text-accent-600 hover:underline">
-                ¿Olvidaste tu contraseña?
-              </button>
-            </div>
+            <p className="text-xs text-ink-3">¿Olvidaste tu contraseña? Pide a Camila que la restablezca desde Usuarios.</p>
             <Button type="submit" variant="primary" size="lg" className="w-full" loading={loading}>
               Ingresar
             </Button>
           </div>
-          <div className="mt-8 rounded-xl border border-dashed border-line p-3 text-xs text-ink-2">
-            <p className="font-semibold text-ink">Acceso de demostración</p>
-            <p className="mt-1">
-              Correo: <code className="font-semibold">{DEMO_USER.email}</code>
-              <br />
-              Contraseña: <code className="font-semibold">{DEMO_USER.password}</code>
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail(DEMO_USER.email)
-                setPassword(DEMO_USER.password)
-              }}
-              className="mt-2 font-semibold text-accent-600 hover:underline"
-            >
-              Completar automáticamente
-            </button>
-          </div>
         </form>
       </div>
-      <ResetModal open={reset} onClose={() => setReset(false)} initial={email} />
     </div>
-  )
-}
-
-function ResetModal({ open, onClose, initial }: { open: boolean; onClose: () => void; initial: string }) {
-  const [email, setEmail] = useState(initial)
-  const [state, setState] = useState<'idle' | 'loading' | 'sent'>('idle')
-  const [err, setErr] = useState('')
-  const send = async () => {
-    setErr('')
-    setState('loading')
-    try {
-      await requestReset(email)
-      setState('sent')
-    } catch (e) {
-      setErr((e as Error).message)
-      setState('idle')
-    }
-  }
-  const close = () => {
-    onClose()
-    setTimeout(() => setState('idle'), 300)
-  }
-  return (
-    <Modal
-      open={open}
-      onClose={close}
-      title="Recuperar contraseña"
-      size="sm"
-      footer={
-        state === 'sent' ? (
-          <Button variant="primary" onClick={close}>
-            Entendido
-          </Button>
-        ) : (
-          <>
-            <Button onClick={close}>Cancelar</Button>
-            <Button variant="primary" loading={state === 'loading'} onClick={send}>
-              Enviar enlace
-            </Button>
-          </>
-        )
-      }
-    >
-      {state === 'sent' ? (
-        <div className="py-4 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-ok" />
-          <p className="mt-3 font-semibold">Revisa tu correo</p>
-          <p className="mt-1 text-sm text-ink-2">
-            Si <b>{email}</b> corresponde a la cuenta autorizada, recibirás un enlace para restablecer la contraseña.{' '}
-            <span className="text-ink-3">(Simulado: no se envía ningún correo.)</span>
-          </p>
-        </div>
-      ) : (
-        <>
-          <p className="mb-4 text-sm text-ink-2">Te enviaremos un enlace para crear una nueva contraseña.</p>
-          <Field label="Correo electrónico" error={err}>
-            <input ref={focusOnMount} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="nombre@vantia.lab" />
-          </Field>
-        </>
-      )}
-    </Modal>
   )
 }

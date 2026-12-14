@@ -24,7 +24,7 @@ import { loadState, saveState, clearState } from '../services/storage'
 import { processRemote, queueQuoteAccepted, simulateExternalActivity, extractDocument } from '../services/integrations'
 import { reconcileDiscrepancies } from '../domain/rules'
 import { nowIso, uid, setDateFormat, fdate, today } from '../domain/labels'
-import { wait } from '../services/auth'
+import { wait } from '../services/wait'
 
 export type Connection = 'online' | 'offline' | 'syncing'
 export interface Toast {
