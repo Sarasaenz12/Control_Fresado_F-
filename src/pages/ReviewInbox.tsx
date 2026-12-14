@@ -1,25 +1,12 @@
 // ===== Bandeja de revisión documental =====
 import React, { useState } from 'react'
-import {
-  ArrowLeft,
-  FileQuestion,
-  FileText,
-  Image as ImageIcon,
-  Link2,
-  Trash2,
-  FilePlus2,
-  CheckCircle2,
-  SearchX,
-  Sheet,
-  ShieldQuestion,
-  Gauge,
-} from 'lucide-react'
+import { ArrowLeft, FileQuestion, FileText, Image as ImageIcon, Link2, Trash2, CheckCircle2, SearchX, Sheet, ShieldQuestion, Gauge } from 'lucide-react'
 import type { ReviewDoc } from '../models/types'
 import { go, useApp } from '../store/store'
 import { Alert, Badge, Button, Card, ConfirmDialog, Empty, Field, Modal, PageHeader, Segmented, Select, Tabs, cx } from '../components/ui'
-import { OrderPaper, PayBadge, clientName, nm, patientName, procName } from '../components/domain'
+import { OrderPaper, PayBadge, clientName, patientName, procName } from '../components/domain'
 import { OrderForm, materializePatient, newDraftLine } from './Orders'
-import { ISSUE_LABEL, fdatetime, uid } from '../domain/labels'
+import { ISSUE_LABEL, fdatetime } from '../domain/labels'
 
 export function ReviewInbox() {
   const { s } = useApp()
@@ -113,7 +100,6 @@ export function ReviewDetail({ id }: { id: string }) {
   const [pane, setPane] = useState<'doc' | 'datos'>('datos')
   if (!doc) return <Empty icon={SearchX} title="Documento no encontrado" action={<Button onClick={() => go('/ordenes/revision')}>Volver</Button>} />
   const ex = doc.extracted
-  const patientMatch = ex.patient ? s.patients.find((p) => p.name === ex.patient) : undefined
   const existing = ex.orderId && /^\d{5}$/.test(ex.orderId) ? s.orders.find((o) => o.id === ex.orderId) : undefined
   const resolved = doc.status !== 'pendiente'
   const initial = {

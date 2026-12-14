@@ -641,7 +641,6 @@ export function DataTable<T>({
 }) {
   const [page, setPage] = useState(0)
   useEffect(() => setPage(0), [rows.length])
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize))
   const view = rows.slice(page * pageSize, page * pageSize + pageSize)
   if (!rows.length) return <>{empty ?? <Empty title="Sin resultados" body="Ajusta los filtros o la búsqueda." />}</>
   return (

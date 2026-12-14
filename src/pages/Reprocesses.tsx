@@ -7,7 +7,7 @@ import { FilterBar, PRESETS } from '../components/FilterBar'
 import { ChartCard, SimpleChart } from '../components/charts'
 import { DiscChip, nm, patientName, procName } from '../components/domain'
 import { MillingAuthBadge, ReprocessModal } from '../components/editors'
-import { aggregate, applyFilters, total } from '../domain/analytics'
+import { aggregate, total } from '../domain/analytics'
 import { fdate } from '../domain/labels'
 
 export function ReprocessesPage() {

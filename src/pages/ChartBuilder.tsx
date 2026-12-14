@@ -6,7 +6,6 @@ import {
   Copy,
   Trash2,
   PencilLine,
-  LayoutDashboard,
   ArrowLeft,
   Save,
   FileSpreadsheet,
@@ -19,9 +18,9 @@ import {
   Info,
   Check,
 } from 'lucide-react'
-import type { ChartConfig, ChartType, Dimension, Filters, Granularity, Metric } from '../models/types'
+import type { ChartConfig, ChartType, Dimension, Filters, Granularity } from '../models/types'
 import { go, useApp } from '../store/store'
-import { Alert, Badge, Button, Card, ConfirmDialog, Empty, Field, PageHeader, Segmented, Tabs, cx } from '../components/ui'
+import { Alert, Button, Card, ConfirmDialog, Empty, Field, PageHeader, Segmented, Tabs, cx } from '../components/ui'
 import { FilterBar } from '../components/FilterBar'
 import { ChartCard, MultiBar, SeriesTable, SimpleChart } from '../components/charts'
 import {

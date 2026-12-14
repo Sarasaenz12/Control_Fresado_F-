@@ -1,5 +1,5 @@
 // ===== Formularios compartidos: correcciones, reprocesos, discrepancias, línea de tiempo =====
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ClipboardPlus,
   RefreshCw,
@@ -20,7 +20,7 @@ import {
 import type { AppState, AuditEvent, AuditType, DiscrepancyType, MillingRecord, OrderLine, Reprocess } from '../models/types'
 import { useApp } from '../store/store'
 import { Alert, Badge, Button, Field, Modal, Select, cx } from './ui'
-import { DiscChip, procName } from './domain'
+import { procName } from './domain'
 import { AUTH_LABEL, DISC_TYPE_LABEL, fdatetime, today } from '../domain/labels'
 import { DiscPicker } from './DiscPicker'
 import { discLabelById, millingCheck } from '../domain/inventory'

@@ -15,11 +15,10 @@ import {
   PlugZap,
   CheckCircle2,
   XCircle,
-  Loader2,
   ClipboardList,
 } from 'lucide-react'
 import { go, useApp } from '../store/store'
-import { Alert, Badge, Button, Card, Empty, Field, Kpi, PageHeader, Toggle, cx } from '../components/ui'
+import { Alert, Badge, Button, Card, Empty, Kpi, PageHeader, Toggle } from '../components/ui'
 import { fdatetime, relTime, fdate } from '../domain/labels'
 import { wait } from '../services/auth'
 

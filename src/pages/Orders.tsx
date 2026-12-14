@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Plus,
-  RefreshCw,
   FileUp,
   PenLine,
   FileText,
@@ -16,7 +15,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react'
-import type { AppState, AuthStatus, Order, OrderLine, OrderOrigin, PaymentStatus, VerificationStatus } from '../models/types'
+import type { AppState, AuthStatus, Order, OrderLine, PaymentStatus } from '../models/types'
 import { go, useApp, useRoute } from '../store/store'
 import { Alert, Badge, Button, DataTable, Field, Modal, PageHeader, SearchInput, Select, Tabs, cx } from '../components/ui'
 import { DiscChip, PayBadge, VerifBadge, clientName, patientName } from '../components/domain'
