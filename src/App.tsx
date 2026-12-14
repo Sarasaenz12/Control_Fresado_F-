@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { StoreProvider, useStore, useRoute, go } from './store/store'
 import { Shell } from './layout/Shell'
 import { Login } from './pages/Login'
@@ -17,7 +17,7 @@ import { HistoryPage } from './pages/History'
 import { SettingsPage } from './pages/Settings'
 import { ConflictsPage } from './pages/Conflicts'
 import { Toasts, Spinner, Empty, Button } from './components/ui'
-import { currentSession, logout } from './services/auth'
+import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { Logo } from './components/domain'
 import { Compass } from 'lucide-react'
 
@@ -72,8 +72,8 @@ function Router() {
 
 function Root() {
   const store = useStore()
-  const [authed, setAuthed] = useState(() => !!currentSession())
-  if (!store.s)
+  const { status, logout } = useAuth()
+  if (!store.s || status === 'loading')
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4">
         <Logo />
@@ -82,18 +82,16 @@ function Root() {
     )
   return (
     <>
-      {authed ? (
+      {status === 'authenticated' ? (
         <Shell
           onLogout={() => {
-            logout()
-            setAuthed(false)
-            go('/')
+            void logout().then(() => go('/'))
           }}
         >
           <Router />
         </Shell>
       ) : (
-        <Login onLogin={() => setAuthed(true)} />
+        <Login />
       )}
       <Toasts toasts={store.toasts} onDismiss={store.dismissToast} />
     </>
@@ -102,8 +100,10 @@ function Root() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <Root />
-    </StoreProvider>
+    <AuthProvider>
+      <StoreProvider>
+        <Root />
+      </StoreProvider>
+    </AuthProvider>
   )
 }

@@ -20,7 +20,7 @@ import {
 import { go, useApp } from '../store/store'
 import { Alert, Badge, Button, Card, Empty, Kpi, PageHeader, Toggle } from '../components/ui'
 import { fdatetime, relTime, fdate } from '../domain/labels'
-import { wait } from '../services/auth'
+import { wait } from '../services/wait'
 
 export function IntegrationsPage({ embedded }: { embedded?: boolean }) {
   const { s, act, syncing, connection } = useApp()

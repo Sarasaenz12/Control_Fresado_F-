@@ -22,7 +22,7 @@ import { DEMO_IMPORT_CSV } from '../data/seed'
 import { fdatetime, nowIso, uid } from '../domain/labels'
 import { normalizeDisc } from '../components/DiscPicker'
 import { activateOnKey } from '../components/focus'
-import { wait } from '../services/auth'
+import { wait } from '../services/wait'
 import { InventoryImportWizard } from './InventoryImport'
 import { Boxes } from 'lucide-react'
 

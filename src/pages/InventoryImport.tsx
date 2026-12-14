@@ -21,7 +21,7 @@ import { useApp } from '../store/store'
 import { Alert, Badge, Button, Kpi, Modal, Select, Stepper, cx } from '../components/ui'
 import { DISC_STATUS_LABEL, PENDING_NUMBER, daysBetween, findDisc, matchReferences, normalizeNumber, referenceFull } from '../domain/inventory'
 import { fdate, nowIso, today, uid } from '../domain/labels'
-import { wait } from '../services/auth'
+import { wait } from '../services/wait'
 
 // ---------- Hojas de ejemplo (datos ficticios) ----------
 export const DEMO_SALIDA_CSV = `Fecha de salida,Número de disco,Referencia,Marca,Tipo,Área,Recibe,Fecha final,Estado,Observaciones

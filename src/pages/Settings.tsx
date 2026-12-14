@@ -27,7 +27,7 @@ import { ReferenceFields } from '../components/ReferenceFields'
 import { nm } from '../components/domain'
 import { focusOnMount } from '../components/focus'
 import { storageEstimate } from '../services/storage'
-import { wait } from '../services/auth'
+import { wait } from '../services/wait'
 
 type CatView = CatalogKey | 'minStock'
 const GROUPS: { title: string; items: { key: CatView; label: string; hint: string }[] }[] = [
