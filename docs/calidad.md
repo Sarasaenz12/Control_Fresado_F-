@@ -14,7 +14,7 @@ Todo PR debe pasar dos checks de GitHub Actions: **`verificar`** y **`seguridad`
 | `seguridad` | `npm audit` (producción) | hay vulnerabilidades **críticas** (las altas se avisan; ver nota) |
 | | gitleaks | se subió un secreto o credencial |
 
-Nota sobre `npm audit`: `xlsx` (npm) tiene dos vulnerabilidades altas sin parche publicado. Por eso hoy solo bloquean las críticas; al reemplazar `xlsx` se sube a `high`.
+`npm audit --omit=dev` bloquea las vulnerabilidades **altas y críticas** de producción. Las hojas de cálculo se leen con `read-excel-file` y se escriben con `write-excel-file` (`src/services/spreadsheet.ts`); `xlsx` (SheetJS) se eliminó por dos vulnerabilidades altas sin parche. Solo se admite `.xlsx` (no el `.xls` antiguo); queda una advertencia moderada de `minimatch` dentro de `write-excel-file`, sin patrones de usuario.
 
 Dependabot abre PRs semanales de dependencias y de acciones, e ignora los saltos de versión mayor de React, Vite, Tailwind, TypeScript, Vitest y Recharts (se migran a mano).
 

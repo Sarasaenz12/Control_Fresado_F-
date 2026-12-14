@@ -1,5 +1,5 @@
 // ===== Exportaciones locales (funcionan sin servidor) =====
-import * as XLSX from 'xlsx'
+import { addSheet, newWorkbook, saveWorkbook, type OutRow } from './spreadsheet'
 import type { AppState, Disc, Filters, MillingRecord } from '../models/types'
 import type { Point } from '../domain/analytics'
 import { applyFilters } from '../domain/analytics'
@@ -35,9 +35,13 @@ function recordRow(s: AppState, r: MillingRecord) {
 }
 
 export function exportRecordsXlsx(s: AppState, records: MillingRecord[], name: string) {
-  const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(records.map((r) => recordRow(s, r))), 'Fresados')
-  XLSX.writeFile(wb, `${name}_${today()}.xlsx`)
+  const wb = newWorkbook()
+  addSheet(
+    wb,
+    'Fresados',
+    records.map((r) => recordRow(s, r)),
+  )
+  void saveWorkbook(wb, `${name}_${today()}.xlsx`)
 }
 
 /** Registros detallados que respetan los filtros de un reporte. */
@@ -70,26 +74,39 @@ export function exportFilteredXlsx(
     }
     return applyFilters([row], f).length > 0
   })
-  const wb = XLSX.utils.book_new()
+  const wb = newWorkbook()
   if (inventory) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows(s)), 'Existencias')
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s.discs.filter((d) => d.status !== 'disponible').map((d) => inventoryRow(s, d))), 'Discos')
-  } else XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(recs.map((r) => recordRow(s, r))), 'Registros')
+    addSheet(wb, 'Existencias', stockRows(s))
+    addSheet(
+      wb,
+      'Discos',
+      s.discs.filter((d) => d.status !== 'disponible').map((d) => inventoryRow(s, d)),
+    )
+  } else
+    addSheet(
+      wb,
+      'Registros',
+      recs.map((r) => recordRow(s, r)),
+    )
   tables?.forEach((t) =>
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(t.rows.map(({ label, ...r }) => ({ Grupo: label, ...r }))), t.title.slice(0, 31)),
+    addSheet(
+      wb,
+      t.title.slice(0, 31),
+      t.rows.map(({ label, ...r }) => ({ Grupo: label, ...r }) as OutRow),
+    ),
   )
   summary?.forEach((sm, i) =>
-    XLSX.utils.book_append_sheet(
+    addSheet(
       wb,
-      XLSX.utils.json_to_sheet(sm.data.map((p) => ({ Grupo: p.label, [sm.valueName]: p.value }))),
       (i + 1 + ' ' + sm.title).slice(0, 31).replace(/[\\/?*[\]:]/g, ''),
+      sm.data.map((p): OutRow => ({ Grupo: p.label, [sm.valueName]: p.value })),
     ),
   )
   const filt = Object.entries(f)
     .filter(([, v]) => v)
     .map(([k, v]) => ({ Filtro: k, Valor: v }))
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filt.length ? filt : [{ Filtro: 'Sin filtros', Valor: '' }]), 'Filtros')
-  XLSX.writeFile(wb, `${name}_${today()}.xlsx`)
+  addSheet(wb, 'Filtros', filt.length ? filt : [{ Filtro: 'Sin filtros', Valor: '' }])
+  void saveWorkbook(wb, `${name}_${today()}.xlsx`)
   return inventory ? s.discs.length : recs.length
 }
 

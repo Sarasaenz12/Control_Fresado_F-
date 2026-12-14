@@ -1,7 +1,7 @@
 // ===== Reportes de inventario y ciclo de utilización + informe mensual de producción =====
 import { ReportStats } from '../components/ReportStats'
 import React, { useMemo, useState } from 'react'
-import * as XLSX from 'xlsx'
+import { addSheet, newWorkbook, saveWorkbook } from '../services/spreadsheet'
 import {
   Boxes,
   ArrowDownUp,
@@ -594,7 +594,7 @@ export function MonthlyReport() {
   const totalF = rows.reduce((a, r) => a + (r.fresado ?? 0), 0)
   const monthName = new Date(y, mo - 1, 15).toLocaleDateString('es', { month: 'long', year: 'numeric' })
   const exportXls = () => {
-    const wb = XLSX.utils.book_new()
+    const wb = newWorkbook()
     const data = rows.map((r) => ({
       Fecha: fdate(r.day),
       Fresado: unit ? r.fresado : 'Pendiente de confirmar unidad',
@@ -607,17 +607,13 @@ export function MonthlyReport() {
       Diseño: 'Pendiente de definición',
       Clínica: 'Pendiente de definición',
     } as any)
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Informe mensual')
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet([
-        { Nota: unit ? `Fresado = ${UNIT_LABEL[unit]} según la fecha real de fresado.` : 'La unidad de conteo de Fresado no se ha confirmado.' },
-        { Nota: 'Diseño y Clínica: cálculo pendiente de definición con el laboratorio. No se muestran valores ficticios.' },
-        { Nota: `${sinFecha} registros del mes sin fecha de fresado no se incluyen.` },
-      ]),
-      'Notas',
-    )
-    XLSX.writeFile(wb, `informe_mensual_${m}.xlsx`)
+    addSheet(wb, 'Informe mensual', data)
+    addSheet(wb, 'Notas', [
+      { Nota: unit ? `Fresado = ${UNIT_LABEL[unit]} según la fecha real de fresado.` : 'La unidad de conteo de Fresado no se ha confirmado.' },
+      { Nota: 'Diseño y Clínica: cálculo pendiente de definición con el laboratorio. No se muestran valores ficticios.' },
+      { Nota: `${sinFecha} registros del mes sin fecha de fresado no se incluyen.` },
+    ])
+    void saveWorkbook(wb, `informe_mensual_${m}.xlsx`)
     toast({ tone: 'ok', title: 'Informe mensual exportado' })
   }
   return (
