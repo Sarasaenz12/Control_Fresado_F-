@@ -52,3 +52,10 @@ test/        constructores de estado ficticio para pruebas
 - **Sesión vencida:** si no se puede renovar, el cliente avisa (`onSessionExpired`) y la app pasa a `anonymous` **sin tocar la ruta** (`#/…`): tras iniciar sesión la persona sigue donde estaba. Cerrar sesión a mano vuelve al inicio.
 - **Errores sin filtrar información:** credenciales malas, correo inexistente o usuario inactivo dan el mismo «Correo o contraseña incorrectos.»; el bloqueo temporal indica cuánto esperar.
 - **Recuperar contraseña:** el backend no tiene ese flujo (no hay correo saliente en V1); la pantalla indica pedirle a Camila que la restablezca desde Usuarios.
+
+## Operaciones de dominio (`src/domain/*Ops.ts`)
+
+- **Regla:** cada operación de negocio es una función pura `(estado, entrada) → { error } | { state, … }`. No toca React, almacenamiento ni el reloj del navegador más allá de `nowIso()`/`uid()`. El almacén (`store/`) solo la aplica: valida con `ref.current`, y si no hay error hace `update(() => r.state)`.
+- **Por qué:** las reglas se prueban sin interfaz (`inventoryOps.spec.ts`), el almacén deja de ser un archivo gigante y, al migrar un módulo a la API, la función se sustituye por una llamada sin tocar las pantallas.
+- **Migrado hoy** (`inventoryOps.ts`): ingreso con factura, entrega, asignación de número y devolución. **Pendiente:** corrección de movimientos, importación inicial, fresados/verificación, reprocesos, discrepancias, órdenes, sincronización y catálogos.
+- **Un PR por grupo de operaciones**, siempre con la prueba primero y sin cambiar el comportamiento.
