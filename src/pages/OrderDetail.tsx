@@ -249,7 +249,7 @@ function GeneralTab({ o }: { o: Order }) {
 }
 
 function LinesTab({ o }: { o: Order }) {
-  const { s, act, toast, syncing } = useApp()
+  const { s, act, syncing } = useApp()
   const [editLine, setEditLine] = useState<OrderLine | null>(null)
   const [rep, setRep] = useState<string | null>(null)
   const [quote, setQuote] = useState<OrderLine | null>(null)

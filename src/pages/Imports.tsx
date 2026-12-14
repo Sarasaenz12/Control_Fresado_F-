@@ -13,7 +13,6 @@ import {
   ArrowRight,
   ArrowLeft,
   Upload,
-  Loader2,
   History,
 } from 'lucide-react'
 import type { MillingRecord } from '../models/types'
@@ -70,7 +69,7 @@ const parseDate = (v?: string) => {
 }
 
 export function ImportsPage({ embedded }: { embedded?: boolean }) {
-  const { s, act, toast } = useApp()
+  const { s } = useApp()
   const [open, setOpen] = useState(false)
   const [inv, setInv] = useState(false)
   return (
@@ -142,7 +141,6 @@ function ImportWizard({ onClose }: { onClose: () => void }) {
   const [map, setMap] = useState<Partial<Record<FieldId, string>>>({})
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
-  const [importReview, setImportReview] = useState(false)
   const [result, setResult] = useState<{ found: number; valid: number; duplicates: number; incomplete: number; imported: number; review: number } | null>(null)
   const input = useRef<HTMLInputElement>(null)
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { SlidersHorizontal, X, History as HistoryIcon, ListOrdered, PencilLine, Ban, FileSpreadsheet } from 'lucide-react'
-import type { AuditType, Filters, MillingRecord } from '../models/types'
+import type { Filters, MillingRecord } from '../models/types'
 import { go, useApp } from '../store/store'
 import { Badge, Button, Card, ConfirmDialog, DataTable, Empty, PageHeader, Pager, SearchInput, Select, Tabs, cx } from '../components/ui'
 import { FilterBar, PeriodRange, activeFilterChips } from '../components/FilterBar'

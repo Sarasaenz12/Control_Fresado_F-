@@ -1,5 +1,5 @@
 // ===== Reportes prediseñados =====
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import {
   SlidersHorizontal,
   X,
@@ -18,17 +18,15 @@ import {
   GitCompare,
   FileSpreadsheet,
   Printer,
-  Wand2,
 } from 'lucide-react'
 import type { Dimension, Filters, Granularity, Metric } from '../models/types'
 import { go, useApp } from '../store/store'
-import { Badge, Button, Card, Kpi, PageHeader, Segmented, Select, Tabs, cx } from '../components/ui'
+import { Button, Card, Kpi, PageHeader, Segmented, Select, Tabs, cx } from '../components/ui'
 import { FilterBar, PeriodRange, activeFilterChips, type FilterKey } from '../components/FilterBar'
 import { ChartCard, MultiBar, SimpleChart } from '../components/charts'
 import { METRICS, aggregate, isInventoryMetric, total, dimLabel, type Point } from '../domain/analytics'
 import { exportFilteredXlsx, exportPdf } from '../services/exporter'
 import { fdate, today } from '../domain/labels'
-import { brand } from '../theme/brand'
 import { ConsumptionReport, CycleReport, FlowReport, MonthlyReport, RestockReport, StockReport } from './InventoryReports'
 import { TriangleAlert, CalendarRange } from 'lucide-react'
 import { Boxes, ArrowDownUp, Timer, CalendarDays } from 'lucide-react'
