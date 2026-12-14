@@ -33,3 +33,10 @@ Mientras no exista `SONAR_TOKEN`, el CI pasa con un aviso amarillo.
 ## Subir el listón
 
 Hoy la cobertura mide solo `src/domain` (≈99 %). Cuando entren pruebas de componentes, amplía `coverage.include` en `vitest.config.ts` y quita carpetas de `sonar.coverage.exclusions`.
+
+## Pruebas de pantallas
+
+- Las pruebas de dominio y servicios (`*.spec.ts`) corren en node; las de pantallas (`*.spec.tsx`) corren en `jsdom` con Testing Library y `user-event`.
+- `src/test/render.tsx` dibuja una pantalla dentro del almacén real con la semilla de datos ficticios; el almacenamiento se simula con `vi.mock('../services/storage', …)` (ver cualquier `.spec.tsx`). Nunca datos reales.
+- Cubiertos hoy: verificación de un fresado (`VerifyFlow`), ingreso con factura y entrega de discos (`inventory.tsx`).
+- **Cobertura por zona** (`vitest.config.ts`): dominio y servicios ≥ 80 %; pantallas y componentes con un piso más bajo que sube a medida que se prueban más flujos. En Sonar, solo se excluyen de la cobertura los archivos que aún no tienen pruebas.
