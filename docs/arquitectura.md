@@ -28,3 +28,11 @@ test/        constructores de estado ficticio para pruebas
 ## Camino hacia el backend
 
 `services/` y `store/` son la costura: hoy leen y escriben IndexedDB; cuando exista cada módulo del backend, su servicio pasa a llamar a la API y las reglas de `domain/` se mantienen como validación inmediata en pantalla (el servidor sigue siendo la autoridad). Ver los issues del repositorio, un hito por módulo.
+
+## Cliente de la API (`src/services/api/`)
+
+- **Dirección:** `VITE_API_URL` (ver `.env.example`): el origen del backend, sin barra final y sin `/api` (las rutas del contrato ya la traen). Sin la variable usa `http://localhost:3000`. El backend solo acepta el origen del frontend en su `CORS_ORIGIN`.
+- **Tipos:** `npm run api:types` genera `schema.d.ts` desde el `docs/openapi.json` del backend (rama `dev` por defecto; `API_SPEC=<ruta o URL>` para otra). El archivo generado se sube al repo; regenéralo cuando cambie el contrato. **Hoy el contrato del backend solo declara los cuerpos de petición, no los de respuesta:** las respuestas se tipan a mano en cada módulo hasta que el backend las documente.
+- **Uso:** `api.client.GET('/api/users')` (tipado por ruta) y `await api.unwrap(...)` para obtener los datos o un `ApiError`.
+- **Errores:** `ApiError` trae `status`, `code` (el del backend o `NETWORK_ERROR`) y un `message` en español listo para mostrar: 400 (con cada campo), 401, 403, 404, 409, 429 (con espera), 5xx y falta de conexión. Los errores de negocio ya vienen en español del backend y se muestran tal cual.
+- **Sesión:** el token de acceso vive solo en memoria (`api.setAccessToken`); el de refresco va en una cookie HttpOnly. Ante un 401 el cliente renueva la sesión **una vez** (varias peticiones a la vez comparten la renovación), repite la petición y, si no se puede, llama a `onSessionExpired` para llevar a iniciar sesión. Los 401 de `/auth/login` no se renuevan (son credenciales incorrectas).
