@@ -3,14 +3,30 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
+    // Las pruebas de pantallas (.spec.tsx) corren en un navegador simulado; las de dominio, en node.
+    environmentMatchGlobs: [['src/**/*.spec.tsx', 'jsdom']],
+    setupFiles: ['src/test/setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'lcov'],
-      // Hoy se mide la lógica pura de negocio (src/domain). Las pantallas se cubrirán con pruebas de componentes.
-      include: ['src/domain/**/*.ts', 'src/services/spreadsheet.ts', 'src/services/api/errors.ts', 'src/services/api/client.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/test/**', 'src/domain/analytics.ts'],
-      thresholds: { lines: 80, functions: 80, branches: 70, statements: 80 },
+      include: [
+        'src/domain/**/*.ts',
+        'src/services/spreadsheet.ts',
+        'src/services/api/errors.ts',
+        'src/services/api/client.ts',
+        'src/pages/VerifyFlow.tsx',
+        'src/components/inventory.tsx',
+        'src/components/DiscPicker.tsx',
+      ],
+      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
+      // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.
+      thresholds: {
+        'src/domain/**': { lines: 80, functions: 80, branches: 70, statements: 80 },
+        'src/services/**': { lines: 80, functions: 80, branches: 70, statements: 80 },
+        'src/pages/**': { lines: 55, functions: 30, branches: 55, statements: 55 },
+        'src/components/**': { lines: 30, functions: 25, branches: 60, statements: 30 },
+      },
     },
   },
 })
