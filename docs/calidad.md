@@ -21,10 +21,10 @@ Dependabot abre PRs semanales de dependencias y de acciones, e ignora los saltos
 ## Activar SonarQube Cloud para este repositorio (una vez, lo hace Sara)
 
 1. En <https://sonarcloud.io>: importar el repo `Control_Fresado_F-` en la misma organización del backend y desactivar *Automatic Analysis* (Administration → Analysis Method).
-2. En GitHub: *Settings → Secrets and variables → Actions → New repository secret* → `SONAR_TOKEN` (puede ser el mismo token del backend).
+2. Sin secreto: en SonarQube Cloud activa *Secretless analysis for GitHub Actions* (organización) y desactiva *Automatic Analysis* del proyecto (*Administration → Analysis method*). El CI usa `sonarqube-auth-action` con OIDC; no hay `SONAR_TOKEN` que crear ni rotar.
 3. Verificar que `sonar.organization` y `sonar.projectKey` de `sonar-project.properties` coinciden con los de Sonar.
 
-Mientras no exista `SONAR_TOKEN`, el CI pasa con un aviso amarillo.
+El análisis no corre en PR de forks ni de Dependabot (GitHub no les da `id-token`).
 
 ## Hacer el CI obligatorio
 
