@@ -1,6 +1,6 @@
 // ===== Asistente de importación de historial de fresados =====
 import React, { useMemo, useRef, useState } from 'react'
-import * as XLSX from 'xlsx'
+import { readCsvText, readSpreadsheetFile } from '../services/spreadsheet'
 import {
   Sheet,
   FileSpreadsheet,
@@ -165,19 +165,14 @@ function ImportWizard({ onClose }: { onClose: () => void }) {
   const loadDemo = async () => {
     setLoading(true)
     await wait(900)
-    const wb = XLSX.read(DEMO_IMPORT_CSV, { type: 'string', raw: true })
-    load(
-      XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets[wb.SheetNames[0]], { raw: false, defval: '' }),
-      source === 'sheets' ? 'Google Sheets · Fresados Camila (Forms) — demo' : 'historial_fresados_demo.csv',
-    )
+    load(readCsvText(DEMO_IMPORT_CSV), source === 'sheets' ? 'Google Sheets · Fresados Camila (Forms) — demo' : 'historial_fresados_demo.csv')
     setLoading(false)
   }
   const onFile = async (f?: File) => {
     if (!f) return
     try {
-      const buf = await f.arrayBuffer()
-      const wb = XLSX.read(buf, { type: 'array', raw: true })
-      load(XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets[wb.SheetNames[0]], { raw: false, defval: '' }), f.name)
+      const [first] = await readSpreadsheetFile(f)
+      load(first?.rows ?? [], f.name)
     } catch {
       setErr('No se pudo leer el archivo. Verifica que sea CSV o Excel válido.')
     }
@@ -370,7 +365,7 @@ function ImportWizard({ onClose }: { onClose: () => void }) {
                 <input
                   ref={input}
                   type="file"
-                  accept={source === 'excel' ? '.xlsx,.xls' : '.csv,text/csv'}
+                  accept={source === 'excel' ? '.xlsx' : '.csv,text/csv'}
                   className="hidden"
                   onChange={(e) => onFile(e.target.files?.[0])}
                 />

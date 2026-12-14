@@ -1,6 +1,6 @@
 // ===== Asistente de importación del inventario histórico (hojas de Camila) =====
 import React, { useMemo, useRef, useState } from 'react'
-import * as XLSX from 'xlsx'
+import { addSheet, newWorkbook, readCsvText, readSpreadsheetFile, saveWorkbook } from '../services/spreadsheet'
 import {
   Sheet,
   UploadCloud,
@@ -135,19 +135,17 @@ export function InventoryImportWizard({ onClose }: { onClose: () => void }) {
     setLoading(true)
     await wait(700)
     const csv = kind === 'nuevo' ? DEMO_NUEVO_CSV : DEMO_SALIDA_CSV
-    const wb = XLSX.read(csv, { type: 'string', raw: true })
-    load(
-      XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets[wb.SheetNames[0]], { raw: false, defval: '' }),
-      `Inventario Camila · ${SHEETS.find((x) => x.id === sheet)!.file} (demo)`,
-    )
+    load(readCsvText(csv), `Inventario Camila · ${SHEETS.find((x) => x.id === sheet)!.file} (demo)`)
     setLoading(false)
   }
   const onFile = async (f?: File) => {
     if (!f) return
     try {
-      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', raw: true })
-      const name = wb.SheetNames.find((n) => n.toLowerCase() === SHEETS.find((x) => x.id === sheet)!.file.toLowerCase()) ?? wb.SheetNames[0]
-      load(XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets[name], { raw: false, defval: '' }), `${f.name} · ${name}`)
+      const sheets = await readSpreadsheetFile(f)
+      const wanted = SHEETS.find((x) => x.id === sheet)!.file.toLowerCase()
+      const picked = sheets.find((x) => x.name.toLowerCase() === wanted) ?? sheets[0]
+      if (!picked) throw new Error('El archivo no tiene hojas')
+      load(picked.rows, `${f.name} · ${picked.name}`)
     } catch {
       setErr('No se pudo leer el archivo. Verifica que sea CSV o Excel válido.')
     }
@@ -448,13 +446,13 @@ export function InventoryImportWizard({ onClose }: { onClose: () => void }) {
   }
   const exportReview = () => {
     if (!result) return
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(
+    const wb = newWorkbook()
+    addSheet(
       wb,
-      XLSX.utils.json_to_sheet(result.reviewRows.map((r) => ({ Fila: r.i + 2, Motivo: r.issues.join(' · '), ...r.raw }))),
       'Pendientes de revisión',
+      result.reviewRows.map((r) => ({ Fila: r.i + 2, Motivo: r.issues.join(' · '), ...r.raw })),
     )
-    XLSX.writeFile(wb, `inventario_revision_${today()}.xlsx`)
+    void saveWorkbook(wb, `inventario_revision_${today()}.xlsx`)
   }
 
   const TONE: Record<RowStatus, 'ok' | 'info' | 'mute' | 'warn'> = { nuevo: 'ok', vincula: 'info', duplicado: 'mute', revision: 'warn' }
@@ -577,7 +575,7 @@ export function InventoryImportWizard({ onClose }: { onClose: () => void }) {
             <b>Subir Excel o CSV</b>
             <span className="text-xs text-ink-3">Si el libro tiene varias hojas se usa la que coincide con el nombre elegido</span>
           </button>
-          <input ref={input} type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+          <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
           {err && (
             <div className="sm:col-span-2">
               <Alert tone="bad">{err}</Alert>
