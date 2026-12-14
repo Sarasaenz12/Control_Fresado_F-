@@ -36,3 +36,11 @@ test/        constructores de estado ficticio para pruebas
 - **Uso:** `api.client.GET('/api/users')` (tipado por ruta) y `await api.unwrap(...)` para obtener los datos o un `ApiError`.
 - **Errores:** `ApiError` trae `status`, `code` (el del backend o `NETWORK_ERROR`) y un `message` en español listo para mostrar: 400 (con cada campo), 401, 403, 404, 409, 429 (con espera), 5xx y falta de conexión. Los errores de negocio ya vienen en español del backend y se muestran tal cual.
 - **Sesión:** el token de acceso vive solo en memoria (`api.setAccessToken`); el de refresco va en una cookie HttpOnly. Ante un 401 el cliente renueva la sesión **una vez** (varias peticiones a la vez comparten la renovación), repite la petición y, si no se puede, llama a `onSessionExpired` para llevar a iniciar sesión. Los 401 de `/auth/login` no se renuevan (son credenciales incorrectas).
+
+## Capa de datos del servidor (`src/services/queries/`)
+
+- **TanStack Query** guarda en caché lo que viene de la API, reintenta solo los fallos pasajeros (sin red o 5xx, hasta 2 veces; un 4xx no se repite) y reutiliza los datos 30 s. El cliente se crea en `queryClient.ts` y se provee en `main.tsx`.
+- **Un archivo por módulo** (`queries/inventory.ts`): tipos de respuesta, claves de caché (todo cuelga de `['inventory']` para invalidar el módulo junto) y hooks (`useStockQuery`). Las mutaciones invalidarán esa raíz al terminar.
+- **Estados:** toda pantalla que lea del servidor envuelve su contenido en `<QueryState query={…}>`: cargando, error con «Reintentar» (mensaje en español), vacío, y contenido; si falla una actualización conserva los últimos datos y avisa.
+- **Migración por módulos:** `VITE_DATA_SOURCE=api` hace que los módulos ya migrados lean del backend; sin ella (por defecto) todo sigue con el prototipo local (IndexedDB). Migrado hoy: **existencias por referencia** (`StockFromApi`, pestaña «Disponibles» de Inventario). Con `api` esas pantallas necesitan sesión real, que llega con el inicio de sesión (F1).
+- **Pendiente de migrar:** el resto de inventario (ingresos, entregas, devoluciones, facturas), órdenes, verificaciones y producción; el almacén local (`store/`) se retira cuando el último módulo se migre.
