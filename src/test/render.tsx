@@ -1,6 +1,7 @@
 // Ayudas para probar pantallas completas con el estado real de la app (datos ficticios de la semilla).
 import React from 'react'
 import { render } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { StoreProvider } from '../store/store'
 import { Toasts } from '../components/ui'
@@ -28,4 +29,11 @@ export function renderScreen(ui: React.ReactElement) {
       </StoreProvider>,
     ),
   }
+}
+
+/** Dibuja un componente que lee del servidor: con un cliente de consultas nuevo, sin reintentos ni caché entre pruebas. */
+export function renderWithQueries(ui: React.ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  const user = userEvent.setup()
+  return { user, client, ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>) }
 }

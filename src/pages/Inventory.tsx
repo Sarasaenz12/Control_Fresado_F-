@@ -24,6 +24,8 @@ import { useApp, go } from '../store/store'
 import { Badge, Button, DataTable, Empty, Kpi, PageHeader, SearchInput, Segmented, Select, Tabs, cx } from '../components/ui'
 import { FilterBar, PRESETS } from '../components/FilterBar'
 import { DiscNumber, DiscStatusBadge, nm } from '../components/domain'
+import { StockFromApi } from '../components/StockFromApi'
+import { USE_API } from '../services/dataSource'
 import { AssignNumberModal, CorrectMovementModal, DeliverModal, IntakeModal, MovementsTable, ReturnModal, StockBadge } from '../components/inventory'
 import { DISC_STATUS_LABEL, PENDING_NUMBER, STOCK_LABEL, type StockState, daysBetween, discUsage, referenceFull, stockLevels } from '../domain/inventory'
 import { fdate, today } from '../domain/labels'
@@ -272,7 +274,8 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
             </button>
           </div>
         )}
-        {tab === 'disponible' && (
+        {tab === 'disponible' && USE_API && <StockFromApi onlyLow={stockF === 'reponer'} />}
+        {tab === 'disponible' && !USE_API && (
           <StockTab
             levels={levels}
             q={tq}
