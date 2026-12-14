@@ -13,27 +13,29 @@ import type {
   Settings,
   ImportBatch,
   OrderLine,
-  InventoryMovement,
 } from '../models/types'
 import { buildSeed } from '../data/seed'
 import { migrateState } from '../data/migrate'
-import { discLabelById, referenceName, DISC_STATUS_LABEL } from '../domain/inventory'
+import { discLabelById, referenceName } from '../domain/inventory'
 import { loadState, saveState, clearState } from '../services/storage'
 import { processRemote, queueQuoteAccepted, simulateExternalActivity, extractDocument } from '../services/integrations'
 import { reconcileDiscrepancies } from '../domain/rules'
 import { auditEvent } from '../domain/events'
 import {
   nextUnitIds,
-  newMovement,
+  applyInventoryImport,
+  applyMovementCorrection,
   applyDelivery,
   applyIntake,
   applyNumberAssignment,
   applyReturn,
   type DeliveryInput,
   type IntakeInput,
+  type InventoryImportInput,
+  type MovementCorrection,
   type ReturnInput,
 } from '../domain/inventoryOps'
-import { nowIso, uid, setDateFormat, fdate, today } from '../domain/labels'
+import { nowIso, uid, setDateFormat, fdate } from '../domain/labels'
 import { wait } from '../services/wait'
 
 export type Connection = 'online' | 'offline' | 'syncing'
@@ -161,7 +163,6 @@ function useStoreImpl() {
 
   // ---------- Inventario de discos ----------
   // Cada disco físico conserva un identificador interno (U-00001…) que nunca se muestra; la interfaz trabaja con cantidades por referencia y números de disco.
-  const supName = (st: AppState, id?: string) => st.catalogs.suppliers.find((r) => r.id === id)?.name
 
   const registerIntake = (p: IntakeInput): { error?: string; units?: number } => {
     const r = applyIntake(ref.current!, p)
@@ -194,121 +195,15 @@ function useStoreImpl() {
   }
 
   /** Corrige un movimiento: conserva el original con su historial de correcciones y crea un movimiento de corrección. */
-  const correctMovement = (
-    id: string,
-    changes: { date?: string; recipient?: string; area?: string; notes?: string; status?: 'retirado' | 'eliminado'; reason?: string; supplier?: string },
-    why: string,
-  ): { error?: string } => {
-    const st = ref.current!
-    const m = st.movements.find((x) => x.id === id)
-    if (!m) return { error: 'Movimiento no encontrado.' }
-    if (why.trim().length < 5) return { error: 'La justificación es obligatoria (mínimo 5 caracteres).' }
-    const units = st.discs.filter((d) => m.discIds.includes(d.id))
-    const date = changes.date ?? m.date
-    if (!date) return { error: 'La fecha es obligatoria.' }
-    if (date > today()) return { error: 'La fecha no puede ser futura.' }
-    if (m.type === 'entrega') {
-      for (const u of units) {
-        if (u.receivedAt && date < u.receivedAt.slice(0, 10)) return { error: `La entrega no puede ser anterior al ingreso (${fdate(u.receivedAt)}).` }
-        if (u.finishedAt && date > u.finishedAt.slice(0, 10)) return { error: `La entrega no puede ser posterior a la fecha final (${fdate(u.finishedAt)}).` }
-      }
-      if (changes.recipient !== undefined && !changes.recipient.trim()) return { error: 'Indica la persona que recibió el disco.' }
-    }
-    if (m.type === 'devolucion')
-      for (const u of units)
-        if (u.deliveredAt && date < u.deliveredAt.slice(0, 10)) return { error: `La fecha final no puede ser anterior a la entrega (${fdate(u.deliveredAt)}).` }
-    if (m.type === 'ingreso')
-      for (const u of units)
-        if (u.deliveredAt && date > u.deliveredAt.slice(0, 10))
-          return { error: `El ingreso no puede ser posterior a la entrega del disco ${u.number ?? ''} (${fdate(u.deliveredAt)}).` }
-    const desc = (x: Partial<InventoryMovement>) =>
-      [
-        `Fecha ${fdate(x.date)}`,
-        x.recipient && `Recibe ${x.recipient}`,
-        x.area && `Área ${st.catalogs.areas.find((a) => a.id === x.area)?.name ?? x.area}`,
-        m.type === 'ingreso' && x.supplier && `Proveedor ${supName(st, x.supplier) ?? x.supplier}`,
-        x.toStatus && m.type === 'devolucion' && `Estado ${DISC_STATUS_LABEL[x.toStatus]}`,
-        x.reason && `Motivo ${st.catalogs.retireReasons.find((r) => r.id === x.reason)?.name ?? x.reason}`,
-        x.notes && `Obs. ${x.notes}`,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    const after: InventoryMovement = {
-      ...m,
-      date,
-      recipient: changes.recipient?.trim() ?? m.recipient,
-      area: changes.area ?? m.area,
-      notes: changes.notes ?? m.notes,
-      toStatus: changes.status ?? m.toStatus,
-      reason: changes.reason ?? m.reason,
-      supplier: changes.supplier !== undefined ? changes.supplier || undefined : m.supplier,
-    }
-    const before = desc(m),
-      afterTxt = desc(after)
-    if (before === afterTxt) return { error: 'No hay cambios para guardar.' }
-    update((s0) => {
-      const discs = s0.discs.map((d) => {
-        if (!m.discIds.includes(d.id)) return d
-        if (m.type === 'entrega') return { ...d, deliveredAt: date, deliveredTo: after.recipient, area: after.area ?? d.area }
-        if (m.type === 'devolucion') return { ...d, finishedAt: date, status: after.toStatus ?? d.status, retireReason: after.reason, finalNotes: after.notes }
-        if (m.type === 'ingreso') return { ...d, receivedAt: date, supplier: after.supplier }
-        if (m.type === 'importacion') return { ...d, deliveredAt: d.deliveredAt ? date : d.deliveredAt }
-        return d
-      })
-      const corr = { at: nowIso(), reason: why.trim(), before, after: afterTxt }
-      return {
-        ...s0,
-        discs,
-        movements: [
-          ...s0.movements.map((x) => (x.id === id ? { ...after, corrections: [...(x.corrections ?? []), corr] } : x)),
-          newMovement(s0, {
-            date: today(),
-            type: 'correccion',
-            discIds: m.discIds,
-            reference: m.reference,
-            qty: m.qty,
-            correctsId: id,
-            reason: why.trim(),
-            notes: `Corrige ${m.type === 'devolucion' ? 'la devolución' : m.type === 'ingreso' ? 'el ingreso' : m.type === 'entrega' ? 'la entrega' : 'el movimiento'} del ${fdate(m.date)}`,
-          }),
-        ],
-        audit: [
-          ...s0.audit,
-          ev({ type: 'correccion', title: `Movimiento de inventario corregido`, reason: why.trim(), before, after: afterTxt, discId: m.discIds[0] }),
-        ],
-      }
-    })
+  const correctMovement = (id: string, changes: MovementCorrection, why: string): { error?: string } => {
+    const r = applyMovementCorrection(ref.current!, id, changes, why)
+    if ('error' in r) return r
+    update(() => r.state)
     return {}
   }
 
   /** Importación histórica de inventario (operación atómica). */
-  const commitInventoryImport = (p: {
-    discs: Disc[]
-    updates: { id: string; patch: Partial<Disc> }[]
-    movements: Omit<InventoryMovement, 'id' | 'at' | 'by'>[]
-    batch: ImportBatch
-  }) => {
-    update((st) => ({
-      ...st,
-      discs: [
-        ...st.discs.map((d) => {
-          const u = p.updates.find((x) => x.id === d.id)
-          return u ? { ...d, ...u.patch } : d
-        }),
-        ...p.discs,
-      ],
-      movements: [...st.movements, ...p.movements.map((m) => newMovement(st, m))],
-      imports: [p.batch, ...st.imports],
-      audit: [
-        ...st.audit,
-        ev({
-          type: 'importacion',
-          title: `Importación de inventario: ${p.discs.length} discos nuevos · ${p.updates.length} actualizados`,
-          detail: `${p.batch.source} · ${p.batch.fileName}`,
-        }),
-      ],
-    }))
-  }
+  const commitInventoryImport = (p: InventoryImportInput) => update((st) => applyInventoryImport(st, p))
   const nextUnits = (n: number) => nextUnitIds(ref.current!, n)
   const updateDisc = (d: Disc, reason: string) => {
     update((st) => {

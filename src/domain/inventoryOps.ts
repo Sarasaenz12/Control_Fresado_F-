@@ -1,7 +1,7 @@
 // ===== Operaciones de inventario: funciones puras «estado → estado» =====
 // Cada operación recibe el estado actual y devuelve el nuevo estado (o un error en español); no toca React ni almacenamiento.
 // El almacén (`store/`) solo las aplica. Así las reglas se prueban sin interfaz.
-import type { AppState, Disc, DiscStatus, InventoryMovement } from '../models/types'
+import type { AppState, Disc, DiscStatus, ImportBatch, InventoryMovement } from '../models/types'
 import { auditEvent } from './events'
 import { availableUnits, DISC_STATUS_LABEL, minStockOf, normalizeNumber, numberError } from './inventory'
 import { fdate, nowIso, today, uid } from './labels'
@@ -307,4 +307,128 @@ export function applyReturn(st: AppState, p: ReturnInput): OpError | { state: Ap
     ],
   }
   return { state }
+}
+
+export interface MovementCorrection {
+  date?: string
+  recipient?: string
+  area?: string
+  notes?: string
+  status?: 'retirado' | 'eliminado'
+  reason?: string
+  supplier?: string
+}
+
+/** Corrige un movimiento: conserva el original con su historial de correcciones y crea un movimiento de corrección. */
+export function applyMovementCorrection(st: AppState, id: string, changes: MovementCorrection, why: string): OpError | { state: AppState } {
+  const m = st.movements.find((x) => x.id === id)
+  if (!m) return { error: 'Movimiento no encontrado.' }
+  if (why.trim().length < 5) return { error: 'La justificación es obligatoria (mínimo 5 caracteres).' }
+  const units = st.discs.filter((d) => m.discIds.includes(d.id))
+  const date = changes.date ?? m.date
+  if (!date) return { error: 'La fecha es obligatoria.' }
+  if (date > today()) return { error: 'La fecha no puede ser futura.' }
+  if (m.type === 'entrega') {
+    for (const u of units) {
+      if (u.receivedAt && date < u.receivedAt.slice(0, 10)) return { error: `La entrega no puede ser anterior al ingreso (${fdate(u.receivedAt)}).` }
+      if (u.finishedAt && date > u.finishedAt.slice(0, 10)) return { error: `La entrega no puede ser posterior a la fecha final (${fdate(u.finishedAt)}).` }
+    }
+    if (changes.recipient !== undefined && !changes.recipient.trim()) return { error: 'Indica la persona que recibió el disco.' }
+  }
+  if (m.type === 'devolucion')
+    for (const u of units)
+      if (u.deliveredAt && date < u.deliveredAt.slice(0, 10)) return { error: `La fecha final no puede ser anterior a la entrega (${fdate(u.deliveredAt)}).` }
+  if (m.type === 'ingreso')
+    for (const u of units)
+      if (u.deliveredAt && date > u.deliveredAt.slice(0, 10))
+        return { error: `El ingreso no puede ser posterior a la entrega del disco ${u.number ?? ''} (${fdate(u.deliveredAt)}).` }
+  const supplierName = (supplierId?: string) => st.catalogs.suppliers.find((r) => r.id === supplierId)?.name
+  const describe = (x: Partial<InventoryMovement>) =>
+    [
+      `Fecha ${fdate(x.date)}`,
+      x.recipient && `Recibe ${x.recipient}`,
+      x.area && `Área ${st.catalogs.areas.find((a) => a.id === x.area)?.name ?? x.area}`,
+      m.type === 'ingreso' && x.supplier && `Proveedor ${supplierName(x.supplier) ?? x.supplier}`,
+      x.toStatus && m.type === 'devolucion' && `Estado ${DISC_STATUS_LABEL[x.toStatus]}`,
+      x.reason && `Motivo ${st.catalogs.retireReasons.find((r) => r.id === x.reason)?.name ?? x.reason}`,
+      x.notes && `Obs. ${x.notes}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  const after: InventoryMovement = {
+    ...m,
+    date,
+    recipient: changes.recipient?.trim() ?? m.recipient,
+    area: changes.area ?? m.area,
+    notes: changes.notes ?? m.notes,
+    toStatus: changes.status ?? m.toStatus,
+    reason: changes.reason ?? m.reason,
+    supplier: changes.supplier !== undefined ? changes.supplier || undefined : m.supplier,
+  }
+  const before = describe(m)
+  const afterText = describe(after)
+  if (before === afterText) return { error: 'No hay cambios para guardar.' }
+  const discs = st.discs.map((d) => {
+    if (!m.discIds.includes(d.id)) return d
+    if (m.type === 'entrega') return { ...d, deliveredAt: date, deliveredTo: after.recipient, area: after.area ?? d.area }
+    if (m.type === 'devolucion') return { ...d, finishedAt: date, status: after.toStatus ?? d.status, retireReason: after.reason, finalNotes: after.notes }
+    if (m.type === 'ingreso') return { ...d, receivedAt: date, supplier: after.supplier }
+    if (m.type === 'importacion') return { ...d, deliveredAt: d.deliveredAt ? date : d.deliveredAt }
+    return d
+  })
+  const correction = { at: nowIso(), reason: why.trim(), before, after: afterText }
+  const kind = m.type === 'devolucion' ? 'la devolución' : m.type === 'ingreso' ? 'el ingreso' : m.type === 'entrega' ? 'la entrega' : 'el movimiento'
+  const state: AppState = {
+    ...st,
+    discs,
+    movements: [
+      ...st.movements.map((x) => (x.id === id ? { ...after, corrections: [...(x.corrections ?? []), correction] } : x)),
+      newMovement(st, {
+        date: today(),
+        type: 'correccion',
+        discIds: m.discIds,
+        reference: m.reference,
+        qty: m.qty,
+        correctsId: id,
+        reason: why.trim(),
+        notes: `Corrige ${kind} del ${fdate(m.date)}`,
+      }),
+    ],
+    audit: [
+      ...st.audit,
+      auditEvent({ type: 'correccion', title: `Movimiento de inventario corregido`, reason: why.trim(), before, after: afterText, discId: m.discIds[0] }),
+    ],
+  }
+  return { state }
+}
+
+export interface InventoryImportInput {
+  discs: Disc[]
+  updates: { id: string; patch: Partial<Disc> }[]
+  movements: Omit<InventoryMovement, 'id' | 'at' | 'by'>[]
+  batch: ImportBatch
+}
+
+/** Importación histórica de inventario (atómica): discos nuevos, actualizaciones, movimientos, lote y auditoría. */
+export function applyInventoryImport(st: AppState, p: InventoryImportInput): AppState {
+  return {
+    ...st,
+    discs: [
+      ...st.discs.map((d) => {
+        const u = p.updates.find((x) => x.id === d.id)
+        return u ? { ...d, ...u.patch } : d
+      }),
+      ...p.discs,
+    ],
+    movements: [...st.movements, ...p.movements.map((m) => newMovement(st, m))],
+    imports: [p.batch, ...st.imports],
+    audit: [
+      ...st.audit,
+      auditEvent({
+        type: 'importacion',
+        title: `Importación de inventario: ${p.discs.length} discos nuevos · ${p.updates.length} actualizados`,
+        detail: `${p.batch.source} · ${p.batch.fileName}`,
+      }),
+    ],
+  }
 }
