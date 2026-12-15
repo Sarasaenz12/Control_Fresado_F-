@@ -1,19 +1,6 @@
 // ===== Estado central de la aplicación + acciones (capa entre UI y servicios) =====
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import type {
-  AppState,
-  CatalogKey,
-  ChartConfig,
-  Conflict,
-  Disc,
-  Discrepancy,
-  MillingRecord,
-  Order,
-  Reprocess,
-  Settings,
-  ImportBatch,
-  OrderLine,
-} from '../models/types'
+import type { AppState, CatalogKey, ChartConfig, Conflict, Disc, MillingRecord, Order, Reprocess, Settings, ImportBatch, OrderLine } from '../models/types'
 import { buildSeed } from '../data/seed'
 import { migrateState } from '../data/migrate'
 import { referenceName } from '../domain/inventory'
@@ -44,6 +31,15 @@ import {
   type MovementCorrection,
   type ReturnInput,
 } from '../domain/inventoryOps'
+import {
+  applyDiscrepancyResolution,
+  applyManualDiscrepancy,
+  applyReprocess,
+  applyReprocessUpdate,
+  applyReprocessVoid,
+  type NewManualDiscrepancy,
+  type NewReprocess,
+} from '../domain/reprocessOps'
 import { nowIso, uid, setDateFormat } from '../domain/labels'
 import { wait } from '../services/wait'
 
@@ -155,76 +151,16 @@ function useStoreImpl() {
   const voidRecord = (id: string, reason: string) => update((st) => applyRecordVoid(st, id, reason))
 
   // ---------- Reprocesos ----------
-  const addReprocess = (r: Omit<Reprocess, 'id' | 'date'> & { date?: string }) => {
+  const addReprocess = (r: NewReprocess) => {
     const pending = offlineRef.current
-    update((st) => ({
-      ...st,
-      reprocesses: [...st.reprocesses, { ...r, id: uid('RP'), date: r.date ? r.date + 'T12:00:00' : nowIso(), pendingSync: pending || undefined }],
-      audit: [
-        ...st.audit,
-        ev({
-          type: 'reproceso',
-          title: `Reproceso registrado (${r.qty} u.)`,
-          orderId: r.orderId,
-          discId: r.discId,
-          detail: st.catalogs.reasons.find((x) => x.id === r.reason)?.name,
-        }),
-      ],
-      pendingOps: st.pendingOps + (pending ? 1 : 0),
-    }))
+    update((st) => applyReprocess(st, r, pending))
   }
-  const updateReprocess = (id: string, changes: Partial<Reprocess>, reason: string) => {
-    update((st) => {
-      const before = st.reprocesses.find((x) => x.id === id)!
-      return {
-        ...st,
-        reprocesses: st.reprocesses.map((x) => (x.id === id ? { ...x, ...changes } : x)),
-        audit: [
-          ...st.audit,
-          ev({
-            type: 'correccion',
-            title: `Reproceso ${id} actualizado`,
-            orderId: before.orderId,
-            reason,
-            before: `${before.qty} u. · ${before.result} · fresado autorizado: ${before.millingAuthorized === undefined ? 'sin indicar' : before.millingAuthorized ? 'sí' : 'no'}`,
-            after: `${changes.qty ?? before.qty} u. · ${changes.result ?? before.result} · fresado autorizado: ${(changes.millingAuthorized ?? before.millingAuthorized) === undefined ? 'sin indicar' : (changes.millingAuthorized ?? before.millingAuthorized) ? 'sí' : 'no'}`,
-          }),
-        ],
-      }
-    })
-  }
-  const voidReprocess = (id: string, reason: string) => {
-    update((st) => {
-      const r = st.reprocesses.find((x) => x.id === id)!
-      return {
-        ...st,
-        reprocesses: st.reprocesses.map((x) => (x.id === id ? { ...x, voided: { at: nowIso(), reason } } : x)),
-        audit: [...st.audit, ev({ type: 'eliminacion', title: `Reproceso anulado`, orderId: r.orderId, reason })],
-      }
-    })
-  }
+  const updateReprocess = (id: string, changes: Partial<Reprocess>, reason: string) => update((st) => applyReprocessUpdate(st, id, changes, reason))
+  const voidReprocess = (id: string, reason: string) => update((st) => applyReprocessVoid(st, id, reason))
 
   // ---------- Discrepancias ----------
-  const addManualDiscrepancy = (d: Pick<Discrepancy, 'orderId' | 'lineId' | 'type' | 'notes' | 'authorized' | 'milled'>) => {
-    update((st) => ({
-      ...st,
-      discrepancies: [...st.discrepancies, { ...d, id: uid('X'), detectedAt: nowIso(), status: 'abierta', auto: false }],
-      audit: [...st.audit, ev({ type: 'discrepancia', title: 'Discrepancia manual registrada', orderId: d.orderId, detail: d.notes })],
-    }))
-  }
-  const resolveDiscrepancy = (id: string, resolution: string) => {
-    update((st) => {
-      const d = st.discrepancies.find((x) => x.id === id)!
-      return reconcileDiscrepancies(
-        {
-          ...st,
-          discrepancies: st.discrepancies.map((x) => (x.id === id ? { ...x, status: 'resuelta', resolvedAt: nowIso(), resolution } : x)),
-          audit: [...st.audit, ev({ type: 'discrepancia', title: 'Discrepancia resuelta manualmente', orderId: d.orderId, reason: resolution })],
-        },
-        nowIso(),
-      )
-    })
-  }
+  const addManualDiscrepancy = (d: NewManualDiscrepancy) => update((st) => applyManualDiscrepancy(st, d))
+  const resolveDiscrepancy = (id: string, resolution: string) => update((st) => applyDiscrepancyResolution(st, id, resolution))
 
   // ---------- Órdenes ----------
   const addPatient = (p: { id: string; name: string }) => update((st) => ({ ...st, patients: [...st.patients, p] }))
