@@ -3,7 +3,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { AppState, CatalogKey, ChartConfig, Conflict, Disc, MillingRecord, Order, Reprocess, Settings, ImportBatch, OrderLine } from '../models/types'
 import { buildSeed } from '../data/seed'
 import { migrateState } from '../data/migrate'
-import { referenceName } from '../domain/inventory'
 import { loadState, saveState, clearState } from '../services/storage'
 import { processRemote, queueQuoteAccepted, simulateExternalActivity, extractDocument } from '../services/integrations'
 import { reconcileDiscrepancies } from '../domain/rules'
@@ -40,6 +39,7 @@ import {
   type NewManualDiscrepancy,
   type NewReprocess,
 } from '../domain/reprocessOps'
+import { applyCatalogUpsert, applyChartDelete, applyChartSave, applySettings, type CatalogEntry } from '../domain/settingsOps'
 import { applyReviewDoc, applyReviewResolution, type ReviewAction, type ReviewResolution } from '../domain/documentOps'
 import { applyLineUpdate, applyOrderCreation, applyOrderUpdate, applyPatient } from '../domain/orderOps'
 import { nowIso, uid, setDateFormat } from '../domain/labels'
@@ -218,27 +218,12 @@ function useStoreImpl() {
   const resolveReview = (docId: string, action: ReviewAction, p: ReviewResolution) => update((st) => applyReviewResolution(st, docId, action, p))
 
   // ---------- Catálogos, gráficas, ajustes ----------
-  const upsertCatalog = (key: CatalogKey, item: any) => {
-    update((st) => {
-      const list = st.catalogs[key] as any[]
-      if (key === 'references') item = { ...item, name: referenceName(st.catalogs, item) }
-      const exists = list.some((x) => x.id === item.id)
-      return {
-        ...st,
-        catalogs: { ...st.catalogs, [key]: exists ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item] },
-        audit: [
-          ...st.audit,
-          ev({ type: 'catalogo', title: `Catálogo actualizado: ${item.name}`, detail: exists ? (item.active ? 'Editado' : 'Desactivado') : 'Nueva opción' }),
-        ],
-      }
-    })
-  }
-  const saveChart = (c: ChartConfig) =>
-    update((st) => ({ ...st, charts: st.charts.some((x) => x.id === c.id) ? st.charts.map((x) => (x.id === c.id ? c : x)) : [...st.charts, c] }))
-  const deleteChart = (id: string) => update((st) => ({ ...st, charts: st.charts.filter((x) => x.id !== id) }))
+  const upsertCatalog = (key: CatalogKey, item: CatalogEntry) => update((st) => applyCatalogUpsert(st, key, item))
+  const saveChart = (c: ChartConfig) => update((st) => applyChartSave(st, c))
+  const deleteChart = (id: string) => update((st) => applyChartDelete(st, id))
   const updateSettings = (patch: Partial<Settings>) => {
     if (patch.dateFormat) setDateFormat(patch.dateFormat)
-    update((st) => ({ ...st, settings: { ...st.settings, ...patch } }))
+    update((st) => applySettings(st, patch))
   }
 
   // ---------- Importación histórica ----------
