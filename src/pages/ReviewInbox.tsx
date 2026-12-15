@@ -5,7 +5,8 @@ import type { ReviewDoc } from '../models/types'
 import { go, useApp } from '../store/store'
 import { Alert, Badge, Button, Card, ConfirmDialog, Empty, Field, Modal, PageHeader, Segmented, Select, Tabs, cx } from '../components/ui'
 import { OrderPaper, PayBadge, clientName, patientName, procName } from '../components/domain'
-import { OrderForm, materializePatient, newDraftLine } from './Orders'
+import { OrderForm } from '../components/orders/OrderForm'
+import { materializePatient, newDraftLine } from '../domain/orderForm'
 import { ISSUE_LABEL, fdatetime } from '../domain/labels'
 
 export function ReviewInbox() {
