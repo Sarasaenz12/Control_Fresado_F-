@@ -40,6 +40,7 @@ import {
   type NewManualDiscrepancy,
   type NewReprocess,
 } from '../domain/reprocessOps'
+import { applyLineUpdate, applyOrderCreation, applyOrderUpdate, applyPatient } from '../domain/orderOps'
 import { nowIso, uid, setDateFormat } from '../domain/labels'
 import { wait } from '../services/wait'
 
@@ -163,56 +164,10 @@ function useStoreImpl() {
   const resolveDiscrepancy = (id: string, resolution: string) => update((st) => applyDiscrepancyResolution(st, id, resolution))
 
   // ---------- Órdenes ----------
-  const addPatient = (p: { id: string; name: string }) => update((st) => ({ ...st, patients: [...st.patients, p] }))
-  const createOrder = (o: Order, detail: string) => {
-    update((st) => {
-      if (st.orders.some((x) => x.id === o.id)) return st
-      return { ...st, orders: [...st.orders, o], audit: [...st.audit, ev({ type: 'orden_creada', title: `Orden ${o.id} creada`, detail, orderId: o.id })] }
-    })
-  }
-  const updateOrder = (id: string, changes: Partial<Order>, reason: string, title = 'Orden editada') => {
-    update((st) => {
-      const before = st.orders.find((x) => x.id === id)!
-      const next = {
-        ...st,
-        orders: st.orders.map((x) => (x.id === id ? { ...x, ...changes } : x)),
-        audit: [
-          ...st.audit,
-          ev({
-            type: 'correccion',
-            title: `${title} (${id})`,
-            orderId: id,
-            reason,
-            before: summarize(before, changes),
-            after: summarize({ ...before, ...changes }, changes),
-          }),
-        ],
-      }
-      return reconcileDiscrepancies(next, nowIso())
-    })
-  }
-  const updateLine = (orderId: string, line: OrderLine, reason: string) => {
-    update((st) => {
-      const o = st.orders.find((x) => x.id === orderId)!
-      const before = o.lines.find((l) => l.id === line.id)!
-      const next = {
-        ...st,
-        orders: st.orders.map((x) => (x.id !== orderId ? x : { ...x, lines: x.lines.map((l) => (l.id === line.id ? line : l)) })),
-        audit: [
-          ...st.audit,
-          ev({
-            type: before.authStatus !== line.authStatus ? 'autorizacion' : 'correccion',
-            title: `Procedimiento editado (${orderId})`,
-            orderId,
-            reason,
-            before: `${before.requested} sol. / ${before.authorized} aut. · ${before.authStatus}`,
-            after: `${line.requested} sol. / ${line.authorized} aut. · ${line.authStatus}`,
-          }),
-        ],
-      }
-      return reconcileDiscrepancies(next, nowIso())
-    })
-  }
+  const addPatient = (p: { id: string; name: string }) => update((st) => applyPatient(st, p))
+  const createOrder = (o: Order, detail: string) => update((st) => applyOrderCreation(st, o, detail))
+  const updateOrder = (id: string, changes: Partial<Order>, reason: string, title?: string) => update((st) => applyOrderUpdate(st, id, changes, reason, title))
+  const updateLine = (orderId: string, line: OrderLine, reason: string) => update((st) => applyLineUpdate(st, orderId, line, reason))
 
   // ---------- Sincronización ----------
   const runSync = async (manual = true) => {
@@ -462,12 +417,6 @@ function useStoreImpl() {
       nextUnits,
     },
   }
-}
-
-function summarize(o: Order, changes: Partial<Order>) {
-  return Object.keys(changes)
-    .map((k) => `${k}: ${JSON.stringify((o as any)[k])}`)
-    .join(' · ')
 }
 
 type Store = ReturnType<typeof useStoreImpl>
