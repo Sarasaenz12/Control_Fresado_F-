@@ -6,8 +6,7 @@ import { DiscNumber, nm } from '../domain'
 import { focusOnMount } from '../focus'
 import { DISC_STATUS_LABEL, PENDING_NUMBER, daysBetween, discUsage, findDisc, referenceFull } from '../../domain/inventory'
 import { fdate, today } from '../../domain/labels'
-import { opt } from './shared'
-import { normQ } from './shared'
+import { normQ, opt } from './shared'
 
 // ---------- Registrar devolución ----------
 export function ReturnModal({ open, onClose, discId }: { open: boolean; onClose: () => void; discId?: string }) {

@@ -6,11 +6,7 @@ import { nm } from '../domain'
 import { focusOnMount } from '../focus'
 import { minStockOf, nextDiscNumbers, numberError, referenceFull, stockByReference } from '../../domain/inventory'
 import { today } from '../../domain/labels'
-import { opt } from './shared'
-import { normQ } from './shared'
-import { StockBadge } from './shared'
-import { DiscNumberInput } from './shared'
-import { RefSummary } from './shared'
+import { DiscNumberInput, RefSummary, StockBadge, normQ, opt } from './shared'
 
 // ---------- Entregar disco ----------
 export function DeliverModal({ open, onClose, initialRef }: { open: boolean; onClose: () => void; initialRef?: string }) {
