@@ -40,6 +40,7 @@ import {
   type NewManualDiscrepancy,
   type NewReprocess,
 } from '../domain/reprocessOps'
+import { applyReviewDoc, applyReviewResolution, type ReviewAction, type ReviewResolution } from '../domain/documentOps'
 import { applyLineUpdate, applyOrderCreation, applyOrderUpdate, applyPatient } from '../domain/orderOps'
 import { nowIso, uid, setDateFormat } from '../domain/labels'
 import { wait } from '../services/wait'
@@ -211,43 +212,10 @@ function useStoreImpl() {
     const st = ref.current!
     const res = extractDocument(st, fileName, kind, nowIso())
     if (res.order) createOrder(res.order, `Creada automáticamente desde ${fileName}`)
-    if (res.review)
-      update((x) => ({
-        ...x,
-        reviewDocs: [res.review!, ...x.reviewDocs],
-        audit: [...x.audit, ev({ type: 'documento', title: `Documento enviado a revisión: ${fileName}`, detail: res.review!.issueDetail })],
-      }))
+    if (res.review) update((x) => applyReviewDoc(x, res.review!))
     return res
   }
-  const resolveReview = (docId: string, action: 'creado' | 'asociado' | 'descartado', p: { order?: Order; orderId?: string; reason?: string }) => {
-    const now = nowIso()
-    update((st) => {
-      const doc = st.reviewDocs.find((d) => d.id === docId)!
-      let orders = st.orders
-      const audit = [...st.audit]
-      const newDoc = { id: uid('DOC'), name: doc.fileName, kind: doc.kind, source: doc.source + ' · revisión manual', receivedAt: doc.receivedAt }
-      if (action === 'creado' && p.order) {
-        orders = [...orders, { ...p.order, documents: [newDoc] }]
-        audit.push(ev({ type: 'orden_creada', title: `Orden ${p.order.id} creada desde revisión documental`, orderId: p.order.id, detail: doc.fileName }))
-      }
-      if (action === 'asociado' && p.orderId) {
-        orders = orders.map((o) =>
-          o.id === p.orderId
-            ? { ...o, documents: [...o.documents, newDoc], ...(p.order ? { lines: p.order.lines, patient: p.order.patient, client: p.order.client } : {}) }
-            : o,
-        )
-        audit.push(ev({ type: 'documento', title: `Documento asociado a la orden ${p.orderId}`, orderId: p.orderId, detail: doc.fileName }))
-      }
-      if (action === 'descartado') audit.push(ev({ type: 'documento', title: `Documento descartado: ${doc.fileName}`, reason: p.reason }))
-      const next = {
-        ...st,
-        orders,
-        audit,
-        reviewDocs: st.reviewDocs.map((d) => (d.id === docId ? { ...d, status: action, resolvedAt: now, resultOrderId: p.order?.id ?? p.orderId } : d)),
-      }
-      return reconcileDiscrepancies(next, now)
-    })
-  }
+  const resolveReview = (docId: string, action: ReviewAction, p: ReviewResolution) => update((st) => applyReviewResolution(st, docId, action, p))
 
   // ---------- Catálogos, gráficas, ajustes ----------
   const upsertCatalog = (key: CatalogKey, item: any) => {
