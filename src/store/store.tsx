@@ -1,12 +1,10 @@
 // ===== Estado central de la aplicación + acciones (capa entre UI y servicios) =====
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import type { AppState, CatalogKey, ChartConfig, Conflict, Disc, MillingRecord, Order, Reprocess, Settings, ImportBatch, OrderLine } from '../models/types'
+import type { AppState, CatalogKey, ChartConfig, Disc, MillingRecord, Order, Reprocess, Settings, ImportBatch, OrderLine } from '../models/types'
 import { buildSeed } from '../data/seed'
 import { migrateState } from '../data/migrate'
 import { loadState, saveState, clearState } from '../services/storage'
 import { processRemote, queueQuoteAccepted, simulateExternalActivity, extractDocument } from '../services/integrations'
-import { reconcileDiscrepancies } from '../domain/rules'
-import { auditEvent } from '../domain/events'
 import {
   applyDiscCreation,
   applyDiscEdit,
@@ -39,6 +37,7 @@ import {
   type NewManualDiscrepancy,
   type NewReprocess,
 } from '../domain/reprocessOps'
+import { applyConflictResolution, applyHistoricImport, applyReconnection, detectReconnectConflict } from '../domain/syncOps'
 import { applyCatalogUpsert, applyChartDelete, applyChartSave, applySettings, type CatalogEntry } from '../domain/settingsOps'
 import { applyReviewDoc, applyReviewResolution, type ReviewAction, type ReviewResolution } from '../domain/documentOps'
 import { applyLineUpdate, applyOrderCreation, applyOrderUpdate, applyPatient } from '../domain/orderOps'
@@ -52,8 +51,6 @@ export interface Toast {
   title: string
   body?: string
 }
-
-const ev = auditEvent
 
 function useStoreImpl() {
   const [s, setS] = useState<AppState | null>(null)
@@ -227,18 +224,7 @@ function useStoreImpl() {
   }
 
   // ---------- Importación histórica ----------
-  const commitImport = (records: MillingRecord[], batch: ImportBatch, newDiscs: Disc[]) => {
-    update((st) => ({
-      ...st,
-      records: [...st.records, ...records],
-      discs: [...st.discs, ...newDiscs.filter((d) => !st.discs.some((x) => x.id === d.id))],
-      imports: [batch, ...st.imports],
-      audit: [
-        ...st.audit,
-        ev({ type: 'importacion', title: `Importación histórica: ${batch.imported} registros`, detail: `${batch.source} · ${batch.fileName}` }),
-      ],
-    }))
-  }
+  const commitImport = (records: MillingRecord[], batch: ImportBatch, newDiscs: Disc[]) => update((st) => applyHistoricImport(st, records, batch, newDiscs))
 
   // ---------- Conexión / offline ----------
   const setOnline = async (on: boolean) => {
@@ -251,36 +237,10 @@ function useStoreImpl() {
     await wait(1800)
     const st = ref.current!
     const pendingRecs = st.records.filter((r) => r.pendingSync)
-    const conflicts: Conflict[] = []
-    if (st.settings.demo.conflictOnReconnect && pendingRecs.length) {
-      const r = pendingRecs[0]
-      const o = st.orders.find((x) => x.id === r.orderId)
-      const l = o?.lines.find((x) => x.id === r.lineId)
-      if (o && l)
-        conflicts.push({
-          id: uid('CF'),
-          orderId: o.id,
-          field: `Procedimiento ${l.id}: cantidad autorizada`,
-          local: `${l.authorized} autorizadas (dato del dispositivo, usado al verificar)`,
-          remote: `${Math.max(l.authorized - 1, 0)} autorizadas (Google Sheets cambió mientras estabas sin conexión)`,
-          createdAt: nowIso(),
-          status: 'abierto',
-        })
-    }
-    update((x) => {
-      // Idempotente: los registros se marcan como sincronizados por id, nunca se duplican.
-      const n = x.records.filter((r) => r.pendingSync).length + x.reprocesses.filter((r) => r.pendingSync).length
-      return {
-        ...x,
-        records: x.records.map((r) => (r.pendingSync ? { ...r, pendingSync: undefined } : r)),
-        reprocesses: x.reprocesses.map((r) => (r.pendingSync ? { ...r, pendingSync: undefined } : r)),
-        pendingOps: 0,
-        conflicts: [...conflicts, ...x.conflicts],
-        audit: n ? [...x.audit, ev({ type: 'sincronizacion', title: `Cambios sin conexión sincronizados (${n})`, detail: 'Sin duplicados' })] : x.audit,
-      }
-    })
+    const conflict = detectReconnectConflict(st, nowIso())
+    update((x) => applyReconnection(x, conflict))
     setConnection('online')
-    if (conflicts.length) toast({ tone: 'warn', title: 'Conflicto detectado', body: 'Revisa la diferencia entre la información local y remota.' })
+    if (conflict) toast({ tone: 'warn', title: 'Conflicto detectado', body: 'Revisa la diferencia entre la información local y remota.' })
     else
       toast({
         tone: 'ok',
@@ -288,34 +248,7 @@ function useStoreImpl() {
         body: pendingRecs.length ? `${pendingRecs.length} registro(s) sincronizados sin duplicados.` : 'Todo está al día.',
       })
   }
-  const resolveConflict = (id: string, choice: 'local' | 'remoto') => {
-    update((st) => {
-      const c = st.conflicts.find((x) => x.id === id)!
-      let orders = st.orders
-      if (choice === 'remoto') {
-        const lineId = c.field.match(/Procedimiento (\S+):/)?.[1]
-        orders = orders.map((o) =>
-          o.id !== c.orderId ? o : { ...o, lines: o.lines.map((l) => (l.id === lineId ? { ...l, authorized: Math.max(l.authorized - 1, 0) } : l)) },
-        )
-      }
-      const next = {
-        ...st,
-        orders,
-        conflicts: st.conflicts.map((x) => (x.id === id ? { ...x, status: 'resuelto' as const, choice } : x)),
-        audit: [
-          ...st.audit,
-          ev({
-            type: 'conflicto',
-            title: `Conflicto resuelto: se conservó la versión ${choice === 'local' ? 'local' : 'remota'}`,
-            orderId: c.orderId,
-            before: c.local,
-            after: c.remote,
-          }),
-        ],
-      }
-      return reconcileDiscrepancies(next, nowIso())
-    })
-  }
+  const resolveConflict = (id: string, choice: 'local' | 'remoto') => update((st) => applyConflictResolution(st, id, choice))
 
   const resetDemo = async () => {
     await clearState()
