@@ -22,7 +22,7 @@ export default defineConfig({
         'src/components/QueryState.tsx',
         'src/components/StockFromApi.tsx',
         'src/pages/VerifyFlow.tsx',
-        'src/components/inventory.tsx',
+        'src/components/inventory/**/*.{ts,tsx}',
         'src/components/DiscPicker.tsx',
       ],
       exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
