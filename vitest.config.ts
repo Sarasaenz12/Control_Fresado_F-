@@ -37,6 +37,7 @@ export default defineConfig({
         'src/components/order-detail/**/*.{ts,tsx}',
         'src/pages/OrderDetail.tsx',
         'src/layout/**/*.{ts,tsx}',
+        'src/components/editors/**/*.{ts,tsx}',
       ],
       exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
       // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.
