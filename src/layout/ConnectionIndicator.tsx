@@ -48,7 +48,7 @@ export function ConnectionIndicator() {
                 checked={connection !== 'offline'}
                 label="Simular conexión"
                 onChange={(v) => {
-                  act.setOnline(v)
+                  void act.setOnline(v)
                   setOpen(false)
                 }}
               />

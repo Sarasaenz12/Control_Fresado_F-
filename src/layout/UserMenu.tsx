@@ -47,7 +47,7 @@ export function UserMenu({ onLogout }: { onLogout: () => void }) {
                 checked={connection === 'offline'}
                 label="Simular sin conexión"
                 onChange={(v) => {
-                  act.setOnline(!v)
+                  void act.setOnline(!v)
                   setMenu(false)
                 }}
               />
