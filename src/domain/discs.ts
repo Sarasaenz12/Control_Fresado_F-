@@ -23,7 +23,7 @@ export function discStats(s: AppState, id: string): DiscStats {
 }
 
 /** Texto de búsqueda normalizado: minúsculas, «98x18» = «98×18» y sin «#» inicial. */
-const normalizeQuery = (q: string) =>
+export const normalizeQuery = (q: string) =>
   q
     .trim()
     .toLowerCase()

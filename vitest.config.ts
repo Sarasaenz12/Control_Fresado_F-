@@ -30,6 +30,8 @@ export default defineConfig({
         'src/components/discs/**/*.{ts,tsx}',
         'src/pages/Discs.tsx',
         'src/components/ui/**/*.{ts,tsx}',
+        'src/components/ActiveFilters.tsx',
+        'src/pages/Inventory.tsx',
       ],
       exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
       // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.

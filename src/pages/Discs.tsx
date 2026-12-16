@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Boxes, SlidersHorizontal, X, Plus, LayoutGrid, List } from 'lucide-react'
+import { Boxes, Plus, LayoutGrid, List } from 'lucide-react'
 import type { DiscStatus, Filters } from '../models/types'
 import { go, useApp } from '../store/store'
-import { Button, Modal, PageHeader, SearchInput, Segmented, Select, cx } from '../components/ui'
+import { Button, Modal, PageHeader, SearchInput, Segmented, Select } from '../components/ui'
 import { FilterBar } from '../components/FilterBar'
+import { ActiveFilterChips, FiltersButton } from '../components/ActiveFilters'
 import { nm } from '../components/domain'
 import { DiscsResults } from '../components/discs'
 import { QuickDiscForm } from '../components/DiscPicker'
@@ -68,14 +69,7 @@ export function DiscsPage() {
             <div className="hidden sm:block">
               <Segmented value={st} onChange={setSt} size="sm" options={stOpts} />
             </div>
-            <Button
-              icon={SlidersHorizontal}
-              onClick={() => setShowFilters(!showFilters)}
-              aria-expanded={showFilters}
-              className={cx('shrink-0', activeF.length > 0 && 'border-brand text-brand')}
-            >
-              Filtros{activeF.length > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] text-white">{activeF.length}</span>}
-            </Button>
+            <FiltersButton open={showFilters} onToggle={() => setShowFilters(!showFilters)} count={activeF.length} />
             <button
               onClick={() => setView(view === 'tabla' ? 'tarjetas' : 'tabla')}
               title={view === 'tabla' ? 'Ver como tarjetas' : 'Ver como tabla'}
@@ -91,24 +85,7 @@ export function DiscsPage() {
             <FilterBar s={s} value={f} onChange={setF} keys={['material', 'dtype', 'brand', 'color', 'thickness', 'area']} />
           </div>
         )}
-        {activeF.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2 sm:px-4">
-            {activeF.map(([k, label, val]) => (
-              <button
-                key={k}
-                onClick={() => setF({ ...f, [k]: undefined })}
-                className="inline-flex items-center gap-1 rounded-full bg-accent-100 px-2.5 py-1 text-[11px] font-semibold text-accent-600 transition hover:bg-accent/20"
-                title={`Quitar filtro ${label}`}
-              >
-                {label}: {val}
-                <X className="h-3 w-3" />
-              </button>
-            ))}
-            <button onClick={() => setF({})} className="px-2 text-[11px] font-semibold text-ink-3 hover:text-ink">
-              Limpiar
-            </button>
-          </div>
-        )}
+        <ActiveFilterChips items={activeF} onRemove={(k) => setF({ ...f, [k]: undefined })} onClear={() => setF({})} />
         <DiscsResults s={s} rows={rows} view={view} />
       </div>
       <Modal

@@ -1,4 +1,4 @@
-// Componentes del inventario: ingreso, entrega, devolución, número de disco, correcciones y ciclo del disco.
+// Componentes del inventario: ingreso, entrega, devolución, número de disco, correcciones, ciclo del disco y pestañas de la pantalla.
 export { StockBadge, DiscNumberInput } from './shared'
 export { IntakeModal } from './IntakeModal'
 export { NewReferenceModal } from './NewReferenceModal'
@@ -9,3 +9,7 @@ export { CorrectMovementModal } from './CorrectMovementModal'
 export { MovementsTable } from './MovementsTable'
 export { DiscLifecycle } from './DiscLifecycle'
 export { useStockMap } from './useStockMap'
+export { StockTab, stockFilterOptions } from './StockTab'
+export { InUseTab } from './InUseTab'
+export { RetiredTab } from './RetiredTab'
+export { InvoicesTab } from './InvoicesTab'
