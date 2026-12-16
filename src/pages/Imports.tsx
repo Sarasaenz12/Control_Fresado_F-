@@ -23,7 +23,7 @@ import { fdatetime, nowIso, uid } from '../domain/labels'
 import { normalizeDisc } from '../components/DiscPicker'
 import { activateOnKey } from '../components/focus'
 import { wait } from '../services/wait'
-import { InventoryImportWizard } from './InventoryImport'
+import { InventoryImportWizard } from '../components/inventory-import'
 import { Boxes } from 'lucide-react'
 
 const STEPS = ['Origen', 'Archivo', 'Vista previa', 'Columnas', 'Validación', 'Duplicados', 'Confirmar', 'Resumen']
