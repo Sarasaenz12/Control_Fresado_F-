@@ -5,8 +5,8 @@ import { go, useApp } from '../store/store'
 import { Badge, Button, Card, ConfirmDialog, DataTable, Empty, PageHeader, Pager, SearchInput, Select, Tabs, cx } from '../components/ui'
 import { FilterBar, PeriodRange, activeFilterChips } from '../components/FilterBar'
 import { DiscChip, clientName, nm, patientName, procName } from '../components/domain'
-import { CorrectRecordModal, EV_LABEL, Timeline } from '../components/editors'
-import { fdate, fdatetime } from '../domain/labels'
+import { CorrectRecordModal, Timeline } from '../components/editors'
+import { EV_LABEL, fdate, fdatetime } from '../domain/labels'
 import { exportRecordsXlsx } from '../services/exporter'
 
 const PAGE = 20

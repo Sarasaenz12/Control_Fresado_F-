@@ -1,4 +1,4 @@
-import type { AuthStatus, DiscrepancyType, LineStatus, OrderOrigin, PaymentStatus, ReviewIssue, VerificationStatus } from '../models/types'
+import type { AuditType, AuthStatus, DiscrepancyType, LineStatus, OrderOrigin, PaymentStatus, ReviewIssue, VerificationStatus } from '../models/types'
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'mute' | 'brand'
 
@@ -80,3 +80,22 @@ export function nowIso() {
 export const today = () => nowIso().slice(0, 10)
 export const uid = (p: string) => p + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase()
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** Nombre de cada tipo de evento del historial. */
+export const EV_LABEL: Record<AuditType, string> = {
+  orden_creada: 'Creación de orden',
+  sincronizacion: 'Sincronización',
+  pago: 'Actualización de pago',
+  autorizacion: 'Autorización',
+  verificacion: 'Verificación de fresado',
+  discrepancia: 'Discrepancia',
+  reproceso: 'Reproceso',
+  correccion: 'Corrección',
+  eliminacion: 'Eliminación lógica',
+  disco: 'Disco',
+  importacion: 'Importación',
+  documento: 'Documento',
+  catalogo: 'Catálogo',
+  conflicto: 'Conflicto',
+  inventario: 'Inventario',
+}
