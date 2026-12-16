@@ -6,6 +6,8 @@ export default defineConfig({
     include: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
     // Las pruebas de pantallas (.spec.tsx) corren en un navegador simulado; las de dominio, en node.
     environmentMatchGlobs: [['src/**/*.spec.tsx', 'jsdom']],
+    // Las pruebas de pantalla recorren flujos completos; con toda la suite y la cobertura activas, 5 s no alcanzan.
+    testTimeout: 15000,
     setupFiles: ['src/test/setup.ts'],
     coverage: {
       provider: 'v8',
@@ -34,6 +36,7 @@ export default defineConfig({
         'src/pages/Inventory.tsx',
         'src/components/order-detail/**/*.{ts,tsx}',
         'src/pages/OrderDetail.tsx',
+        'src/layout/**/*.{ts,tsx}',
       ],
       exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
       // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.
