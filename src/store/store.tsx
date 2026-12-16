@@ -44,7 +44,8 @@ import { applyLineUpdate, applyOrderCreation, applyOrderUpdate, applyPatient } f
 import { nowIso, uid, setDateFormat } from '../domain/labels'
 import { wait } from '../services/wait'
 
-export type Connection = 'online' | 'offline' | 'syncing'
+export type { Connection } from '../domain/shell'
+import type { Connection } from '../domain/shell'
 export interface Toast {
   id: string
   tone: 'ok' | 'bad' | 'info' | 'warn'
