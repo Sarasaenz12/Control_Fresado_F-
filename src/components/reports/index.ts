@@ -1,7 +1,16 @@
-// Reportes de inventario, ciclo de utilización e informe mensual de producción.
+// Reportes prediseñados: producción, fresados, control, comparación, inventario, ciclo de utilización e informe mensual.
 export { StockReport } from './StockReport'
 export { RestockReport } from './RestockReport'
 export { ConsumptionReport } from './ConsumptionReport'
 export { FlowReport } from './FlowReport'
 export { CycleReport } from './CycleReport'
 export { MonthlyReport } from './MonthlyReport'
+export { ProductionReport } from './ProductionReport'
+export { DimensionReport } from './DimensionReport'
+export { OrdersReport } from './OrdersReport'
+export { DiscrepanciesReport } from './DiscrepanciesReport'
+export { ReprocessesReport } from './ReprocessesReport'
+export { CompareReport } from './CompareReport'
+export { ReportsMenu } from './ReportsMenu'
+export { ReportFilters } from './ReportFilters'
+export { REPORTS, DIM, isInventoryReport, reportFilterKeys, type ReportId } from './catalog'
