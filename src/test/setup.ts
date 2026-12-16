@@ -10,6 +10,7 @@ if (typeof window !== 'undefined') {
   })
   // jsdom no implementa estas APIs del navegador que usa la app
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+  Element.prototype.scrollIntoView ??= vi.fn()
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
