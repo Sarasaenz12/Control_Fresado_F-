@@ -44,6 +44,8 @@ export default defineConfig({
         'src/pages/Imports.tsx',
         'src/components/review/**/*.{ts,tsx}',
         'src/pages/ReviewInbox.tsx',
+        'src/components/chart-builder/**/*.{ts,tsx}',
+        'src/pages/ChartBuilder.tsx',
         'src/pages/Settings.tsx',
         'src/pages/Reports.tsx',
       ],

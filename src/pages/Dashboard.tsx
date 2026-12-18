@@ -24,8 +24,6 @@ export function ordersMatching(s: AppState, f: Filters): Order[] {
   })
 }
 
-export const stripEmpty = (f: Filters): Filters => Object.fromEntries(Object.entries(f).filter(([, v]) => v)) as Filters
-
 /** Inicio: solo lo que hay que atender hoy. El análisis detallado está en Reportes. */
 export function Dashboard() {
   const { s, act, syncing } = useApp()
