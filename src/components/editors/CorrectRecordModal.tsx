@@ -4,7 +4,7 @@ import { useApp } from '../../store/store'
 import { Alert, Button, Field, Modal } from '../ui'
 import { procName } from '../domain'
 import { fdatetime } from '../../domain/labels'
-import { DiscPicker } from '../DiscPicker'
+import { DiscPicker } from '../disc-picker'
 import { validateRecordCorrection } from '../../domain/corrections'
 
 /** Corregir un fresado: cantidad, disco y fecha, con motivo; conserva los valores anteriores. */

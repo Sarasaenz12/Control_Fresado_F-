@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { OrderLine } from '../../models/types'
 import { Alert, Button, Field, Segmented, cx } from '../ui'
-import { DiscPicker } from '../DiscPicker'
+import { DiscPicker } from '../disc-picker'
 import { today } from '../../domain/labels'
 import { changeMode, type VerifyEntry, type VerifyMode } from '../../domain/verification'
 import { QtyStepper } from './QtyStepper'
