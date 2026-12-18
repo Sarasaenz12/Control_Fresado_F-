@@ -40,6 +40,8 @@ export default defineConfig({
         'src/components/editors/**/*.{ts,tsx}',
         'src/components/settings/**/*.{ts,tsx}',
         'src/components/verify/**/*.{ts,tsx}',
+        'src/components/milling-import/**/*.{ts,tsx}',
+        'src/pages/Imports.tsx',
         'src/pages/Settings.tsx',
         'src/pages/Reports.tsx',
       ],
