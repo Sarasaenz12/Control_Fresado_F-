@@ -1,31 +1,15 @@
 // ===== Integración y sincronización (simulada) =====
-import React, { useState } from 'react'
-import {
-  RefreshCw,
-  RotateCw,
-  Sheet,
-  Code2,
-  Mail,
-  FilePlus2,
-  FileCheck2,
-  FileQuestion,
-  AlertOctagon,
-  Clock,
-  Zap,
-  PlugZap,
-  CheckCircle2,
-  XCircle,
-  ClipboardList,
-} from 'lucide-react'
+import { AlertOctagon, Clock, Code2, FileCheck2, FilePlus2, FileQuestion, Mail, PlugZap, RefreshCw, RotateCw, Sheet, Zap } from 'lucide-react'
 import { go, useApp } from '../store/store'
-import { Alert, Badge, Button, Card, Empty, Kpi, PageHeader, Toggle } from '../components/ui'
+import { Alert, Button, Card, Kpi, PageHeader } from '../components/ui'
+import { ConnectionCard, RemoteEventsCard, SyncHistoryCard } from '../components/integrations'
 import { fdatetime, relTime, fdate } from '../domain/labels'
-import { wait } from '../services/wait'
+import { openSyncErrors } from '../domain/syncView'
 
 export function IntegrationsPage({ embedded }: { embedded?: boolean }) {
   const { s, act, syncing, connection } = useApp()
   const last = s.syncRuns[0]
-  const openErrors = s.syncRuns.flatMap((r) => r.errors.filter((e) => !e.resolved && s.remote.some((x) => x.id === e.eventId)))
+  const openErrors = openSyncErrors(s)
   const pendingReview = s.reviewDocs.filter((d) => d.status === 'pendiente').length
   const offline = connection === 'offline'
   return (
@@ -93,45 +77,8 @@ export function IntegrationsPage({ embedded }: { embedded?: boolean }) {
               </div>
             </Card>
           )}
-          <Card title="Cambios en espera en Google Sheets" icon={Sheet} subtitle="Simulación de la fuente externa: se aplican al sincronizar">
-            {s.remote.length ? (
-              <ul className="divide-y divide-line/70">
-                {s.remote.map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="h-2 w-2 rounded-full bg-info" />
-                    <span className="flex-1">
-                      {e.kind === 'nueva_orden'
-                        ? `Nueva orden ${e.order.id} (${e.order.payment === 'pendiente' ? 'pago pendiente: no se crea aún' : e.order.payment === 'parcial' ? 'parcialmente pagada' : 'pagada'})`
-                        : e.kind === 'pago'
-                          ? `Cambio de pago en ${e.orderId} → ${e.payment}`
-                          : e.kind === 'cotizacion'
-                            ? `Cotización aceptada en ${e.orderId}: ${e.authorized} u.`
-                            : e.kind === 'autorizacion_ambigua'
-                              ? `Respuesta de cotización ambigua en ${e.orderId}`
-                              : `Fila repetida de la orden ${e.orderId}`}
-                    </span>
-                    {'failed' in e && e.failed && <Badge tone="bad">Falló · reintentar</Badge>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty icon={CheckCircle2} title="Todo sincronizado" body="No hay cambios en espera. Usa «Simular actividad externa» para generar nuevos." />
-            )}
-          </Card>
-          <Card title="Historial de sincronizaciones" icon={ClipboardList} pad={false}>
-            <div className="divide-y divide-line/70">
-              {s.syncRuns.map((r) => (
-                <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm">
-                  <span className="w-40 font-medium">{fdatetime(r.at)}</span>
-                  <Badge tone={r.manual ? 'brand' : 'mute'}>{r.manual ? 'Manual' : 'Automática'}</Badge>
-                  <span className="text-ink-2">
-                    {r.newOrders.length} nuevas · {r.updated.length} actualizadas · {r.documents} docs · {r.review} a revisión
-                  </span>
-                  {r.errors.length > 0 && <Badge tone="bad">{r.errors.length} error(es)</Badge>}
-                </div>
-              ))}
-            </div>
-          </Card>
+          <RemoteEventsCard remote={s.remote} />
+          <SyncHistoryCard runs={s.syncRuns} />
         </div>
         <div className="space-y-4">
           <ConnectionCard
@@ -168,67 +115,5 @@ export function IntegrationsPage({ embedded }: { embedded?: boolean }) {
         </div>
       </div>
     </div>
-  )
-}
-
-function ConnectionCard({
-  id,
-  icon: Icon,
-  title,
-  desc,
-  url,
-}: {
-  id: 'sheets' | 'script' | 'mail'
-  icon: React.ElementType
-  title: string
-  desc: string
-  url: string
-}) {
-  const { s, act, connection } = useApp()
-  const on = s.settings.sync.connected[id]
-  const [test, setTest] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle')
-  const run = async () => {
-    setTest('testing')
-    await wait(1200)
-    setTest(on && connection !== 'offline' ? 'ok' : 'fail')
-  }
-  return (
-    <Card
-      title={title}
-      icon={Icon}
-      action={
-        <Toggle
-          checked={on}
-          label={`Conectar ${title}`}
-          onChange={(v) => {
-            act.updateSettings({ sync: { ...s.settings.sync, connected: { ...s.settings.sync.connected, [id]: v } } })
-            setTest('idle')
-          }}
-        />
-      }
-    >
-      <p className="text-xs text-ink-2">{desc}</p>
-      <p className="mt-2 truncate rounded-lg bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink-3">{url}</p>
-      <div className="mt-3 flex items-center justify-between">
-        <Badge tone={on ? (connection === 'offline' ? 'warn' : 'ok') : 'mute'} dot>
-          {on ? (connection === 'offline' ? 'Sin conexión' : 'Conectado (simulado)') : 'Desconectado'}
-        </Badge>
-        <Button size="sm" onClick={run} loading={test === 'testing'}>
-          Probar conexión
-        </Button>
-      </div>
-      {test === 'ok' && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-ok">
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          Conexión simulada correcta · última sincronización {relTime(s.lastSync)}
-        </p>
-      )}
-      {test === 'fail' && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-bad">
-          <XCircle className="h-3.5 w-3.5" />
-          No fue posible conectar. Verifica la conexión o actívala.
-        </p>
-      )}
-    </Card>
   )
 }
