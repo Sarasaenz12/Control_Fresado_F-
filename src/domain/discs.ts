@@ -1,8 +1,7 @@
 // ===== Lista y ficha de discos: estadísticas, filtros, historial y relaciones (puros) =====
 import type { AppState, DiscStatus, Filters, MillingRecord, Reprocess } from '../models/types'
 import { PENDING_NUMBER, referenceFull } from './inventory'
-
-const name = (list: { id: string; name: string }[], id?: string) => list.find((x) => x.id === id)?.name ?? '—'
+import { nm } from './names'
 
 export interface DiscStats {
   recs: MillingRecord[]
@@ -40,9 +39,9 @@ export function filterDiscRows(s: AppState, p: { q: string; f: Filters; st: 'tod
       const hay = [
         (d.number ?? PENDING_NUMBER).replace(/^#/, ''),
         d.reference ? referenceFull(s, d.reference) : '',
-        name(s.catalogs.materials, d.material),
-        name(s.catalogs.brands, d.brand),
-        name(s.catalogs.colors, d.color),
+        nm(s.catalogs.materials, d.material),
+        nm(s.catalogs.brands, d.brand),
+        nm(s.catalogs.colors, d.color),
         d.notes ?? '',
       ]
         .join(' ')
@@ -100,7 +99,7 @@ export function discHistory(s: AppState, st: Pick<DiscStats, 'recs' | 'reps'>): 
       proc: s.orders.find((o) => o.id === r.orderId)?.lines.find((l) => l.id === r.lineId)?.procedure ?? '',
       qty: r.qty,
       rec: null,
-      note: 'Reproceso · ' + name(s.catalogs.reasons, r.reason),
+      note: 'Reproceso · ' + nm(s.catalogs.reasons, r.reason),
     })),
   ].sort((a, b) => b.date.localeCompare(a.date))
 }
