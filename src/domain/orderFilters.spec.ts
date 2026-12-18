@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSeed } from '../data/seed'
 import { orderStatus } from './rules'
-import { EMPTY_FILTERS, activeFilterCount, filterOrders } from './orderFilters'
+import { EMPTY_FILTERS, activeFilterCount, filterOrders, millingTone } from './orderFilters'
 
 const s = buildSeed()
 const ids = (f: Partial<typeof EMPTY_FILTERS>) => filterOrders(s, { ...EMPTY_FILTERS, ...f }).map((o) => o.id)
@@ -59,5 +59,14 @@ describe('activeFilterCount', () => {
     expect(activeFilterCount(EMPTY_FILTERS)).toBe(0)
     expect(activeFilterCount({ ...EMPTY_FILTERS, q: 'x' })).toBe(0)
     expect(activeFilterCount({ ...EMPTY_FILTERS, payment: 'pagada', quote: true })).toBe(2)
+  })
+})
+
+describe('millingTone', () => {
+  it('completa en verde, de más en rojo, el resto sin color', () => {
+    expect(millingTone({ valid: 3, authorized: 3 })).toBe('ok')
+    expect(millingTone({ valid: 4, authorized: 3 })).toBe('bad')
+    expect(millingTone({ valid: 1, authorized: 3 })).toBe('none')
+    expect(millingTone({ valid: 0, authorized: 0 })).toBe('none')
   })
 })
