@@ -46,3 +46,9 @@ export function filterOrders(s: AppState, f: OrderFilters): Order[] {
     })
     .sort((a, b) => b.id.localeCompare(a.id))
 }
+
+/** Color de las unidades fresadas frente a las autorizadas: completa ('ok'), de más ('bad') o en curso ('none'). */
+export function millingTone(p: { valid: number; authorized: number }): 'ok' | 'bad' | 'none' {
+  if (p.valid === p.authorized && p.authorized > 0) return 'ok'
+  return p.valid > p.authorized ? 'bad' : 'none'
+}

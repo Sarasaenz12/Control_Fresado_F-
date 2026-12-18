@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, SlidersHorizontal, FileQuestion } from 'lucide-react'
 import { go, useApp, useRoute } from '../store/store'
-import { Badge, Button, DataTable, PageHeader, SearchInput, Select, Tabs, cx } from '../components/ui'
+import { Badge, Button, DataTable, PageHeader, SearchInput, Tabs, cx } from '../components/ui'
 import { PayBadge, VerifBadge, clientName, patientName } from '../components/domain'
 import { orderProgress, orderStatus } from '../domain/rules'
-import { ORIGIN_LABEL, PAY_LABEL, VERIF_LABEL, fdate } from '../domain/labels'
-import { EMPTY_FILTERS, activeFilterCount, filterOrders, type OrderFilters } from '../domain/orderFilters'
+import { ORIGIN_LABEL, fdate } from '../domain/labels'
+import { EMPTY_FILTERS, activeFilterCount, filterOrders, millingTone, type OrderFilters } from '../domain/orderFilters'
 import { NewOrderModal } from '../components/orders/NewOrderModal'
 import { OrderActions, OrderCard } from '../components/orders/OrderRows'
+import { OrderFilterPanel } from '../components/orders/OrderFilterPanel'
+
+const TONE = { ok: 'text-ok', bad: 'text-bad', none: '' } as const
 
 export function OrdersPage() {
   const { s } = useApp()
@@ -66,69 +69,7 @@ export function OrdersPage() {
             )}
           </div>
         </div>
-        {showFilters && (
-          <div className="grid grid-cols-2 gap-2 border-b border-line bg-canvas/40 p-3 sm:grid-cols-4 sm:p-4 lg:grid-cols-8 anim-in">
-            <label>
-              <span className="label">Estado de verificación</span>
-              <Select
-                value={f.status}
-                onChange={(v) => set({ status: v })}
-                placeholder="Todos"
-                options={Object.entries(VERIF_LABEL).map(([value, label]) => ({ value, label }))}
-              />
-            </label>
-            <label>
-              <span className="label">Estado de pago</span>
-              <Select
-                value={f.payment}
-                onChange={(v) => set({ payment: v })}
-                placeholder="Todos"
-                options={Object.entries(PAY_LABEL).map(([value, label]) => ({ value, label }))}
-              />
-            </label>
-            <label>
-              <span className="label">Procedimiento</span>
-              <Select
-                value={f.procedure}
-                onChange={(v) => set({ procedure: v })}
-                placeholder="Todos"
-                options={s.catalogs.procedures.map((p) => ({ value: p.id, label: p.name }))}
-              />
-            </label>
-            <label>
-              <span className="label">Área</span>
-              <Select
-                value={f.area}
-                onChange={(v) => set({ area: v })}
-                placeholder="Todas"
-                options={s.catalogs.areas.map((p) => ({ value: p.id, label: p.name }))}
-              />
-            </label>
-            <label>
-              <span className="label">Origen</span>
-              <Select
-                value={f.origin}
-                onChange={(v) => set({ origin: v })}
-                placeholder="Todos"
-                options={Object.entries(ORIGIN_LABEL).map(([value, label]) => ({ value, label }))}
-              />
-            </label>
-            <label>
-              <span className="label">Desde</span>
-              <input type="date" className="input" value={f.from} onChange={(e) => set({ from: e.target.value })} />
-            </label>
-            <label>
-              <span className="label">Hasta</span>
-              <input type="date" className="input" value={f.to} onChange={(e) => set({ to: e.target.value })} />
-            </label>
-            <label className="flex items-end">
-              <span className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3 text-xs font-medium">
-                <input type="checkbox" checked={f.quote} onChange={(e) => set({ quote: e.target.checked })} className="accent-[rgb(var(--brand))]" />
-                Con cotización pendiente
-              </span>
-            </label>
-          </div>
-        )}
+        {showFilters && <OrderFilterPanel f={f} set={set} catalogs={s.catalogs} />}
         <div className="px-4 py-2 text-xs text-ink-3">
           {rows.length} de {s.orders.length} órdenes
         </div>
@@ -150,11 +91,7 @@ export function OrdersPage() {
               align: 'right',
               render: (o) => {
                 const p = orderProgress(s, o)
-                return (
-                  <span className={cx('font-semibold', p.valid === p.authorized && p.authorized > 0 ? 'text-ok' : p.valid > p.authorized ? 'text-bad' : '')}>
-                    {p.valid}
-                  </span>
-                )
+                return <span className={cx('font-semibold', TONE[millingTone(p)])}>{p.valid}</span>
               },
             },
             { key: 'pay', label: 'Pago', render: (o) => <PayBadge s={o.payment} /> },
@@ -164,7 +101,7 @@ export function OrdersPage() {
               label: 'Cotiz.',
               align: 'right',
               render: (o) => {
-                const n = o.lines.filter((l) => l.authStatus === 'pendiente_cotizacion').length
+                const n = orderProgress(s, o).quoting
                 return n ? <Badge tone="warn">{n}</Badge> : <span className="text-ink-3">—</span>
               },
             },
