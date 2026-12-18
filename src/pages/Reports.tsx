@@ -30,9 +30,9 @@ import {
   reportFilterKeys,
   type ReportId,
 } from '../components/reports'
-import { ConfiguredChart } from './ChartBuilder'
+import { ConfiguredChart } from '../components/chart-builder'
 import { SummarySlot } from '../components/ReportStats'
-import { stripEmpty } from './Dashboard'
+import { stripEmpty } from '../domain/chartConfig'
 
 export function ReportsPage() {
   const { s, toast } = useApp()
