@@ -7,3 +7,4 @@ export const procName = (s: AppState, id: string) => nm(s.catalogs.procedures, i
 /** Nombre del paciente; si no está registrado se muestra su id tal cual. */
 export const patientName = (s: AppState, id: string) => s.patients.find((p) => p.id === id)?.name ?? id
 export const clientName = (s: AppState, id?: string) => s.clients.find((c) => c.id === id)?.name ?? '—'
+export const clientOf = (s: AppState, id?: string) => s.clients.find((c) => c.id === id)

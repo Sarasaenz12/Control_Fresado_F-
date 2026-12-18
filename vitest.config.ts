@@ -51,6 +51,8 @@ export default defineConfig({
         'src/pages/Conflicts.tsx',
         'src/pages/Orders.tsx',
         'src/pages/Integrations.tsx',
+        'src/pages/Dashboard.tsx',
+        'src/components/dashboard/**/*.{ts,tsx}',
         'src/components/integrations/**/*.{ts,tsx}',
       ],
       exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
