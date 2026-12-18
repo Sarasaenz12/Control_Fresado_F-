@@ -42,6 +42,8 @@ export default defineConfig({
         'src/components/verify/**/*.{ts,tsx}',
         'src/components/milling-import/**/*.{ts,tsx}',
         'src/pages/Imports.tsx',
+        'src/components/review/**/*.{ts,tsx}',
+        'src/pages/ReviewInbox.tsx',
         'src/pages/Settings.tsx',
         'src/pages/Reports.tsx',
       ],

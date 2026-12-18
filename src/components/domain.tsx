@@ -33,10 +33,8 @@ export function DiscNumber({ d, className }: { d: Disc; className?: string }) {
   )
 }
 
-export const nm = (list: { id: string; name: string }[], id?: string) => list.find((x) => x.id === id)?.name ?? '—'
-export const procName = (s: AppState, id: string) => nm(s.catalogs.procedures, id)
-export const patientName = (s: AppState, id: string) => s.patients.find((p) => p.id === id)?.name ?? id
-export const clientName = (s: AppState, id?: string) => s.clients.find((c) => c.id === id)?.name ?? '—'
+import { clientName, nm, patientName, procName } from '../domain/names'
+export { clientName, nm, patientName, procName }
 export const clientOf = (s: AppState, id?: string) => s.clients.find((c) => c.id === id)
 
 const MAT_COLOR: Record<string, string> = { zr: '#6D5DE8', pmma: '#9DBB2A', cera: '#E3B23C', cocr: '#7C8B90' }

@@ -1,11 +1,10 @@
 // ===== Pantalla de inventario: filtros, existencias, discos en uso y retirados, movimientos y facturas (puros) =====
 import type { AppState, Disc, Filters, PurchaseInvoice } from '../models/types'
 import { PENDING_NUMBER, type StockState, daysBetween, discUsage, referenceFull, stockLevels } from './inventory'
+import { nm } from './names'
 
 export type StockFilter = 'todas' | StockState | 'reponer'
 type Level = ReturnType<typeof stockLevels>[number]
-
-const name = (list: { id: string; name: string }[], id?: string) => list.find((x) => x.id === id)?.name ?? '—'
 
 /** La fecha cae dentro del periodo (límites inclusivos); sin fecha, nunca. */
 export const inPeriod = (date: string | undefined, f: Filters) => !!date && (!f.from || date >= f.from) && (!f.to || date <= f.to)
@@ -27,7 +26,7 @@ export function discMatches(s: AppState, d: Disc, f: Filters) {
 /** Búsqueda de discos ya normalizada (ver `normalizeQuery`): número sin «#», referencia, material o quien lo recibió. */
 export function discMatchesText(s: AppState, d: Disc, tq: string) {
   if (!tq) return true
-  return [(d.number ?? PENDING_NUMBER).replace(/^#/, ''), referenceFull(s, d.reference), name(s.catalogs.materials, d.material), d.deliveredTo ?? '']
+  return [(d.number ?? PENDING_NUMBER).replace(/^#/, ''), referenceFull(s, d.reference), nm(s.catalogs.materials, d.material), d.deliveredTo ?? '']
     .join(' ')
     .toLowerCase()
     .includes(tq)
@@ -42,7 +41,7 @@ const STOCK_RANK: Record<StockState, number> = { agotado: 0, bajo: 1, disponible
 export function stockRows(s: AppState, levels: Level[], tq: string, filter: StockFilter) {
   return levels
     .filter((x) => matchesStock(x.state, filter))
-    .filter(({ r }) => !tq || [r.name, referenceFull(s, r.id), r.code ?? '', name(s.catalogs.materials, r.material)].join(' ').toLowerCase().includes(tq))
+    .filter(({ r }) => !tq || [r.name, referenceFull(s, r.id), r.code ?? '', nm(s.catalogs.materials, r.material)].join(' ').toLowerCase().includes(tq))
     .sort((a, b) => STOCK_RANK[a.state] - STOCK_RANK[b.state] || a.r.name.localeCompare(b.r.name))
 }
 
