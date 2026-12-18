@@ -61,3 +61,37 @@ describe('VerifyFlow', () => {
     expect(screen.getByRole('button', { name: /ver resumen/i })).toBeDisabled()
   })
 })
+
+describe('VerifyFlow: otros caminos', () => {
+  it('sin orden muestra el selector de órdenes', async () => {
+    renderScreen(<VerifyFlow orderId="no-existe" />)
+    expect(await screen.findByText('Selecciona una orden para verificar')).toBeInTheDocument()
+  })
+
+  it('elige el procedimiento, lo cambia y lo deja pendiente', async () => {
+    const { user } = renderScreen(<VerifyFlow orderId={order.id} />)
+    expect(await screen.findByText('Selecciona el procedimiento que deseas verificar')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button').find((b) => b.textContent?.includes('Autorizadas'))!)
+    expect(location.hash).toContain('/verificar?linea=')
+    await user.click(screen.getByRole('button', { name: 'Cambiar' }))
+    expect(screen.getByText('Selecciona el procedimiento que deseas verificar')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button').find((b) => b.textContent?.includes('Autorizadas'))!)
+    await user.click(screen.getByRole('button', { name: 'Aún no fresado' }))
+    expect(screen.getByText('Resultado: sigue pendiente')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mantener pendiente' }))
+    expect(await screen.findByText('Procedimiento sigue pendiente')).toBeInTheDocument()
+  })
+
+  it('desde el resumen vuelve atrás y, con discrepancia, la anuncia al confirmar', async () => {
+    const { user } = renderScreen(<VerifyFlow orderId={order.id} lineId={line.id} />)
+    await user.type(await screen.findByLabelText('Número de disco'), disc.number!)
+    await user.click(screen.getByRole('button', { name: 'Sumar' }))
+    await user.click(screen.getByRole('button', { name: /ver resumen/i }))
+    await user.click(screen.getByRole('button', { name: 'Atrás' }))
+    await user.click(screen.getByRole('button', { name: /ver resumen/i }))
+    await user.click(screen.getByRole('button', { name: /confirmar registro/i }))
+    expect(await screen.findByText(/generará una discrepancia/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /guardar verificación/i }))
+    expect(await screen.findByText('Verificación registrada con discrepancia')).toBeInTheDocument()
+  })
+})

@@ -39,6 +39,7 @@ export default defineConfig({
         'src/layout/**/*.{ts,tsx}',
         'src/components/editors/**/*.{ts,tsx}',
         'src/components/settings/**/*.{ts,tsx}',
+        'src/components/verify/**/*.{ts,tsx}',
         'src/pages/Settings.tsx',
         'src/pages/Reports.tsx',
       ],
