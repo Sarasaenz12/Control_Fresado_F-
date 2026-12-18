@@ -7,7 +7,7 @@ import { FilterBar } from '../components/FilterBar'
 import { ActiveFilterChips, FiltersButton } from '../components/ActiveFilters'
 import { nm } from '../components/domain'
 import { DiscsResults } from '../components/discs'
-import { QuickDiscForm } from '../components/DiscPicker'
+import { QuickDiscForm } from '../components/disc-picker'
 import { DISC_STATUS_LABEL } from '../domain/inventory'
 import { filterDiscRows } from '../domain/discs'
 
