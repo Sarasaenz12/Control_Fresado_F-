@@ -64,15 +64,18 @@ const STATUS_WORDS: [RegExp, DiscStatus][] = [
   [/disponib|nuevo|bodega|stock/i, 'disponible'],
 ]
 
-/** Sugiere qué columna del archivo corresponde a cada campo (sin repetir columnas). */
-export function suggestMapping(headers: string[]): Partial<Record<F, string>> {
-  const m: Partial<Record<F, string>> = {}
-  FIELDS.forEach((f) => {
+/** Sugiere qué columna del archivo corresponde a cada campo, por su patrón y sin repetir columnas. */
+export function suggestColumns<K extends string>(fields: readonly { id: K; re: RegExp }[], headers: string[]): Partial<Record<K, string>> {
+  const m: Partial<Record<K, string>> = {}
+  fields.forEach((f) => {
     const h = headers.find((x) => f.re.test(x) && !Object.values(m).includes(x))
     if (h) m[f.id] = h
   })
   return m
 }
+
+/** Sugiere qué columna del archivo corresponde a cada campo del inventario. */
+export const suggestMapping = (headers: string[]): Partial<Record<F, string>> => suggestColumns(FIELDS, headers)
 
 /** Valida cada fila contra el catálogo y el inventario: nueva, vincula un disco existente, duplicada o pendiente de revisión. */
 export function validateImportRows(s: AppState, raw: Record<string, string>[], map: Partial<Record<F, string>>, mode: StateMode, kind: Kind): Row[] {

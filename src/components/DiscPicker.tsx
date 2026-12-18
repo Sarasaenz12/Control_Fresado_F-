@@ -10,7 +10,6 @@ import { DiscSpecs, DiscStatusBadge, matColor, nm } from './domain'
 import { NUMBER_RE, PENDING_NUMBER, findDisc, normalizeNumber, referenceFull } from '../domain/inventory'
 import { today } from '../domain/labels'
 
-export const normalizeDisc = normalizeNumber
 const STATUS_ORDER = { en_uso: 0, retirado: 1, eliminado: 2, disponible: 3 } as const
 
 export function DiscPicker({
