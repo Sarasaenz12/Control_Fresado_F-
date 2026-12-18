@@ -50,6 +50,8 @@ export default defineConfig({
         'src/pages/Reports.tsx',
         'src/pages/Conflicts.tsx',
         'src/pages/Orders.tsx',
+        'src/pages/Integrations.tsx',
+        'src/components/integrations/**/*.{ts,tsx}',
       ],
       exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
       // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.
