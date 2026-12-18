@@ -48,6 +48,7 @@ export default defineConfig({
         'src/pages/ChartBuilder.tsx',
         'src/pages/Settings.tsx',
         'src/pages/Reports.tsx',
+        'src/pages/Conflicts.tsx',
       ],
       exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
       // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.
