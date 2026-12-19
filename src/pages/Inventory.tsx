@@ -8,7 +8,9 @@ import { FilterBar, PRESETS } from '../components/FilterBar'
 import { ActiveFilterChips, FiltersButton } from '../components/ActiveFilters'
 import { nm } from '../components/domain'
 import { StockFromApi } from '../components/StockFromApi'
-import { DeliverFormApi, IntakeFormApi, IntakesFromApi } from '../components/inventory-api'
+import { DeliverFormApi, InUseFromApi, IntakeFormApi, IntakesFromApi, ReturnFormApi } from '../components/inventory-api'
+import type { DiscApi } from '../services/queries/discs'
+import { returnSummary } from '../domain/returnDraft'
 import { USE_API } from '../services/dataSource'
 import {
   AssignNumberModal,
@@ -57,6 +59,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
   }
   const [deliver, setDeliver] = useState<null | { ref?: string }>(null)
   const [ret, setRet] = useState<null | { id?: string }>(null)
+  const [retApi, setRetApi] = useState<null | { disc?: DiscApi }>(null)
   const [assign, setAssign] = useState<Disc | null>(null)
   const [correct, setCorrect] = useState<InventoryMovement | null>(null)
   // Accesos directos desde el dashboard: #/inventario?ingreso=<referencia> · ?entrega=<referencia>
@@ -100,7 +103,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
         subtitle="Existencias por referencia, entregas a fresado, utilización y retiro."
         actions={
           <>
-            <Button icon={Undo2} onClick={() => setRet({})}>
+            <Button icon={Undo2} onClick={() => (USE_API ? setRetApi({}) : setRet({}))}>
               Registrar devolución
             </Button>
             <Button icon={PackageMinus} onClick={() => setDeliver({})}>
@@ -150,7 +153,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
             onChange={setTab}
             tabs={[
               { value: 'disponible', label: 'Existencias por referencia', count: levels.length, icon: Boxes },
-              { value: 'uso', label: 'Discos en utilización', count: k.uso, icon: Disc3 },
+              { value: 'uso', label: 'Discos en utilización', count: USE_API ? undefined : k.uso, icon: Disc3 },
               { value: 'retirados', label: 'Discos retirados', count: k.retirados, icon: Archive },
               { value: 'movimientos', label: 'Movimientos', count: movs.length, icon: History },
               { value: 'facturas', label: 'Facturas de compra', count: USE_API ? undefined : s.invoices.length, icon: Receipt },
@@ -208,7 +211,12 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
             onIntake={(ref) => setIntake({ ref })}
           />
         )}
-        {tab === 'uso' && <InUseTab rows={discs.filter((d) => d.status === 'en_uso' && byText(d))} onAssign={setAssign} onReturn={(id) => setRet({ id })} />}
+        {tab === 'uso' &&
+          (USE_API ? (
+            <InUseFromApi q={q} onReturn={(d) => setRetApi({ disc: d })} />
+          ) : (
+            <InUseTab rows={discs.filter((d) => d.status === 'en_uso' && byText(d))} onAssign={setAssign} onReturn={(id) => setRet({ id })} />
+          ))}
         {tab === 'retirados' && <RetiredTab rows={discs.filter((d) => (d.status === 'retirado' || d.status === 'eliminado') && byText(d))} />}
         {tab === 'facturas' && (USE_API ? <IntakesFromApi f={f} /> : <InvoicesTab f={f} />)}
         {tab === 'movimientos' && (
@@ -252,7 +260,19 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
       ) : (
         <DeliverModal open={!!deliver} initialRef={deliver?.ref} onClose={closeDeliver} />
       )}
-      <ReturnModal open={!!ret} onClose={() => setRet(null)} discId={ret?.id} />
+      {USE_API ? (
+        <ReturnFormApi
+          open={!!retApi}
+          disc={retApi?.disc}
+          onClose={() => setRetApi(null)}
+          onDone={(r) => {
+            toast({ tone: 'ok', title: 'Devolución registrada', body: returnSummary(r) })
+            setRetApi(null)
+          }}
+        />
+      ) : (
+        <ReturnModal open={!!ret} onClose={() => setRet(null)} discId={ret?.id} />
+      )}
       <AssignNumberModal disc={assign} onClose={() => setAssign(null)} />
       <CorrectMovementModal movement={correct} onClose={() => setCorrect(null)} />
     </div>

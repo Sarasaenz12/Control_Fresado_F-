@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { DiscSeries } from '../../domain/deliveryDraft'
+import type { ReturnOutcome } from '../../domain/returnDraft'
 import { inventoryKeys } from './inventory'
 
 export type DiscStatusApi = 'AVAILABLE' | 'IN_USE' | 'RETIRED' | 'DELETED'
@@ -92,5 +93,25 @@ export function useDeliverDisc() {
       return deliverDisc(discId, recipientId)
     },
     onSettled: () => client.invalidateQueries({ queryKey: inventoryKeys.all }),
+  })
+}
+
+export interface ReturnResult {
+  discId: string
+  number: string
+  status: DiscStatusApi
+  outcome: ReturnOutcome
+  endDate: string
+}
+
+export const returnDisc = (id: string, body: { endDate: string; outcome: ReturnOutcome }): Promise<ReturnResult> =>
+  api.unwrap<ReturnResult>(api.client.POST('/api/discs/{id}/return', { params: { path: { id } }, body } as never) as never)
+
+/** Devuelve un disco en uso; al terminar refresca inventario (existencias y discos). */
+export function useReturnDisc() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ discId, ...body }: { discId: string; endDate: string; outcome: ReturnOutcome }) => returnDisc(discId, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: inventoryKeys.all }),
   })
 }
