@@ -20,7 +20,6 @@ import {
   MonthlyReport,
   OrdersReport,
   REPORTS,
-  ReportFilters,
   ReportsMenu,
   ProductionReport,
   ReprocessesReport,
@@ -31,6 +30,7 @@ import {
   type ReportId,
 } from '../components/reports'
 import { ConfiguredChart } from '../components/chart-builder'
+import { PeriodFilters } from '../components/PeriodFilters'
 import { SummarySlot } from '../components/ReportStats'
 import { stripEmpty } from '../domain/chartConfig'
 
@@ -84,7 +84,7 @@ export function ReportsPage() {
                 </Button>
               </div>
             </div>
-            {r !== 'mensual' && <ReportFilters f={f} setF={setF} keys={keys} />}
+            {r !== 'mensual' && <PeriodFilters f={f} setF={setF} keys={keys} />}
             <div ref={setSlot} className="empty:hidden mt-4 border-t border-line pt-4" />
             <p className="mt-2 hidden text-xs text-ink-3 print:block">
               Filtros: {printableFilters(f)} · generado {fdate(today())}

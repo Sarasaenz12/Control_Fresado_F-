@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
-import type { Filters } from '../../models/types'
-import { useApp } from '../../store/store'
-import { Button, cx } from '../ui'
-import { FilterBar, PeriodRange, activeFilterChips, type FilterKey } from '../FilterBar'
+import type { Filters } from '../models/types'
+import { useApp } from '../store/store'
+import { Button, cx } from './ui'
+import { FilterBar, PeriodRange, activeFilterChips, type FilterKey } from './FilterBar'
 
-/** Periodo, panel de filtros del reporte y chips de los filtros activos (con «Limpiar»). */
-export function ReportFilters({ f, setF, keys }: { f: Filters; setF: (f: Filters) => void; keys: FilterKey[] }) {
+/** Periodo, panel de filtros y chips de los filtros activos (con «Limpiar»); lo usan Reportes e Historial. */
+export function PeriodFilters({ f, setF, keys }: { f: Filters; setF: (f: Filters) => void; keys: FilterKey[] }) {
   const { s } = useApp()
   const [showFilters, setShowFilters] = useState(false)
   const chips = activeFilterChips(s, f, keys)
