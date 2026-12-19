@@ -53,6 +53,8 @@ export default defineConfig({
         'src/pages/Integrations.tsx',
         'src/pages/Dashboard.tsx',
         'src/pages/Discrepancies.tsx',
+        'src/pages/History.tsx',
+        'src/components/history/**/*.{ts,tsx}',
         'src/components/discrepancies/**/*.{ts,tsx}',
         'src/components/dashboard/**/*.{ts,tsx}',
         'src/components/integrations/**/*.{ts,tsx}',
