@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
-import { OrdersApiTabs, ReviewFromApi } from '.'
+import { OrdersApiTabs, ReviewDocFromApi, ReviewFromApi } from '.'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const doc = (id: string, extra: object = {}) => ({
@@ -164,5 +164,41 @@ describe('OrdersApiTabs', () => {
     expect(location.hash).toContain('/ordenes/revision')
     await user.click(screen.getByText('Todas las órdenes'))
     expect(location.hash).toMatch(/#\/ordenes$/)
+  })
+})
+
+describe('ReviewDocFromApi', () => {
+  it('desde la bandeja, el nombre abre la ficha', async () => {
+    server({ pending: [doc('d1')] })
+    const { user } = renderWithQueries(<ReviewFromApi />)
+    await user.click(await screen.findByRole('button', { name: 'd1.pdf' }))
+    expect(location.hash).toContain('/ordenes/revision/d1')
+  })
+
+  it('muestra el PDF pendiente y, al asociarlo, vuelve a la bandeja', async () => {
+    server({ pending: [doc('d1', { reviewReason: 'NUMBER_AMBIGUOUS' })] })
+    const { user } = renderWithQueries(<ReviewDocFromApi id="d1" />)
+    expect(screen.getByText('Cargando el documento…')).toBeInTheDocument()
+    expect(await screen.findByText('El nombre trae varios números')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('N.º de orden para d1.pdf'), '26')
+    await user.click(screen.getByRole('button', { name: 'Asociar' }))
+    await vi.waitFor(() => expect(location.hash).toMatch(/#\/ordenes\/revision$/))
+  })
+
+  it('si ya no está en revisión, lo dice y ofrece volver', async () => {
+    server()
+    const { user } = renderWithQueries(<ReviewDocFromApi id="d9" />)
+    expect(await screen.findByText('Este PDF ya no está en revisión')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Volver a la bandeja' }))
+    expect(location.hash).toMatch(/#\/ordenes\/revision$/)
+  })
+
+  it('si la bandeja no carga, muestra el error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(403, { status: 403, code: 'FORBIDDEN', message: 'x' })),
+    )
+    renderWithQueries(<ReviewDocFromApi id="d1" />)
+    expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeInTheDocument()
   })
 })

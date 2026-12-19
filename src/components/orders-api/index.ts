@@ -2,4 +2,4 @@
 export { OrdersFromApi } from './OrdersFromApi'
 export { OrderDetailFromApi } from './OrderDetailFromApi'
 export { OrdersApiTabs } from './OrdersApiTabs'
-export { ReviewFromApi } from './ReviewFromApi'
+export { ReviewDocFromApi, ReviewFromApi } from './ReviewFromApi'

@@ -3,8 +3,9 @@
 // los que no puede quedan aquí con su motivo y lo que alcanzó a leer, para que ella los asocie a mano. Nada se
 // completa con lo leído: es una propuesta para revisar.
 import { useState } from 'react'
-import { Download, FileText, Link2, Upload } from 'lucide-react'
-import { Alert, Badge, Button, Card, Field, Select } from '../ui'
+import { ArrowLeft, CheckCircle2, Download, FileText, Link2, Upload } from 'lucide-react'
+import { go } from '../../store/store'
+import { Alert, Badge, Button, Card, Empty, Field, Select, Spinner } from '../ui'
 import { QueryState, errorMessage } from '../QueryState'
 import { fdatetime } from '../../domain/labels'
 import {
@@ -106,7 +107,7 @@ function UploadCard() {
   )
 }
 
-function PendingCard({ d }: { d: OrderDocumentApi }) {
+function PendingCard({ d, onLinked }: { d: OrderDocumentApi; onLinked?: () => void }) {
   const [number, setNumber] = useState(d.reading?.number ?? d.detectedNumber ?? '')
   const [tried, setTried] = useState(false)
   const [downloadFailed, setDownloadFailed] = useState<unknown>(null)
@@ -118,9 +119,14 @@ function PendingCard({ d }: { d: OrderDocumentApi }) {
       <div className="flex items-start gap-2">
         <FileText className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold" title={d.name}>
+          <button
+            type="button"
+            className="block max-w-full truncate text-left font-semibold hover:text-brand"
+            title={d.name}
+            onClick={() => go('/ordenes/revision/' + d.id)}
+          >
             {d.name}
-          </p>
+          </button>
           <p className="text-xs text-ink-3">
             {DOCUMENT_KIND_LABEL[d.kind]} · {fileSize(d.size)} · {fdatetime(d.uploadedAt)}
           </p>
@@ -152,11 +158,44 @@ function PendingCard({ d }: { d: OrderDocumentApi }) {
           icon={Link2}
           loading={mutation.isPending}
           disabled={mutation.isPending}
-          onClick={() => (setTried(true), !error && mutation.mutate({ id: d.id, number }))}
+          onClick={() => (setTried(true), !error && mutation.mutate({ id: d.id, number }, { onSuccess: onLinked }))}
         >
           Asociar
         </Button>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Ficha de un PDF en revisión. El servidor no tiene consulta de un solo documento: se toma de la bandeja.
+ * Si ya no está en ella (otra persona lo asoció), se dice y se vuelve a la bandeja.
+ */
+export function ReviewDocFromApi({ id }: { id: string }) {
+  const query = usePendingDocumentsQuery()
+  const back = () => go('/ordenes/revision')
+  const d = query.data?.find((x) => x.id === id)
+  return (
+    <div className="anim-in mx-auto max-w-2xl">
+      <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={back} className="mb-2">
+        Revisión documental
+      </Button>
+      {query.isPending ? (
+        <Spinner label="Cargando el documento…" />
+      ) : d ? (
+        <PendingCard d={d} onLinked={back} />
+      ) : query.isError ? (
+        <Alert tone="bad">{errorMessage(query.error)}</Alert>
+      ) : (
+        <div className="card">
+          <Empty
+            icon={CheckCircle2}
+            title="Este PDF ya no está en revisión"
+            body="Ya quedó asociado a su orden."
+            action={<Button onClick={back}>Volver a la bandeja</Button>}
+          />
+        </div>
+      )}
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { OrderPaper } from '../components/domain'
 import { AmbiguousPanel, AssociateModal, CreateFromReview, ReviewCard, SheetsComparison } from '../components/review'
 import { ISSUE_LABEL, fdatetime } from '../domain/labels'
 import { reviewList, reviewOrder, reviewResolvedTitle } from '../domain/reviewDocs'
-import { OrdersApiTabs, ReviewFromApi } from '../components/orders-api'
+import { OrdersApiTabs, ReviewDocFromApi, ReviewFromApi } from '../components/orders-api'
 import { USE_API } from '../services/dataSource'
 
 /** En modo API la bandeja sale del servidor; en local, del almacén del prototipo. */
@@ -72,7 +72,12 @@ function ReviewInboxLocal() {
   )
 }
 
+/** En modo API la ficha sale de la bandeja del servidor; en local, del almacén del prototipo. */
 export function ReviewDetail({ id }: { id: string }) {
+  return USE_API ? <ReviewDocFromApi id={id} /> : <ReviewDetailLocal id={id} />
+}
+
+function ReviewDetailLocal({ id }: { id: string }) {
   const { s, act, toast } = useApp()
   const doc = s.reviewDocs.find((d) => d.id === id)
   const [assoc, setAssoc] = useState(false)
