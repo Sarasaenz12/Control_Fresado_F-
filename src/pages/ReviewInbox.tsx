@@ -7,8 +7,25 @@ import { OrderPaper } from '../components/domain'
 import { AmbiguousPanel, AssociateModal, CreateFromReview, ReviewCard, SheetsComparison } from '../components/review'
 import { ISSUE_LABEL, fdatetime } from '../domain/labels'
 import { reviewList, reviewOrder, reviewResolvedTitle } from '../domain/reviewDocs'
+import { OrdersApiTabs, ReviewFromApi } from '../components/orders-api'
+import { USE_API } from '../services/dataSource'
 
+/** En modo API la bandeja sale del servidor; en local, del almacén del prototipo. */
 export function ReviewInbox() {
+  return USE_API ? <ReviewApiPage /> : <ReviewInboxLocal />
+}
+
+function ReviewApiPage() {
+  return (
+    <div className="anim-in">
+      <PageHeader title="Órdenes" subtitle="PDF que no se pudieron asociar solos. Nunca se completa información faltante." />
+      <OrdersApiTabs value="revision" />
+      <ReviewFromApi />
+    </div>
+  )
+}
+
+function ReviewInboxLocal() {
   const { s } = useApp()
   const [status, setStatus] = useState<'pendiente' | 'resueltos'>('pendiente')
   const list = reviewList(s, status)
