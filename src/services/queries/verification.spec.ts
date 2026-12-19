@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  fetchAllReprocesses,
+  fetchDiscrepancies,
   fetchReprocesses,
   fetchVerifications,
   fetchVerificationStatus,
@@ -54,5 +56,18 @@ describe('reprocesos', () => {
     req = last(fetchMock)
     expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/reprocesses/r1/revert'])
     expect(verificationKeys.reprocesses('o1')).toEqual(['orders', 'verification', 'o1', 'reprocesses'])
+  })
+})
+
+describe('bandejas de todas las órdenes', () => {
+  it('pide las discrepancias y todos los reprocesos', async () => {
+    const fetchMock = vi.fn(async () => json(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchDiscrepancies()
+    expect(new URL(last(fetchMock).url).pathname).toBe('/api/discrepancies')
+    await fetchAllReprocesses()
+    expect(new URL(last(fetchMock).url).pathname).toBe('/api/reprocesses')
+    expect(verificationKeys.discrepancies()).toEqual(['orders', 'verification', 'discrepancies'])
+    expect(verificationKeys.allReprocesses()).toEqual(['orders', 'verification', 'reprocesses'])
   })
 })

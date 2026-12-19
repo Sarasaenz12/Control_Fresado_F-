@@ -1,3 +1,5 @@
+import { DiscrepanciesFromApi } from '../components/verification-api'
+import { USE_API } from '../services/dataSource'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import type { Discrepancy } from '../models/types'
@@ -9,7 +11,19 @@ import { diffLabel } from '../domain/rules'
 import { DISC_TYPE_LABEL, fdate } from '../domain/labels'
 import { discrepancyCounts, discrepancyLine, filterDiscrepancies, focusStatus, type DiscrepancyStatusFilter } from '../domain/discrepancyView'
 
-export function DiscrepanciesPage({ focus }: { focus?: string }) {
+/** En modo API la bandeja sale del servidor; en local, del almacén del prototipo. */
+export function DiscrepanciesPage(props: { focus?: string }) {
+  return USE_API ? (
+    <div className="anim-in">
+      <PageHeader title="Discrepancias" subtitle="Procedimientos con piezas válidas de menos o de más. Se corrigen desde la verificación de la orden." />
+      <DiscrepanciesFromApi />
+    </div>
+  ) : (
+    <DiscrepanciesLocalPage {...props} />
+  )
+}
+
+function DiscrepanciesLocalPage({ focus }: { focus?: string }) {
   const { s } = useApp()
   const [status, setStatus] = useState<DiscrepancyStatusFilter>('abierta')
   const ST_OPTS: { value: typeof status; label: string }[] = [

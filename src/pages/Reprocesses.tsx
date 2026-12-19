@@ -1,3 +1,5 @@
+import { ReprocessesFromApi } from '../components/verification-api'
+import { USE_API } from '../services/dataSource'
 import { useMemo, useState } from 'react'
 import { BarChart3, Layers, Percent, Plus, RotateCcw } from 'lucide-react'
 import type { Dimension, Filters, Reprocess } from '../models/types'
@@ -9,7 +11,19 @@ import { ReprocessFilters, ReprocessTable, type AuthFilter } from '../components
 import { aggregate, total } from '../domain/analytics'
 import { filterReprocesses, reprocessStats } from '../domain/reprocessView'
 
+/** En modo API la bandeja sale del servidor; en local, del almacén del prototipo. */
 export function ReprocessesPage() {
+  return USE_API ? (
+    <div className="anim-in">
+      <PageHeader title="Reprocesos" subtitle="Piezas que se volvieron a fresar, vinculadas a su orden y a su fresado original." />
+      <ReprocessesFromApi />
+    </div>
+  ) : (
+    <ReprocessesLocalPage />
+  )
+}
+
+function ReprocessesLocalPage() {
   const { s, act, toast } = useApp()
   const [f, setF] = useState<Filters>({})
   const [dim, setDim] = useState<Dimension>('motivo')
