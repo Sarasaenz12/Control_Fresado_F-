@@ -1,5 +1,7 @@
 // ===== Mis gráficas + constructor de gráficas personalizadas =====
 import { useMemo, useState } from 'react'
+import { ChartBuilderFromApi, MyChartsFromApi } from '../components/charts-api'
+import { USE_API } from '../services/dataSource'
 import { ArrowLeft, BarChart3, Check, FileSpreadsheet, PieChart, Plus, Save } from 'lucide-react'
 import type { ChartConfig, Filters } from '../models/types'
 import { go, useApp } from '../store/store'
@@ -12,7 +14,16 @@ import { chartNameError, duplicateChart, fixChart, metricNote, newChart, preview
 import { nowIso, uid } from '../domain/labels'
 import { exportFilteredXlsx } from '../services/exporter'
 
+/** En modo API las gráficas se guardan en el servidor; en local, en el almacén del prototipo. */
 export function MyChartsPage() {
+  return USE_API ? <MyChartsFromApi /> : <MyChartsLocal />
+}
+
+export function ChartBuilder({ id }: { id?: string }) {
+  return USE_API ? <ChartBuilderFromApi id={id} /> : <ChartBuilderLocal id={id} />
+}
+
+function MyChartsLocal() {
   const { s, act, toast } = useApp()
   const [del, setDel] = useState<ChartConfig | null>(null)
   const dup = (c: ChartConfig) => {
@@ -76,7 +87,7 @@ export function MyChartsPage() {
   )
 }
 
-export function ChartBuilder({ id }: { id?: string }) {
+function ChartBuilderLocal({ id }: { id?: string }) {
   const { s, act, toast } = useApp()
   const existing = s.charts.find((c) => c.id === id)
   const [c, setC] = useState<ChartConfig>(() => existing ?? newChart(uid('CH'), nowIso()))
