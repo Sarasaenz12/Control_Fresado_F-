@@ -1,0 +1,122 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import { renderWithQueries } from '../../test/render'
+import { OrderDetailFromApi, OrdersFromApi } from '.'
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+const proc = (id: string, workType: string, pieces: number, authorization = 'AUTHORIZED', extra: object = {}) => ({
+  id,
+  workType,
+  pieces,
+  teeth: null,
+  color: null,
+  authorization,
+  ...extra,
+})
+const base = () => ({
+  id: 'o1',
+  number: '00027',
+  client: 'Consultorio Demo',
+  area: 'LAB',
+  priority: 'PRIME',
+  paymentStatus: null,
+  receivedAt: '2026-12-15T14:00:00.000Z',
+  dueDate: '2000-01-01',
+  procedures: [proc('p1', 'Puente', 3, 'AUTHORIZED', { teeth: '11,21', color: 'A2' }), proc('p2', 'Carilla', 1, 'PENDING_QUOTE')],
+  countablePieces: 4,
+  pendingQuote: true,
+})
+
+/** Servidor simulado con una orden que cambia con cada PUT; `fail` hace fallar los PUT con ese error. */
+function server(fail?: { status: number; code: string; message: string }) {
+  const order = base()
+  const puts: { path: string; body: unknown }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname
+      if (req.method === 'PUT') {
+        const body = (await req.json()) as { authorization?: string; area?: string }
+        puts.push({ path, body })
+        if (fail) return json(fail.status, { status: fail.status, code: fail.code, message: fail.message })
+        if (body.area) order.area = body.area
+        const p = order.procedures.find((x) => path.includes(`/procedures/${x.id}/`))
+        if (p && body.authorization) p.authorization = body.authorization
+        return json(200, order)
+      }
+      if (path === '/api/orders/o1') return json(200, order)
+      if (path === '/api/orders/zz') return json(404, { status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' })
+      return json(200, { items: [order], total: 1 })
+    }),
+  )
+  return puts
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('OrderDetailFromApi', () => {
+  it('muestra la orden con su resumen y procedimientos', async () => {
+    server()
+    renderWithQueries(<OrderDetailFromApi id="o1" />)
+    expect(screen.getByText('Cargando la orden…')).toBeInTheDocument()
+    expect(await screen.findByText('Orden 00027')).toBeInTheDocument()
+    expect(screen.getByText('4 pieza(s) cuentan de 4 pedidas · 1 en cotización')).toBeInTheDocument()
+    expect(screen.getByText('Consultorio Demo')).toBeInTheDocument()
+    expect(screen.getByText('No informado')).toBeInTheDocument()
+    expect(screen.getByText('Cotización pendiente')).toBeInTheDocument()
+    expect(screen.getAllByText('11,21').length).toBeGreaterThan(0)
+    expect(screen.getAllByLabelText('Autorización de Carilla')[0]).toHaveValue('PENDING_QUOTE')
+  })
+
+  it('rechazar un procedimiento lo guarda y saca sus piezas del conteo', async () => {
+    const puts = server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.selectOptions((await screen.findAllByLabelText('Autorización de Puente'))[0], 'REJECTED')
+    expect(await screen.findByText('1 pieza(s) cuentan de 4 pedidas · 1 en cotización · 3 rechazada(s)')).toBeInTheDocument()
+    expect(puts).toEqual([{ path: '/api/orders/o1/procedures/p1/authorization', body: { authorization: 'REJECTED' } }])
+  })
+
+  it('si el servidor rechaza el cambio, lo dice', async () => {
+    server({ status: 403, code: 'FORBIDDEN', message: 'Sin permiso' })
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.selectOptions((await screen.findAllByLabelText('Autorización de Puente'))[0], 'REJECTED')
+    expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeInTheDocument()
+  })
+
+  it('cambiar el área pide confirmación y se puede cancelar', async () => {
+    const puts = server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Cambiar a clínica' }))
+    let dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cambiar a clínica' }))
+    dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/Los reportes contarán sus piezas en el área nueva/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cambiar a clínica' }))
+    expect(await screen.findByRole('button', { name: 'Cambiar a laboratorio' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(puts).toEqual([{ path: '/api/orders/o1/area', body: { area: 'CLINIC' } }])
+  })
+
+  it('un error al cambiar el área se ve en el diálogo', async () => {
+    server({ status: 422, code: 'AREA_UNCHANGED', message: 'La orden ya está en esa área.' })
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Cambiar a clínica' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar a clínica' }))
+    expect(await within(screen.getByRole('dialog')).findByText('La orden ya está en esa área.')).toBeInTheDocument()
+  })
+
+  it('una orden que no existe lo dice', async () => {
+    server()
+    renderWithQueries(<OrderDetailFromApi id="zz" />)
+    expect(await screen.findByText('La orden no existe.')).toBeInTheDocument()
+  })
+
+  it('desde la lista, tocar una orden abre su ficha', async () => {
+    server()
+    const { user } = renderWithQueries(<OrdersFromApi />)
+    await user.click((await screen.findAllByText('00027'))[0])
+    expect(location.hash).toContain('/ordenes/o1')
+  })
+})
