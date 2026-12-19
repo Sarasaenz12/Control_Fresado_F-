@@ -1,14 +1,14 @@
 // ===== Inventario de discos: existencias por referencia, utilización, retiros y movimientos =====
 import { useEffect, useMemo, useState } from 'react'
-import { Boxes, PackagePlus, PackageMinus, Undo2, Disc3, Archive, PackageX, History, TriangleAlert, Receipt } from 'lucide-react'
+import { Boxes, PackagePlus, PackageMinus, Undo2, Disc3, Archive, History, Receipt } from 'lucide-react'
 import type { Disc, Filters, InventoryMovement } from '../models/types'
 import { useApp, go } from '../store/store'
-import { Button, Kpi, PageHeader, SearchInput, Select, Tabs } from '../components/ui'
+import { Button, PageHeader, SearchInput, Select, Tabs } from '../components/ui'
 import { FilterBar, PRESETS } from '../components/FilterBar'
 import { ActiveFilterChips, FiltersButton } from '../components/ActiveFilters'
 import { nm } from '../components/domain'
 import { StockFromApi } from '../components/StockFromApi'
-import { DeliverFormApi, InUseFromApi, IntakeFormApi, IntakesFromApi, ReturnFormApi } from '../components/inventory-api'
+import { DeliverFormApi, DiscsFromApi, IntakeFormApi, IntakesFromApi, KpisFromApi, ReturnFormApi } from '../components/inventory-api'
 import type { DiscApi } from '../services/queries/discs'
 import { returnSummary } from '../domain/returnDraft'
 import { USE_API } from '../services/dataSource'
@@ -18,6 +18,8 @@ import {
   DeliverModal,
   InUseTab,
   IntakeModal,
+  InventoryKpis,
+  type KpiTarget,
   InvoicesTab,
   MovementsTable,
   RetiredTab,
@@ -82,6 +84,10 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
     setStockF(st)
     setTab('disponible')
   }
+  const openKpi = (t: KpiTarget) => (t === 'todas' || t === 'reponer' ? showStock(t) : setTab(t))
+  const kpiActive: KpiTarget | undefined =
+    tab === 'uso' || tab === 'retirados' ? tab : tab === 'disponible' && (stockF === 'todas' || stockF === 'reponer') ? stockF : undefined
+
   const [showFilters, setShowFilters] = useState(false)
   const c = s.catalogs
   const FDEF: [keyof Filters, string, (id: string) => string][] = [
@@ -116,35 +122,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kpi
-          label="Disponibles"
-          value={k.disponibles}
-          icon={Boxes}
-          tone="ok"
-          hint="Discos nuevos en bodega"
-          onClick={() => showStock('todas')}
-          active={tab === 'disponible' && stockF === 'todas'}
-        />
-        <Kpi label="En utilización" value={k.uso} icon={Disc3} tone="brand" hint="Entregados a fresado" onClick={() => setTab('uso')} active={tab === 'uso'} />
-        <Kpi
-          label="Retirados"
-          value={k.retirados}
-          icon={Archive}
-          hint="Terminados o eliminados"
-          onClick={() => setTab('retirados')}
-          active={tab === 'retirados'}
-        />
-        <Kpi
-          label="Por reponer"
-          value={k.bajo + k.agotado}
-          icon={k.agotado ? PackageX : TriangleAlert}
-          tone={k.agotado ? 'bad' : k.bajo ? 'warn' : 'ok'}
-          hint={k.bajo + k.agotado ? `${k.agotado} agotada(s) · ${k.bajo} stock bajo` : 'Existencias suficientes'}
-          onClick={() => showStock('reponer')}
-          active={tab === 'disponible' && stockF === 'reponer'}
-        />
-      </div>
+      {USE_API ? <KpisFromApi active={kpiActive} onOpen={openKpi} /> : <InventoryKpis k={k} active={kpiActive} onOpen={openKpi} />}
 
       <div className="card">
         <div className="border-b border-line px-3 pt-3 sm:px-4 sm:pt-4">
@@ -152,9 +130,9 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
             value={tab}
             onChange={setTab}
             tabs={[
-              { value: 'disponible', label: 'Existencias por referencia', count: levels.length, icon: Boxes },
+              { value: 'disponible', label: 'Existencias por referencia', count: USE_API ? undefined : levels.length, icon: Boxes },
               { value: 'uso', label: 'Discos en utilización', count: USE_API ? undefined : k.uso, icon: Disc3 },
-              { value: 'retirados', label: 'Discos retirados', count: k.retirados, icon: Archive },
+              { value: 'retirados', label: 'Discos retirados', count: USE_API ? undefined : k.retirados, icon: Archive },
               { value: 'movimientos', label: 'Movimientos', count: movs.length, icon: History },
               { value: 'facturas', label: 'Facturas de compra', count: USE_API ? undefined : s.invoices.length, icon: Receipt },
             ]}
@@ -213,11 +191,16 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
         )}
         {tab === 'uso' &&
           (USE_API ? (
-            <InUseFromApi q={q} onReturn={(d) => setRetApi({ disc: d })} />
+            <DiscsFromApi status="IN_USE" q={q} onReturn={(d) => setRetApi({ disc: d })} />
           ) : (
             <InUseTab rows={discs.filter((d) => d.status === 'en_uso' && byText(d))} onAssign={setAssign} onReturn={(id) => setRet({ id })} />
           ))}
-        {tab === 'retirados' && <RetiredTab rows={discs.filter((d) => (d.status === 'retirado' || d.status === 'eliminado') && byText(d))} />}
+        {tab === 'retirados' &&
+          (USE_API ? (
+            <DiscsFromApi status="RETIRED" q={q} />
+          ) : (
+            <RetiredTab rows={discs.filter((d) => (d.status === 'retirado' || d.status === 'eliminado') && byText(d))} />
+          ))}
         {tab === 'facturas' && (USE_API ? <IntakesFromApi f={f} /> : <InvoicesTab f={f} />)}
         {tab === 'movimientos' && (
           <div className="p-0">
