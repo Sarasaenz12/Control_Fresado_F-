@@ -3,7 +3,8 @@ import {
   discTag,
   LINE_STATUS_LABEL,
   ORDER_VERIFICATION_LABEL,
-  revertReasonError,
+  reasonError,
+  reprocessErrors,
   suggestedPieces,
   verifiableDiscs,
   verifyErrors,
@@ -28,12 +29,12 @@ describe('suggestedPieces', () => {
   })
 })
 
-describe('revertReasonError', () => {
+describe('reasonError (verificación y reproceso)', () => {
   it('motivo obligatorio de 3 a 200 caracteres', () => {
-    expect(revertReasonError('  ')).toBe('Escribe el motivo.')
-    expect(revertReasonError('ab')).toBe('El motivo tiene de 3 a 200 caracteres.')
-    expect(revertReasonError('x'.repeat(201))).toBe('El motivo tiene de 3 a 200 caracteres.')
-    expect(revertReasonError(' Disco equivocado ')).toBeNull()
+    expect(reasonError('  ')).toBe('Escribe el motivo.')
+    expect(reasonError('ab')).toBe('El motivo tiene de 3 a 200 caracteres.')
+    expect(reasonError('x'.repeat(201))).toBe('El motivo tiene de 3 a 200 caracteres.')
+    expect(reasonError(' Disco equivocado ')).toBeNull()
   })
 })
 
@@ -83,5 +84,16 @@ describe('etiquetas', () => {
       COMPLETE: 'Completa',
       NOT_REQUIRED: 'No requiere',
     })
+  })
+})
+
+describe('reprocessErrors', () => {
+  it('disco, piezas y motivo', () => {
+    expect(reprocessErrors({ discId: '', pieces: '', reason: '' })).toEqual({
+      discId: 'Elige el disco con que se fresó.',
+      pieces: 'Escribe cuántas piezas válidas salieron.',
+      reason: 'Escribe el motivo.',
+    })
+    expect(reprocessErrors({ discId: 'd1', pieces: '1', reason: 'Se fracturó' })).toEqual({})
   })
 })

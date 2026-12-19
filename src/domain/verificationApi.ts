@@ -46,8 +46,8 @@ export function verifyErrors(d: VerifyDraft): Partial<Record<keyof VerifyDraft, 
 /** Lo que falta para completar el procedimiento; si ya no falta, una pieza. */
 export const suggestedPieces = (line: { requested: number; valid: number }) => Math.max(1, line.requested - line.valid)
 
-/** Mismo límite que el servidor (3 a 200 caracteres, sin espacios sobrantes). */
-export function revertReasonError(raw: string): string | null {
+/** Motivo de un reproceso o de una reversión: mismo límite que el servidor (3 a 200 caracteres, sin espacios sobrantes). */
+export function reasonError(raw: string): string | null {
   const r = raw.trim()
   if (!r) return 'Escribe el motivo.'
   return r.length < 3 || r.length > 200 ? 'El motivo tiene de 3 a 200 caracteres.' : null
@@ -74,4 +74,14 @@ export function verifiableDiscs<D extends DiscLike>(discs: D[]): D[] {
   return discs
     .filter((d) => d.status === 'IN_USE' || d.status === 'RETIRED')
     .sort((a, b) => rank(a) - rank(b) || discTag(a).localeCompare(discTag(b), 'es', { numeric: true }))
+}
+
+export interface ReprocessDraft extends VerifyDraft {
+  reason: string
+}
+
+/** Un reproceso se registra como una verificación (disco y piezas) más su motivo. */
+export function reprocessErrors(d: ReprocessDraft): Partial<Record<keyof ReprocessDraft, string>> {
+  const reason = reasonError(d.reason)
+  return { ...verifyErrors(d), ...(reason && { reason }) }
 }

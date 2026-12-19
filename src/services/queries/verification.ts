@@ -53,11 +53,35 @@ export interface VerificationApi {
   revertReason: string | null
 }
 
+export interface ReprocessApi {
+  id: string
+  orderId: string
+  procedureId: string
+  /** Fresado (verificación) que se rehízo. */
+  originalVerificationId: string
+  discId: string
+  pieces: number
+  reason: string
+  createdById: string
+  createdAt: string
+  revertedAt: string | null
+  revertedById: string | null
+  revertReason: string | null
+}
+
+export interface ReprocessInput {
+  originalVerificationId: string
+  discId: string
+  pieces: number
+  reason: string
+}
+
 /** Bajo `['orders']`: verificar cambia lo que se ve de la orden. */
 export const verificationKeys = {
   all: [...orderKeys.all, 'verification'] as const,
   status: (orderId: string) => [...verificationKeys.all, orderId, 'status'] as const,
   list: (orderId: string) => [...verificationKeys.all, orderId, 'list'] as const,
+  reprocesses: (orderId: string) => [...verificationKeys.all, orderId, 'reprocesses'] as const,
 }
 
 export const fetchVerificationStatus = (orderId: string): Promise<VerificationStatusApi> =>
@@ -76,13 +100,26 @@ export const revertVerification = (orderId: string, id: string, reason: string):
     api.client.POST('/api/orders/{orderId}/verifications/{id}/revert', { params: { path: { orderId, id } }, body: { reason } } as never) as never,
   )
 
+export const fetchReprocesses = (orderId: string): Promise<ReprocessApi[]> =>
+  api.unwrap<ReprocessApi[]>(api.client.GET('/api/orders/{orderId}/reprocesses', { params: { path: { orderId } } } as never) as never)
+
+export const registerReprocess = (orderId: string, procedureId: string, body: ReprocessInput): Promise<ReprocessApi> =>
+  api.unwrap<ReprocessApi>(
+    api.client.POST('/api/orders/{orderId}/procedures/{procedureId}/reprocesses', { params: { path: { orderId, procedureId } }, body } as never) as never,
+  )
+
+export const revertReprocess = (orderId: string, id: string, reason: string): Promise<ReprocessApi> =>
+  api.unwrap<ReprocessApi>(
+    api.client.POST('/api/orders/{orderId}/reprocesses/{id}/revert', { params: { path: { orderId, id } }, body: { reason } } as never) as never,
+  )
+
 export const useVerificationStatusQuery = (orderId: string) =>
   useQuery({ queryKey: verificationKeys.status(orderId), queryFn: () => fetchVerificationStatus(orderId) })
 
 export const useVerificationsQuery = (orderId: string) => useQuery({ queryKey: verificationKeys.list(orderId), queryFn: () => fetchVerifications(orderId) })
 
 /** Confirmar o revertir refresca la verificación y las órdenes. */
-function useVerificationMutation<V>(mutationFn: (v: V) => Promise<VerificationApi>) {
+function useVerificationMutation<V, R>(mutationFn: (v: V) => Promise<R>) {
   const client = useQueryClient()
   return useMutation({ mutationFn, onSettled: () => client.invalidateQueries({ queryKey: orderKeys.all }) })
 }
@@ -94,3 +131,14 @@ export const useVerifyProcedure = () =>
 
 export const useRevertVerification = () =>
   useVerificationMutation(({ orderId, id, reason }: { orderId: string; id: string; reason: string }) => revertVerification(orderId, id, reason.trim()))
+
+export const useReprocessesQuery = (orderId: string) => useQuery({ queryKey: verificationKeys.reprocesses(orderId), queryFn: () => fetchReprocesses(orderId) })
+
+/** Rehacer piezas de un fresado ya verificado: suman a las físicas, nunca a las válidas. */
+export const useRegisterReprocess = () =>
+  useVerificationMutation(({ orderId, procedureId, ...body }: ReprocessInput & { orderId: string; procedureId: string }) =>
+    registerReprocess(orderId, procedureId, { ...body, reason: body.reason.trim() }),
+  )
+
+export const useRevertReprocess = () =>
+  useVerificationMutation(({ orderId, id, reason }: { orderId: string; id: string; reason: string }) => revertReprocess(orderId, id, reason.trim()))
