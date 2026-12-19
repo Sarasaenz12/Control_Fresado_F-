@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderScreen } from '../test/render'
 import { OrdersPage } from './Orders'
 import { OrderDetail } from './OrderDetail'
-import { ReviewInbox } from './ReviewInbox'
+import { ReviewDetail, ReviewInbox } from './ReviewInbox'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
 vi.mock('../services/dataSource', () => ({ USE_API: true }))
@@ -64,5 +64,18 @@ describe('OrdersPage con la API', () => {
     )
     expect(await screen.findByText('Bandeja vacía')).toBeInTheDocument()
     expect(screen.getByText('Subir un PDF')).toBeInTheDocument()
+  })
+
+  it('la ficha de un documento sale de la bandeja del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReviewDetail id="d1" />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Este PDF ya no está en revisión')).toBeInTheDocument()
   })
 })
