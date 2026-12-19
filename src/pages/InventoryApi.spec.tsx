@@ -44,6 +44,8 @@ function serve() {
             lowStock: false,
           },
         ])
+      if (path === '/api/discs' && new URL(req.url).searchParams.get('status') === 'RETIRED')
+        return json(200, [{ id: 'd8', number: '#150', status: 'RETIRED', historicalCode: null, referenceId: 'r1', reference: '98×18 A2' }])
       if (path === '/api/discs' && new URL(req.url).searchParams.get('status') === 'IN_USE')
         return json(200, [{ id: 'd9', number: '#231', status: 'IN_USE', historicalCode: null, referenceId: 'r1', reference: '98×18 A2' }])
       if (path === '/api/discs')
@@ -114,5 +116,14 @@ describe('InventoryPage con la API', () => {
     const { user } = page()
     await user.click(await screen.findByRole('button', { name: 'Registrar devolución' }))
     expect(await screen.findByLabelText('Buscar disco')).toBeInTheDocument()
+  })
+
+  it('los KPI salen de las existencias del servidor y Retirados abre la lista del servidor', async () => {
+    serve()
+    const { user } = page()
+    expect(await screen.findByText('Existencias suficientes')).toBeInTheDocument()
+    await user.click(screen.getByText('Terminados o eliminados'))
+    expect((await screen.findAllByText('#150')).length).toBeGreaterThan(0)
+    expect(screen.getByText('1 disco(s) retirados')).toBeInTheDocument()
   })
 })

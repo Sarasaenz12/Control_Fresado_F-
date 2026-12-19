@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
-import { InUseFromApi, ReturnFormApi } from '.'
+import { DiscsFromApi, KpisFromApi, ReturnFormApi } from '.'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const inUse = [
@@ -30,11 +30,11 @@ function server(onReturn: (body: unknown) => Response = (b) => json(201, { discI
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('InUseFromApi', () => {
+describe('DiscsFromApi', () => {
   it('lista los discos en uso y abre la devolución de uno', async () => {
     server()
     const onReturn = vi.fn()
-    const { user } = renderWithQueries(<InUseFromApi q="" onReturn={onReturn} />)
+    const { user } = renderWithQueries(<DiscsFromApi status="IN_USE" q="" onReturn={onReturn} />)
     expect(screen.getByText('Cargando discos en utilización…')).toBeInTheDocument()
     expect(await screen.findByText('3 disco(s) en utilización')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Registrar devolución del disco #228' })[0])
@@ -43,7 +43,7 @@ describe('InUseFromApi', () => {
 
   it('filtra por número, código histórico o referencia', async () => {
     server()
-    renderWithQueries(<InUseFromApi q="pm" onReturn={vi.fn()} />)
+    renderWithQueries(<DiscsFromApi status="IN_USE" q="pm" onReturn={vi.fn()} />)
     expect(await screen.findByText('1 disco(s) en utilización')).toBeInTheDocument()
   })
 
@@ -52,8 +52,50 @@ describe('InUseFromApi', () => {
       'fetch',
       vi.fn(async () => json(200, [])),
     )
-    renderWithQueries(<InUseFromApi q="" onReturn={vi.fn()} />)
+    renderWithQueries(<DiscsFromApi status="IN_USE" q="" onReturn={vi.fn()} />)
     expect(await screen.findByText('Ningún disco en utilización')).toBeInTheDocument()
+  })
+})
+
+describe('DiscsFromApi retirados', () => {
+  it('pide los retirados y no ofrece devolución', async () => {
+    const urls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (req: Request) => {
+        urls.push(req.url)
+        return json(200, [{ id: 'd7', number: '#100', status: 'RETIRED', historicalCode: null, referenceId: 'r1', reference: '98×18 A2' }])
+      }),
+    )
+    renderWithQueries(<DiscsFromApi status="RETIRED" q="" />)
+    expect(screen.getByText('Cargando discos retirados…')).toBeInTheDocument()
+    expect(await screen.findByText('1 disco(s) retirados')).toBeInTheDocument()
+    expect(new URL(urls[0]).searchParams.get('status')).toBe('RETIRED')
+    expect(screen.queryByRole('button', { name: /Registrar devolución/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('KpisFromApi', () => {
+  it('muestra «—» mientras carga y luego las cifras de las existencias; cada KPI abre su vista', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        json(200, [
+          { referenceId: 'r1', name: 'a', material: 'Z', brand: 'X', discType: 'M', available: 3, inUse: 2, retired: 1, minStock: null, lowStock: false },
+          { referenceId: 'r2', name: 'b', material: 'Z', brand: 'X', discType: 'M', available: 0, inUse: 1, retired: 4, minStock: 1, lowStock: true },
+        ]),
+      ),
+    )
+    const onOpen = vi.fn()
+    const { user } = renderWithQueries(<KpisFromApi active="uso" onOpen={onOpen} />)
+    expect(screen.getAllByText('—').length).toBe(4)
+    expect(await screen.findByText('1 agotada(s) · 0 stock bajo')).toBeInTheDocument()
+    const value = (label: string) => screen.getByText(label).parentElement?.parentElement?.textContent
+    expect(value('Disponibles')).toContain('3')
+    expect(value('En utilización')).toContain('3')
+    expect(value('Retirados')).toContain('5')
+    await user.click(screen.getByText('Retirados'))
+    expect(onOpen).toHaveBeenCalledWith('retirados')
   })
 })
 

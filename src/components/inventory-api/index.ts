@@ -2,5 +2,6 @@
 export { IntakeFormApi } from './IntakeFormApi'
 export { IntakesFromApi } from './IntakesFromApi'
 export { DeliverFormApi } from './DeliverFormApi'
-export { InUseFromApi } from './InUseFromApi'
+export { DiscsFromApi } from './DiscsFromApi'
+export { KpisFromApi } from './KpisFromApi'
 export { ReturnFormApi } from './ReturnFormApi'
