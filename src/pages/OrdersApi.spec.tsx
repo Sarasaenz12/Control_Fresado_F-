@@ -5,6 +5,7 @@ import { renderScreen } from '../test/render'
 import { OrdersPage } from './Orders'
 import { OrderDetail } from './OrderDetail'
 import { ReviewDetail, ReviewInbox } from './ReviewInbox'
+import { VerifyFlow } from './VerifyFlow'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
 vi.mock('../services/dataSource', () => ({ USE_API: true }))
@@ -77,5 +78,24 @@ describe('OrdersPage con la API', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('Este PDF ya no está en revisión')).toBeInTheDocument()
+  })
+
+  it('verificar una orden lleva a su ficha del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' }), {
+            status: 404,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <VerifyFlow orderId="zz" />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('La orden no existe.')).toBeInTheDocument()
   })
 })
