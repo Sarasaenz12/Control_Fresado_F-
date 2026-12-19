@@ -104,6 +104,22 @@ export interface DiscMillingApi {
   reprocesses: ReprocessListItemApi[]
 }
 
+/** Cuántas órdenes hay en cada estado de verificación y cuáles faltan por verificar (`GET /api/verification/overview`). */
+export interface VerificationOverviewApi {
+  counts: Record<OrderVerificationApi, number>
+  toVerify: {
+    orderId: string
+    orderNumber: string
+    client: string
+    area: OrderAreaApi
+    receivedAt: string
+    status: OrderVerificationApi
+    requested: number
+    valid: number
+    percent: number
+  }[]
+}
+
 /** Bajo `['orders']`: verificar cambia lo que se ve de la orden. */
 export const verificationKeys = {
   all: [...orderKeys.all, 'verification'] as const,
@@ -113,6 +129,7 @@ export const verificationKeys = {
   discrepancies: () => [...verificationKeys.all, 'discrepancies'] as const,
   allReprocesses: () => [...verificationKeys.all, 'reprocesses'] as const,
   disc: (discId: string) => [...verificationKeys.all, 'disc', discId] as const,
+  overview: () => [...verificationKeys.all, 'overview'] as const,
 }
 
 export const fetchVerificationStatus = (orderId: string): Promise<VerificationStatusApi> =>
@@ -154,6 +171,11 @@ export const fetchDiscMilling = (discId: string): Promise<DiscMillingApi> =>
   api.unwrap<DiscMillingApi>(api.client.GET('/api/discs/{id}/milling' as never, { params: { path: { id: discId } } } as never) as never)
 
 export const useDiscMillingQuery = (discId: string) => useQuery({ queryKey: verificationKeys.disc(discId), queryFn: () => fetchDiscMilling(discId) })
+
+export const fetchVerificationOverview = (): Promise<VerificationOverviewApi> =>
+  api.unwrap<VerificationOverviewApi>(api.client.GET('/api/verification/overview' as never, {} as never) as never)
+
+export const useVerificationOverviewQuery = () => useQuery({ queryKey: verificationKeys.overview(), queryFn: fetchVerificationOverview })
 
 export const useDiscrepanciesQuery = () => useQuery({ queryKey: verificationKeys.discrepancies(), queryFn: fetchDiscrepancies })
 

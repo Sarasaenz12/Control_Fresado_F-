@@ -1,3 +1,5 @@
+import { HomeFromApi } from '../components/home-api'
+import { USE_API } from '../services/dataSource'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, Clock, Layers, PackagePlus, Plus, RefreshCw, TrendingUp } from 'lucide-react'
 import type { Filters, Granularity } from '../models/types'
@@ -12,7 +14,13 @@ import { fdatetime, relTime } from '../domain/labels'
 import { restockList } from '../domain/inventory'
 
 /** Inicio: solo lo que hay que atender hoy. El análisis detallado está en Reportes. */
+/** En modo API el Inicio sale del servidor; en local, del almacén del prototipo. */
 export function Dashboard() {
+  const { s } = useApp()
+  return USE_API ? <HomeFromApi name={s.settings.profile.name} /> : <DashboardLocal />
+}
+
+function DashboardLocal() {
   const { s, act, syncing } = useApp()
   const [period, setPeriod] = useState('30')
   const [g, setG] = useState<Granularity>('semana')

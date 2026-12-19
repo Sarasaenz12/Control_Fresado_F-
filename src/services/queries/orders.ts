@@ -91,3 +91,21 @@ export const useSetAuthorization = () =>
 
 /** Cambiar el área de la orden (laboratorio ↔ clínica; queda en el rastro). */
 export const useChangeArea = () => useOrderMutation(({ id, area }: { id: string; area: OrderAreaApi }) => changeOrderArea(id, area))
+
+/** Lo que trajo la sincronización con la hoja de órdenes (`SyncSummary`). */
+export interface SyncResultApi {
+  created: number
+  updated: number
+  unchanged: number
+  beforeCutoff: number
+  /** Filas que no se pudieron leer: quedan para revisión y se reintentan en la próxima corrida. */
+  skipped: { number: string | null; reason: string }[]
+}
+
+export const syncOrders = (): Promise<SyncResultApi> => api.unwrap<SyncResultApi>(api.client.POST('/api/orders/sync') as never)
+
+/** Lee la hoja de órdenes (idempotente) y refresca todo lo de órdenes. */
+export function useSyncOrders() {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: syncOrders, onSuccess: () => client.invalidateQueries({ queryKey: orderKeys.all }) })
+}
