@@ -24,6 +24,7 @@ export default defineConfig({
         'src/components/QueryState.tsx',
         'src/components/StockFromApi.tsx',
         'src/components/inventory-api/**/*.{ts,tsx}',
+        'src/components/orders-api/**/*.{ts,tsx}',
         'src/pages/VerifyFlow.tsx',
         'src/components/inventory/**/*.{ts,tsx}',
         'src/components/disc-picker/**/*.{ts,tsx}',

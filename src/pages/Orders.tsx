@@ -9,10 +9,26 @@ import { EMPTY_FILTERS, activeFilterCount, filterOrders, millingTone, type Order
 import { NewOrderModal } from '../components/orders/NewOrderModal'
 import { OrderActions, OrderCard } from '../components/orders/OrderRows'
 import { OrderFilterPanel } from '../components/orders/OrderFilterPanel'
+import { OrdersFromApi } from '../components/orders-api'
+import { USE_API } from '../services/dataSource'
 
 const TONE = { ok: 'text-ok', bad: 'text-bad', none: '' } as const
 
+/** En modo API la lista sale del servidor; en local, del almacén del prototipo. */
 export function OrdersPage() {
+  return USE_API ? <OrdersApiPage /> : <OrdersLocalPage />
+}
+
+function OrdersApiPage() {
+  return (
+    <div className="anim-in">
+      <PageHeader title="Órdenes" subtitle="Consulta y filtra las órdenes de trabajo del laboratorio." />
+      <OrdersFromApi />
+    </div>
+  )
+}
+
+function OrdersLocalPage() {
   const { s } = useApp()
   const { query } = useRoute()
   const [f, setF] = useState<OrderFilters>({ ...EMPTY_FILTERS, status: query.estado ?? '', quote: query.cotizacion === '1' })

@@ -1,0 +1,140 @@
+// ===== Lista de órdenes leída del servidor =====
+// Muestra lo que el servidor sabe de cada orden: número, cliente, área, prioridad, recepción, fecha comprometida,
+// piezas que cuentan, cotización pendiente y pago. El avance de fresado llega con la verificación.
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Badge, Button, DataTable, SearchInput, Select, cx } from '../ui'
+import { QueryState } from '../QueryState'
+import { fdate, today } from '../../domain/labels'
+import {
+  AREA_LABEL,
+  dueTone,
+  EMPTY_ORDER_QUERY,
+  orderListParams,
+  pageInfo,
+  PAYMENT_LABEL,
+  PRIORITY_LABEL,
+  type OrderListQuery,
+} from '../../domain/orderListApi'
+import { useOrdersQuery, type OrderApi } from '../../services/queries/orders'
+
+const DUE_CLASS = { bad: 'font-semibold text-bad', warn: 'font-semibold text-warn', none: 'text-ink-2' } as const
+const PAY_TONE = { PENDING: 'mute', PARTIAL: 'warn', PAID: 'ok' } as const
+
+const Pay = ({ o }: { o: OrderApi }) =>
+  o.paymentStatus ? <Badge tone={PAY_TONE[o.paymentStatus]}>{PAYMENT_LABEL[o.paymentStatus]}</Badge> : <span className="text-ink-3">—</span>
+const Quote = ({ o }: { o: OrderApi }) => (o.pendingQuote ? <Badge tone="warn">Cotización</Badge> : null)
+
+export function OrdersFromApi() {
+  const [q, setQ] = useState<OrderListQuery>(EMPTY_ORDER_QUERY)
+  /** Cambiar un filtro vuelve a la primera página. */
+  const set = (p: Partial<OrderListQuery>) => setQ((x) => ({ ...x, page: 0, ...p }))
+  const query = useOrdersQuery(orderListParams(q))
+  const day = today()
+  const filtered = q.text.trim() !== '' || q.area !== '' || q.priority !== '' || q.pendingQuote
+
+  return (
+    <div className="card">
+      <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
+        <SearchInput value={q.text} onChange={(text) => set({ text })} placeholder="N.º de orden o cliente…" className="flex-1" />
+        <Select
+          aria-label="Área"
+          value={q.area}
+          onChange={(v) => set({ area: v as OrderListQuery['area'] })}
+          placeholder="Todas las áreas"
+          options={Object.entries(AREA_LABEL).map(([value, label]) => ({ value, label }))}
+          className="sm:w-44"
+        />
+        <Select
+          aria-label="Prioridad"
+          value={q.priority}
+          onChange={(v) => set({ priority: v as OrderListQuery['priority'] })}
+          placeholder="Toda prioridad"
+          options={Object.entries(PRIORITY_LABEL).map(([value, label]) => ({ value, label }))}
+          className="sm:w-40"
+        />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={q.pendingQuote} onChange={(e) => set({ pendingQuote: e.target.checked })} />
+          Con cotización pendiente
+        </label>
+        {filtered && (
+          <Button variant="ghost" onClick={() => setQ(EMPTY_ORDER_QUERY)}>
+            Limpiar
+          </Button>
+        )}
+      </div>
+      <QueryState
+        query={query}
+        isEmpty={(r) => !r.items.length}
+        loadingLabel="Cargando órdenes…"
+        emptyTitle={filtered ? 'Ninguna orden coincide' : 'Aún no hay órdenes'}
+        emptyBody={filtered ? 'Prueba con otro número, cliente o filtro.' : 'Sincroniza el Sheet o crea una orden a mano.'}
+      >
+        {(r) => {
+          const p = pageInfo(r.total, q.page)
+          return (
+            <div className={cx(query.isFetching && 'opacity-60')}>
+              <div className="flex items-center justify-between gap-2 px-4 py-2 text-xs text-ink-3">
+                <span>
+                  {p.first}–{p.last} de {r.total} órdenes
+                </span>
+                {p.pages > 1 && (
+                  <span className="flex items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={ChevronLeft}
+                      aria-label="Página anterior"
+                      disabled={!p.hasPrev}
+                      onClick={() => setQ((x) => ({ ...x, page: x.page - 1 }))}
+                    />
+                    Página {q.page + 1} de {p.pages}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={ChevronRight}
+                      aria-label="Página siguiente"
+                      disabled={!p.hasNext}
+                      onClick={() => setQ((x) => ({ ...x, page: x.page + 1 }))}
+                    />
+                  </span>
+                )}
+              </div>
+              <DataTable
+                rows={r.items}
+                rowKey={(o) => o.id}
+                columns={[
+                  { key: 'n', label: 'Orden', render: (o) => <span className="font-bold text-brand">{o.number}</span> },
+                  { key: 'c', label: 'Cliente', render: (o) => <span className="font-medium">{o.client}</span> },
+                  { key: 'a', label: 'Área', render: (o) => AREA_LABEL[o.area] },
+                  { key: 'p', label: 'Prioridad', render: (o) => (o.priority === 'PRIME' ? <Badge tone="brand">Prime</Badge> : 'Normal') },
+                  { key: 'r', label: 'Recibida', render: (o) => <span className="text-ink-2">{fdate(o.receivedAt.slice(0, 10))}</span> },
+                  { key: 'd', label: 'Compromiso', render: (o) => <span className={DUE_CLASS[dueTone(o.dueDate, day)]}>{fdate(o.dueDate)}</span> },
+                  { key: 'u', label: 'Piezas', align: 'right', render: (o) => <b>{o.countablePieces}</b> },
+                  { key: 'q', label: 'Cotiz.', render: (o) => <Quote o={o} /> },
+                  { key: 'pay', label: 'Pago', render: (o) => <Pay o={o} /> },
+                ]}
+                mobileCard={(o) => (
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-brand">{o.number}</span>
+                      <span className="flex gap-1">
+                        {o.priority === 'PRIME' && <Badge tone="brand">Prime</Badge>}
+                        <Quote o={o} />
+                      </span>
+                    </div>
+                    <p className="font-medium">{o.client}</p>
+                    <p className="text-xs text-ink-3">
+                      {AREA_LABEL[o.area]} · {o.countablePieces} pieza(s) · compromiso{' '}
+                      <span className={DUE_CLASS[dueTone(o.dueDate, day)]}>{fdate(o.dueDate)}</span>
+                    </p>
+                  </div>
+                )}
+              />
+            </div>
+          )
+        }}
+      </QueryState>
+    </div>
+  )
+}
