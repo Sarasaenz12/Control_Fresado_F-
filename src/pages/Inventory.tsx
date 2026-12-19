@@ -8,7 +8,7 @@ import { FilterBar, PRESETS } from '../components/FilterBar'
 import { ActiveFilterChips, FiltersButton } from '../components/ActiveFilters'
 import { nm } from '../components/domain'
 import { StockFromApi } from '../components/StockFromApi'
-import { IntakeFormApi, IntakesFromApi } from '../components/inventory-api'
+import { DeliverFormApi, IntakeFormApi, IntakesFromApi } from '../components/inventory-api'
 import { USE_API } from '../services/dataSource'
 import {
   AssignNumberModal,
@@ -47,6 +47,10 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
   const [f, setF] = useState<Filters>({ from: PRESETS[0].from() })
   const [q, setQ] = useState('')
   const [intake, setIntake] = useState<null | { ref?: string }>(null)
+  const closeDeliver = () => {
+    setDeliver(null)
+    if (entrega !== undefined) go('/inventario')
+  }
   const closeIntake = () => {
     setIntake(null)
     if (ingreso !== undefined) go('/inventario')
@@ -235,14 +239,19 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
       ) : (
         <IntakeModal open={!!intake} initialRef={intake?.ref} onClose={closeIntake} onDone={() => setTab('disponible')} />
       )}
-      <DeliverModal
-        open={!!deliver}
-        initialRef={deliver?.ref}
-        onClose={() => {
-          setDeliver(null)
-          if (entrega !== undefined) go('/inventario')
-        }}
-      />
+      {USE_API ? (
+        <DeliverFormApi
+          open={!!deliver}
+          initialRef={deliver?.ref}
+          onClose={closeDeliver}
+          onDone={(r) => {
+            toast({ tone: 'ok', title: `Entregado a ${r.recipient}: disco ${r.number}`, body: 'El disco quedó en utilización.' })
+            closeDeliver()
+          }}
+        />
+      ) : (
+        <DeliverModal open={!!deliver} initialRef={deliver?.ref} onClose={closeDeliver} />
+      )}
       <ReturnModal open={!!ret} onClose={() => setRet(null)} discId={ret?.id} />
       <AssignNumberModal disc={assign} onClose={() => setAssign(null)} />
       <CorrectMovementModal movement={correct} onClose={() => setCorrect(null)} />
