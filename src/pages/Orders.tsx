@@ -9,7 +9,7 @@ import { EMPTY_FILTERS, activeFilterCount, filterOrders, millingTone, type Order
 import { NewOrderModal } from '../components/orders/NewOrderModal'
 import { OrderActions, OrderCard } from '../components/orders/OrderRows'
 import { OrderFilterPanel } from '../components/orders/OrderFilterPanel'
-import { OrdersFromApi } from '../components/orders-api'
+import { OrdersApiTabs, OrdersFromApi } from '../components/orders-api'
 import { USE_API } from '../services/dataSource'
 
 const TONE = { ok: 'text-ok', bad: 'text-bad', none: '' } as const
@@ -23,6 +23,7 @@ function OrdersApiPage() {
   return (
     <div className="anim-in">
       <PageHeader title="Órdenes" subtitle="Consulta y filtra las órdenes de trabajo del laboratorio." />
+      <OrdersApiTabs value="lista" />
       <OrdersFromApi />
     </div>
   )
