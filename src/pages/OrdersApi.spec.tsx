@@ -8,6 +8,8 @@ import { ReviewDetail, ReviewInbox } from './ReviewInbox'
 import { VerifyFlow } from './VerifyFlow'
 import { DiscrepanciesPage } from './Discrepancies'
 import { ReprocessesPage } from './Reprocesses'
+import { DiscsPage } from './Discs'
+import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
 vi.mock('../services/dataSource', () => ({ USE_API: true }))
@@ -126,5 +128,38 @@ describe('OrdersPage con la API', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('Sin reprocesos')).toBeInTheDocument()
+  })
+
+  it('discos y su ficha salen del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderScreen(
+      <QueryClientProvider client={client()}>
+        <DiscsPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Aún no hay discos numerados')).toBeInTheDocument()
+  })
+
+  it('la ficha de un disco sale del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{"status":404,"code":"DISC_NOT_FOUND","message":"El disco no existe."}', {
+            status: 404,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <DiscDetail id="d1" />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('El disco no existe.')).toBeInTheDocument()
   })
 })

@@ -1,3 +1,5 @@
+import { DiscDetailFromApi } from '../discs-api'
+import { USE_API } from '../../services/dataSource'
 import { useState } from 'react'
 import { ArrowLeft, Disc3, PencilLine, SearchX, ClipboardList, Hash, Undo2, PackageMinus, History, FileText, Route, Info } from 'lucide-react'
 import type { MillingRecord } from '../../models/types'
@@ -14,7 +16,12 @@ import { DiscHistoryTable } from './DiscHistoryTable'
 import { DiscRelatedCards } from './DiscRelatedCards'
 import { EditDiscModal } from './EditDiscModal'
 
+/** En modo API la ficha sale del servidor; en local, del almacén del prototipo. */
 export function DiscDetail({ id }: { id: string }) {
+  return USE_API ? <DiscDetailFromApi id={id} /> : <DiscDetailLocal id={id} />
+}
+
+function DiscDetailLocal({ id }: { id: string }) {
   const { s, act, toast } = useApp()
   const d = findDisc(s, id)
   const [edit, setEdit] = useState(false)

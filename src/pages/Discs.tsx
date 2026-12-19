@@ -1,3 +1,5 @@
+import { DiscListFromApi } from '../components/discs-api'
+import { USE_API } from '../services/dataSource'
 import { useMemo, useState } from 'react'
 import { Boxes, Plus, LayoutGrid, List } from 'lucide-react'
 import type { DiscStatus, Filters } from '../models/types'
@@ -13,7 +15,27 @@ import { filterDiscRows } from '../domain/discs'
 
 const STATUS_SHORT: Partial<Record<DiscStatus, string>> = { retirado: 'Retirados', eliminado: 'Eliminados' }
 
+/** En modo API la lista sale del servidor; en local, del almacén del prototipo. */
 export function DiscsPage() {
+  return USE_API ? (
+    <div className="anim-in">
+      <PageHeader
+        title="Discos"
+        subtitle="Cada disco identificado, con su estado. Abre uno para ver su ingreso, sus entregas y lo que se fresó con él."
+        actions={
+          <Button icon={Boxes} onClick={() => go('/inventario')}>
+            Ver inventario
+          </Button>
+        }
+      />
+      <DiscListFromApi />
+    </div>
+  ) : (
+    <DiscsLocalPage />
+  )
+}
+
+function DiscsLocalPage() {
   const { s } = useApp()
   const [q, setQ] = useState('')
   const [f, setF] = useState<Filters>({})
