@@ -10,6 +10,7 @@ import { DiscrepanciesPage } from './Discrepancies'
 import { ReprocessesPage } from './Reprocesses'
 import { DiscsPage } from './Discs'
 import { Dashboard } from './Dashboard'
+import { ReportsPage } from './Reports'
 import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
@@ -177,5 +178,19 @@ describe('OrdersPage con la API', () => {
     expect(await screen.findByRole('button', { name: 'Sincronizar' })).toBeInTheDocument()
     expect(screen.getByText('Lo que necesita tu atención hoy')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Nueva orden' })).toBeNull()
+  })
+
+  it('los reportes salen del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"status":403,"code":"FORBIDDEN","message":"x"}', { status: 403, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReportsPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Calculados por el servidor con los registros vigentes.')).toBeInTheDocument()
+    expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeInTheDocument()
   })
 })

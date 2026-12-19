@@ -17,18 +17,14 @@ import {
   uploadError,
   type DocumentKindApi,
 } from '../../domain/reviewDocsApi'
+import { saveBlob } from '../../services/download'
 import { downloadDocument, useAssignDocument, usePendingDocumentsQuery, useUploadDocument, type OrderDocumentApi } from '../../services/queries/orderDocuments'
 
 const KIND_OPTIONS = Object.entries(DOCUMENT_KIND_LABEL).map(([value, label]) => ({ value, label }))
 
 /** Guarda el PDF en el equipo con su nombre original. */
 async function saveDocument(d: OrderDocumentApi) {
-  const url = URL.createObjectURL(await downloadDocument(d.id))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = d.name
-  a.click()
-  URL.revokeObjectURL(url)
+  saveBlob(await downloadDocument(d.id), d.name)
 }
 
 export function ReviewFromApi() {

@@ -1,5 +1,7 @@
 // ===== Reportes prediseñados =====
 import { useState } from 'react'
+import { ReportsFromApi } from '../components/reports-api'
+import { USE_API } from '../services/dataSource'
 import { BarChart3, FileSpreadsheet, PencilLine, PieChart, Printer } from 'lucide-react'
 import type { Filters, Granularity } from '../models/types'
 import { go, useApp } from '../store/store'
@@ -34,7 +36,12 @@ import { PeriodFilters } from '../components/PeriodFilters'
 import { SummarySlot } from '../components/ReportStats'
 import { stripEmpty } from '../domain/chartConfig'
 
+/** En modo API los reportes salen del servidor; en local, del almacén del prototipo. */
 export function ReportsPage() {
+  return USE_API ? <ReportsFromApi /> : <ReportsLocalPage />
+}
+
+function ReportsLocalPage() {
   const { s, toast } = useApp()
   const [r, setR] = useState<ReportId | string>('produccion')
   const mine = s.charts.find((c) => c.id === r)
