@@ -6,6 +6,8 @@ import { OrdersPage } from './Orders'
 import { OrderDetail } from './OrderDetail'
 import { ReviewDetail, ReviewInbox } from './ReviewInbox'
 import { VerifyFlow } from './VerifyFlow'
+import { DiscrepanciesPage } from './Discrepancies'
+import { ReprocessesPage } from './Reprocesses'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
 vi.mock('../services/dataSource', () => ({ USE_API: true }))
@@ -97,5 +99,32 @@ describe('OrdersPage con la API', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('La orden no existe.')).toBeInTheDocument()
+  })
+
+  it('discrepancias y reprocesos salen del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderScreen(
+      <QueryClientProvider client={client()}>
+        <DiscrepanciesPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Sin discrepancias')).toBeInTheDocument()
+  })
+
+  it('reprocesos salen del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReprocessesPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Sin reprocesos')).toBeInTheDocument()
   })
 })

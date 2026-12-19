@@ -76,12 +76,36 @@ export interface ReprocessInput {
   reason: string
 }
 
+/** Un procedimiento con piezas de menos o de más, con su orden (`GET /api/discrepancies`). */
+export interface DiscrepancyApi {
+  orderId: string
+  orderNumber: string
+  client: string
+  area: OrderAreaApi
+  procedureId: string
+  workType: string
+  requested: number
+  valid: number
+  difference: number
+  discrepancy: 'SHORTAGE' | 'EXCESS'
+}
+
+/** Un reproceso con su orden y su procedimiento (`GET /api/reprocesses`). */
+export interface ReprocessListItemApi extends ReprocessApi {
+  orderNumber: string
+  client: string
+  area: OrderAreaApi
+  workType: string
+}
+
 /** Bajo `['orders']`: verificar cambia lo que se ve de la orden. */
 export const verificationKeys = {
   all: [...orderKeys.all, 'verification'] as const,
   status: (orderId: string) => [...verificationKeys.all, orderId, 'status'] as const,
   list: (orderId: string) => [...verificationKeys.all, orderId, 'list'] as const,
   reprocesses: (orderId: string) => [...verificationKeys.all, orderId, 'reprocesses'] as const,
+  discrepancies: () => [...verificationKeys.all, 'discrepancies'] as const,
+  allReprocesses: () => [...verificationKeys.all, 'reprocesses'] as const,
 }
 
 export const fetchVerificationStatus = (orderId: string): Promise<VerificationStatusApi> =>
@@ -112,6 +136,16 @@ export const revertReprocess = (orderId: string, id: string, reason: string): Pr
   api.unwrap<ReprocessApi>(
     api.client.POST('/api/orders/{orderId}/reprocesses/{id}/revert', { params: { path: { orderId, id } }, body: { reason } } as never) as never,
   )
+
+export const fetchDiscrepancies = (): Promise<DiscrepancyApi[]> =>
+  api.unwrap<DiscrepancyApi[]>(api.client.GET('/api/discrepancies' as never, {} as never) as never)
+
+export const fetchAllReprocesses = (): Promise<ReprocessListItemApi[]> =>
+  api.unwrap<ReprocessListItemApi[]>(api.client.GET('/api/reprocesses' as never, {} as never) as never)
+
+export const useDiscrepanciesQuery = () => useQuery({ queryKey: verificationKeys.discrepancies(), queryFn: fetchDiscrepancies })
+
+export const useAllReprocessesQuery = () => useQuery({ queryKey: verificationKeys.allReprocesses(), queryFn: fetchAllReprocesses })
 
 export const useVerificationStatusQuery = (orderId: string) =>
   useQuery({ queryKey: verificationKeys.status(orderId), queryFn: () => fetchVerificationStatus(orderId) })
