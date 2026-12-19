@@ -1,0 +1,33 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { configure, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderScreen } from '../test/render'
+import { OrdersPage } from './Orders'
+
+// Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
+vi.mock('../services/dataSource', () => ({ USE_API: true }))
+vi.mock('../services/storage', () => ({
+  loadState: async () => null,
+  saveState: async () => undefined,
+  clearState: async () => undefined,
+  storageEstimate: () => 0,
+}))
+configure({ asyncUtilTimeout: 5000 })
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('OrdersPage con la API', () => {
+  it('muestra la lista del servidor en vez de la local', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OrdersPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Aún no hay órdenes')).toBeInTheDocument()
+    expect(screen.queryByText('Todas las órdenes')).not.toBeInTheDocument()
+  })
+})
