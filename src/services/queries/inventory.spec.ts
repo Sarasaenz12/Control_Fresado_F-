@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/errors'
-import { fetchStock, inventoryKeys, type StockRow } from './inventory'
+import { createIntake, fetchIntakes, fetchReferences, fetchStock, fetchSuppliers, inventoryKeys, type StockRow } from './inventory'
 
 const row: StockRow = {
   referenceId: 'r1',
@@ -50,5 +50,49 @@ describe('inventoryKeys', () => {
   it('todo cuelga de la raíz para invalidar el módulo junto', () => {
     expect(inventoryKeys.stock({ onlyLow: true }).slice(0, 1)).toEqual(inventoryKeys.all)
     expect(inventoryKeys.stock()).not.toEqual(inventoryKeys.stock({ onlyLow: true }))
+  })
+})
+
+describe('ingresos', () => {
+  const intake = { id: 'i1', supplier: 'Dental Sur', invoiceNumber: 'F-1', date: '2026-12-18', total: 3 }
+  const lastRequest = (m: ReturnType<typeof vi.fn>) => (m.mock.calls.at(-1) as unknown as [Request])[0]
+
+  it('lista los ingresos', async () => {
+    const fetchMock = vi.fn(async () => json(200, [intake]))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchIntakes()).resolves.toEqual([intake])
+    expect(new URL(lastRequest(fetchMock).url).pathname).toBe('/api/inventory/intakes')
+  })
+
+  it('lista las referencias activas y los proveedores', async () => {
+    const fetchMock = vi.fn(async () => json(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchReferences()
+    expect(new URL(lastRequest(fetchMock).url).pathname).toBe('/api/inventory/references')
+    await fetchSuppliers()
+    expect(new URL(lastRequest(fetchMock).url).pathname).toBe('/api/inventory/catalogs/suppliers')
+  })
+
+  it('registra un ingreso con POST y devuelve el creado', async () => {
+    const created = { ...intake, items: [], attachment: null }
+    const fetchMock = vi.fn(async () => json(201, created))
+    vi.stubGlobal('fetch', fetchMock)
+    const body = { supplier: 'Dental Sur', invoiceNumber: 'F-1', date: '2026-12-18', items: [{ referenceId: 'r1', quantity: 3 }] }
+    await expect(createIntake(body)).resolves.toEqual(created)
+    const req = lastRequest(fetchMock)
+    expect(req.method).toBe('POST')
+    expect(await req.json()).toEqual(body)
+  })
+
+  it('una factura repetida llega como ApiError con el mensaje del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(409, { status: 409, code: 'INTAKE_DUPLICATE', message: 'Esa factura ya está registrada para ese proveedor.' })),
+    )
+    await expect(createIntake({ supplier: 'a', invoiceNumber: 'b', date: '2026-12-18', items: [] })).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('las claves de ingresos, referencias y proveedores cuelgan de inventario', () => {
+    for (const k of [inventoryKeys.intakes(), inventoryKeys.references(), inventoryKeys.suppliers()]) expect(k[0]).toBe('inventory')
   })
 })

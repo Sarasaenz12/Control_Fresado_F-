@@ -23,6 +23,7 @@ export default defineConfig({
         'src/pages/Login.tsx',
         'src/components/QueryState.tsx',
         'src/components/StockFromApi.tsx',
+        'src/components/inventory-api/**/*.{ts,tsx}',
         'src/pages/VerifyFlow.tsx',
         'src/components/inventory/**/*.{ts,tsx}',
         'src/components/disc-picker/**/*.{ts,tsx}',

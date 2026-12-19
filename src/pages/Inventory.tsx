@@ -8,6 +8,7 @@ import { FilterBar, PRESETS } from '../components/FilterBar'
 import { ActiveFilterChips, FiltersButton } from '../components/ActiveFilters'
 import { nm } from '../components/domain'
 import { StockFromApi } from '../components/StockFromApi'
+import { IntakeFormApi, IntakesFromApi } from '../components/inventory-api'
 import { USE_API } from '../services/dataSource'
 import {
   AssignNumberModal,
@@ -31,7 +32,7 @@ import { fdate } from '../domain/labels'
 type Tab = 'disponible' | 'uso' | 'retirados' | 'movimientos' | 'facturas'
 
 export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { tab?: string; estado?: string; ingreso?: string; entrega?: string }) {
-  const { s } = useApp()
+  const { s, toast } = useApp()
   const [tab, setTab] = useState<Tab>((initialTab as Tab) || 'disponible')
   const [stockF, setStockF] = useState<StockFilter>((estado as StockFilter) || 'todas')
   useEffect(() => {
@@ -46,6 +47,10 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
   const [f, setF] = useState<Filters>({ from: PRESETS[0].from() })
   const [q, setQ] = useState('')
   const [intake, setIntake] = useState<null | { ref?: string }>(null)
+  const closeIntake = () => {
+    setIntake(null)
+    if (ingreso !== undefined) go('/inventario')
+  }
   const [deliver, setDeliver] = useState<null | { ref?: string }>(null)
   const [ret, setRet] = useState<null | { id?: string }>(null)
   const [assign, setAssign] = useState<Disc | null>(null)
@@ -144,7 +149,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
               { value: 'uso', label: 'Discos en utilización', count: k.uso, icon: Disc3 },
               { value: 'retirados', label: 'Discos retirados', count: k.retirados, icon: Archive },
               { value: 'movimientos', label: 'Movimientos', count: movs.length, icon: History },
-              { value: 'facturas', label: 'Facturas de compra', count: s.invoices.length, icon: Receipt },
+              { value: 'facturas', label: 'Facturas de compra', count: USE_API ? undefined : s.invoices.length, icon: Receipt },
             ]}
           />
         </div>
@@ -201,7 +206,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
         )}
         {tab === 'uso' && <InUseTab rows={discs.filter((d) => d.status === 'en_uso' && byText(d))} onAssign={setAssign} onReturn={(id) => setRet({ id })} />}
         {tab === 'retirados' && <RetiredTab rows={discs.filter((d) => (d.status === 'retirado' || d.status === 'eliminado') && byText(d))} />}
-        {tab === 'facturas' && <InvoicesTab f={f} />}
+        {tab === 'facturas' && (USE_API ? <IntakesFromApi f={f} /> : <InvoicesTab f={f} />)}
         {tab === 'movimientos' && (
           <div className="p-0">
             <div className="px-4 py-2 text-xs text-ink-3">
@@ -212,15 +217,24 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
         )}
       </div>
 
-      <IntakeModal
-        open={!!intake}
-        initialRef={intake?.ref}
-        onClose={() => {
-          setIntake(null)
-          if (ingreso !== undefined) go('/inventario')
-        }}
-        onDone={() => setTab('disponible')}
-      />
+      {USE_API ? (
+        <IntakeFormApi
+          open={!!intake}
+          initialRef={intake?.ref}
+          onClose={closeIntake}
+          onDone={(r) => {
+            toast({
+              tone: 'ok',
+              title: `Ingreso registrado: ${r.total} disco${r.total === 1 ? '' : 's'}`,
+              body: `Factura ${r.invoiceNumber} de ${r.supplier}.`,
+            })
+            closeIntake()
+            setTab('disponible')
+          }}
+        />
+      ) : (
+        <IntakeModal open={!!intake} initialRef={intake?.ref} onClose={closeIntake} onDone={() => setTab('disponible')} />
+      )}
       <DeliverModal
         open={!!deliver}
         initialRef={deliver?.ref}
