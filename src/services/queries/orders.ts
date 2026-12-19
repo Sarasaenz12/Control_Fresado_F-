@@ -1,10 +1,9 @@
 // ===== Órdenes: consultas al servidor =====
 // Los cuerpos de respuesta aún no están en el OpenAPI: los tipos reflejan `OrderView` y `OrderListView` del backend.
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams } from '../../domain/orderListApi'
-
-export type AuthorizationApi = 'AUTHORIZED' | 'PENDING_QUOTE' | 'REJECTED'
+import type { AuthorizationApi } from '../../domain/orderDetailApi'
 
 export interface ProcedureApi {
   id: string
@@ -46,6 +45,7 @@ export type OrderListParams = ReturnType<typeof orderListParams>
 export const orderKeys = {
   all: ['orders'] as const,
   list: (params: OrderListParams) => [...orderKeys.all, 'list', params] as const,
+  detail: (id: string) => [...orderKeys.all, 'detail', id] as const,
 }
 
 export const fetchOrders = (params: OrderListParams): Promise<OrderList> =>
@@ -54,3 +54,40 @@ export const fetchOrders = (params: OrderListParams): Promise<OrderList> =>
 /** Lista paginada; al cambiar de página o filtro se sigue viendo la anterior hasta que llega la nueva. */
 export const useOrdersQuery = (params: OrderListParams) =>
   useQuery({ queryKey: orderKeys.list(params), queryFn: () => fetchOrders(params), placeholderData: keepPreviousData })
+
+export const fetchOrder = (id: string): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.GET('/api/orders/{id}', { params: { path: { id } } } as never) as never)
+
+export const setProcedureAuthorization = (id: string, procedureId: string, authorization: AuthorizationApi): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(
+    api.client.PUT('/api/orders/{id}/procedures/{procedureId}/authorization', {
+      params: { path: { id, procedureId } },
+      body: { authorization },
+    } as never) as never,
+  )
+
+export const changeOrderArea = (id: string, area: OrderAreaApi): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/area', { params: { path: { id } }, body: { area } } as never) as never)
+
+export const useOrderQuery = (id: string) => useQuery({ queryKey: orderKeys.detail(id), queryFn: () => fetchOrder(id) })
+
+/** Tras un cambio, la ficha toma la orden que devuelve el servidor y las listas se refrescan. */
+function useOrderMutation<V>(mutationFn: (v: V) => Promise<OrderApi>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: (order) => {
+      client.setQueryData(orderKeys.detail(order.id), order)
+      void client.invalidateQueries({ queryKey: [...orderKeys.all, 'list'] })
+    },
+  })
+}
+
+/** Autorizar, dejar pendiente de cotización o rechazar un procedimiento (solo Camila; queda en el rastro). */
+export const useSetAuthorization = () =>
+  useOrderMutation(({ id, procedureId, authorization }: { id: string; procedureId: string; authorization: AuthorizationApi }) =>
+    setProcedureAuthorization(id, procedureId, authorization),
+  )
+
+/** Cambiar el área de la orden (laboratorio ↔ clínica; queda en el rastro). */
+export const useChangeArea = () => useOrderMutation(({ id, area }: { id: string; area: OrderAreaApi }) => changeOrderArea(id, area))

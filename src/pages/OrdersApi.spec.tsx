@@ -3,6 +3,7 @@ import { configure, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderScreen } from '../test/render'
 import { OrdersPage } from './Orders'
+import { OrderDetail } from './OrderDetail'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
 vi.mock('../services/dataSource', () => ({ USE_API: true }))
@@ -29,5 +30,24 @@ describe('OrdersPage con la API', () => {
     )
     expect(await screen.findByText('Aún no hay órdenes')).toBeInTheDocument()
     expect(screen.queryByText('Todas las órdenes')).not.toBeInTheDocument()
+  })
+
+  it('la ficha de la orden sale del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' }), {
+            status: 404,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OrderDetail id="zz" />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('La orden no existe.')).toBeInTheDocument()
   })
 })

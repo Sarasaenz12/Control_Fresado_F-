@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Badge, Button, DataTable, SearchInput, Select, cx } from '../ui'
 import { QueryState } from '../QueryState'
+import { go } from '../../store/store'
 import { fdate, today } from '../../domain/labels'
 import {
   AREA_LABEL,
@@ -103,6 +104,7 @@ export function OrdersFromApi() {
               <DataTable
                 rows={r.items}
                 rowKey={(o) => o.id}
+                onRow={(o) => go('/ordenes/' + o.id)}
                 columns={[
                   { key: 'n', label: 'Orden', render: (o) => <span className="font-bold text-brand">{o.number}</span> },
                   { key: 'c', label: 'Cliente', render: (o) => <span className="font-medium">{o.client}</span> },

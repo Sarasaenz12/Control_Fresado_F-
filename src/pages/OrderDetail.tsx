@@ -6,10 +6,17 @@ import { Button, Card, Empty, Tabs } from '../components/ui'
 import { Timeline } from '../components/editors'
 import { DiscrepanciesTab, DocsTab, GeneralTab, LinesTab, OrderHeader, RecordsTab, ReprocessesTab } from '../components/order-detail'
 import { orderHistory, orderTabCounts } from '../domain/orderDetail'
+import { OrderDetailFromApi } from '../components/orders-api'
+import { USE_API } from '../services/dataSource'
 
 type Tab = 'general' | 'procedimientos' | 'verificacion' | 'documentos' | 'discrepancias' | 'reprocesos' | 'historial'
 
-export function OrderDetail({ id, tab: initialTab }: { id: string; tab?: string }) {
+/** En modo API la ficha sale del servidor; en local, del almacén del prototipo. */
+export function OrderDetail(props: { id: string; tab?: string }) {
+  return USE_API ? <OrderDetailFromApi id={props.id} /> : <OrderDetailLocal {...props} />
+}
+
+function OrderDetailLocal({ id, tab: initialTab }: { id: string; tab?: string }) {
   const { s } = useApp()
   const [tab, setTab] = useState<Tab>((initialTab as Tab) || 'procedimientos')
   useEffect(() => {
