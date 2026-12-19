@@ -3,6 +3,7 @@
 // `GET /api/inventory/stock` (ver StockRow en el backend). Cuando el contrato los documente, se reemplazan por los generados.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import type { MovementType } from '../../domain/movementsView'
 
 /** Existencias de una referencia, tal como las calcula el servidor. */
 export interface StockRow {
@@ -35,6 +36,7 @@ export const inventoryKeys = {
   intakes: () => [...inventoryKeys.all, 'intakes'] as const,
   references: () => [...inventoryKeys.all, 'references'] as const,
   suppliers: () => [...inventoryKeys.all, 'suppliers'] as const,
+  movements: (period: MovementsPeriod) => [...inventoryKeys.all, 'movements', period] as const,
 }
 
 export async function fetchStock(filter: StockFilter = {}): Promise<StockRow[]> {
@@ -120,3 +122,38 @@ export function useCreateIntake() {
     onSuccess: () => client.invalidateQueries({ queryKey: inventoryKeys.all }),
   })
 }
+
+// ---------- Movimientos ----------
+
+export interface MovementsPeriod {
+  from: string
+  to: string
+}
+
+/** Un movimiento del reporte `GET /api/reports/inventory/movements`. */
+export interface MovementItem {
+  date: string
+  type: MovementType
+  /** Nulo en un ingreso (los discos aún no tienen número). */
+  discNumber: string | null
+  reference: string
+  material: string
+  /** La cantidad del ingreso; 1 en una entrega o devolución. */
+  quantity: number
+  /** Ingreso: proveedor y factura · entrega: quién recibe · devolución: resultado. */
+  detail: string
+}
+
+export interface MovementsReport {
+  total: number
+  /** Discos por tipo de movimiento. */
+  byType: Record<MovementType, number>
+  /** En orden cronológico. */
+  items: MovementItem[]
+}
+
+export const fetchMovements = (period: MovementsPeriod): Promise<MovementsReport> =>
+  api.unwrap<MovementsReport>(api.client.GET('/api/reports/inventory/movements', { params: { query: period } } as never) as never)
+
+/** Ingresos, entregas y devoluciones del periodo (solo ADMIN). */
+export const useMovementsQuery = (period: MovementsPeriod) => useQuery({ queryKey: inventoryKeys.movements(period), queryFn: () => fetchMovements(period) })

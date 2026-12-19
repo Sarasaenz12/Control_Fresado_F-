@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/errors'
-import { createIntake, fetchIntakes, fetchReferences, fetchStock, fetchSuppliers, inventoryKeys, type StockRow } from './inventory'
+import { createIntake, fetchIntakes, fetchMovements, fetchReferences, fetchStock, fetchSuppliers, inventoryKeys, type StockRow } from './inventory'
 
 const row: StockRow = {
   referenceId: 'r1',
@@ -94,5 +94,18 @@ describe('ingresos', () => {
 
   it('las claves de ingresos, referencias y proveedores cuelgan de inventario', () => {
     for (const k of [inventoryKeys.intakes(), inventoryKeys.references(), inventoryKeys.suppliers()]) expect(k[0]).toBe('inventory')
+  })
+})
+
+describe('movimientos', () => {
+  it('pide los movimientos del periodo al reporte de inventario', async () => {
+    const body = { total: 0, byType: { INTAKE: 0, DELIVERY: 0, RETURN: 0 }, items: [] }
+    const fetchMock = vi.fn(async () => json(200, body))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchMovements({ from: '2026-11-19', to: '2026-12-19' })).resolves.toEqual(body)
+    const url = new URL((fetchMock.mock.calls[0] as unknown as [Request])[0].url)
+    expect(url.pathname).toBe('/api/reports/inventory/movements')
+    expect([url.searchParams.get('from'), url.searchParams.get('to')]).toEqual(['2026-11-19', '2026-12-19'])
+    expect(inventoryKeys.movements({ from: 'a', to: 'b' })[0]).toBe('inventory')
   })
 })
