@@ -11,6 +11,7 @@ import { ReprocessesPage } from './Reprocesses'
 import { DiscsPage } from './Discs'
 import { Dashboard } from './Dashboard'
 import { ReportsPage } from './Reports'
+import { ChartBuilder, MyChartsPage } from './ChartBuilder'
 import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
@@ -192,5 +193,26 @@ describe('OrdersPage con la API', () => {
     )
     expect(await screen.findByText('Calculados por el servidor con los registros vigentes.')).toBeInTheDocument()
     expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeInTheDocument()
+  })
+
+  it('Mis gráficas y su constructor salen del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { unmount } = renderScreen(
+      <QueryClientProvider client={client()}>
+        <MyChartsPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Gráficas que armas tú, con las cifras del servidor.')).toBeInTheDocument()
+    unmount()
+    renderScreen(
+      <QueryClientProvider client={client()}>
+        <ChartBuilder id="x" />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('La gráfica no existe')).toBeInTheDocument()
   })
 })
