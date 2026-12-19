@@ -38,6 +38,24 @@ export interface DeliveryResult {
   deliveredAt: string
 }
 
+/** Un periodo de uso del disco (`DiscUseView`). */
+export interface DiscUseApi {
+  deliveredAt: string
+  recipient: string
+  deliveredBy: string
+  /** Día de la devolución; null mientras sigue en uso. */
+  endedOn: string | null
+  outcome: ReturnOutcome | null
+  returnedBy: string | null
+}
+
+/** De qué ingreso salió el disco y por qué manos pasó (`GET /api/discs/:id/history`). */
+export interface DiscHistoryApi {
+  intake: { id: string; supplier: string; invoiceNumber: string; date: string }
+  /** Los más recientes primero. */
+  uses: DiscUseApi[]
+}
+
 export interface UserApi {
   id: string
   email: string
@@ -50,6 +68,8 @@ export interface UserApi {
 export const discKeys = {
   list: (filter: DiscFilter = {}) => [...inventoryKeys.all, 'discs', filter] as const,
   next: (series: DiscSeries) => [...inventoryKeys.all, 'next-number', series] as const,
+  detail: (id: string) => [...inventoryKeys.all, 'discs', 'detail', id] as const,
+  history: (id: string) => [...inventoryKeys.all, 'discs', 'history', id] as const,
 }
 export const userKeys = { all: ['users'] as const }
 
@@ -64,6 +84,16 @@ export const assignDiscNumber = (id: string, body: { series: DiscSeries; sequenc
 
 export const deliverDisc = (id: string, recipientId: string): Promise<DeliveryResult> =>
   api.unwrap<DeliveryResult>(api.client.POST('/api/discs/{id}/delivery', { params: { path: { id } }, body: { recipientId } } as never) as never)
+
+export const fetchDisc = (id: string): Promise<DiscApi> =>
+  api.unwrap<DiscApi>(api.client.GET('/api/discs/{id}', { params: { path: { id } } } as never) as never)
+
+export const fetchDiscHistory = (id: string): Promise<DiscHistoryApi> =>
+  api.unwrap<DiscHistoryApi>(api.client.GET('/api/discs/{id}/history' as never, { params: { path: { id } } } as never) as never)
+
+export const useDiscQuery = (id: string) => useQuery({ queryKey: discKeys.detail(id), queryFn: () => fetchDisc(id) })
+
+export const useDiscHistoryQuery = (id: string) => useQuery({ queryKey: discKeys.history(id), queryFn: () => fetchDiscHistory(id) })
 
 export const fetchUsers = (): Promise<UserApi[]> => api.unwrap<UserApi[]>(api.client.GET('/api/users') as never)
 

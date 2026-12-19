@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { assignDiscNumber, deliverDisc, discKeys, fetchDiscs, fetchNextNumber, fetchUsers, returnDisc } from './discs'
+import { assignDiscNumber, deliverDisc, discKeys, fetchDisc, fetchDiscHistory, fetchDiscs, fetchNextNumber, fetchUsers, returnDisc } from './discs'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const last = (m: ReturnType<typeof vi.fn>) => (m.mock.calls.at(-1) as unknown as [Request])[0]
@@ -59,5 +59,17 @@ describe('devolución', () => {
     const req = last(fetchMock)
     expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/discs/d1/return'])
     expect(await req.json()).toEqual({ endDate: '2026-12-19', outcome: 'EXHAUSTED' })
+  })
+})
+
+describe('ficha del disco', () => {
+  it('pide el disco y su historial por id', async () => {
+    const fetchMock = vi.fn(async () => json(200, {}))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchDisc('d1')
+    expect(new URL(last(fetchMock).url).pathname).toBe('/api/discs/d1')
+    await fetchDiscHistory('d1')
+    expect(new URL(last(fetchMock).url).pathname).toBe('/api/discs/d1/history')
+    expect(discKeys.detail('d1')).toEqual(['inventory', 'discs', 'detail', 'd1'])
   })
 })

@@ -1,0 +1,181 @@
+// ===== Ficha de un disco, desde el servidor =====
+// Qué es (número, referencia, estado), de dónde salió (proveedor y factura), por qué manos pasó (entregas y
+// devoluciones) y qué se fresó con él (verificaciones y reprocesos, con su orden). Lo revertido se ve tachado y no suma.
+import { useState } from 'react'
+import { ArrowLeft, ClipboardList, FileText, History, Undo2 } from 'lucide-react'
+import { go, useApp } from '../../store/store'
+import { Badge, Button, Card, DataTable, Stat, cx } from '../ui'
+import { QueryState } from '../QueryState'
+import { ReturnFormApi } from '../inventory-api'
+import { fdate, fdatetime } from '../../domain/labels'
+import { RETURN_OUTCOME_LABEL, returnSummary } from '../../domain/returnDraft'
+import { DISC_STATUS_API_LABEL, DISC_STATUS_API_TONE, discMillingStats, discTitle } from '../../domain/discsApi'
+import { useDiscHistoryQuery, useDiscQuery, type DiscApi, type DiscUseApi } from '../../services/queries/discs'
+import { useDiscMillingQuery, type DiscMillingApi } from '../../services/queries/verification'
+
+type MillingRow = (DiscMillingApi['verifications'][number] | DiscMillingApi['reprocesses'][number]) & { kind: 'Fresado' | 'Reproceso'; at: string }
+
+/** Fresados y reprocesos en una sola lista, los más recientes primero. */
+const millingRows = (m: DiscMillingApi): MillingRow[] =>
+  [
+    ...m.verifications.map((v) => ({ ...v, kind: 'Fresado' as const, at: v.verifiedAt })),
+    ...m.reprocesses.map((r) => ({ ...r, kind: 'Reproceso' as const, at: r.createdAt })),
+  ].sort((a, b) => b.at.localeCompare(a.at))
+
+const struck = (r: { revertedAt: string | null }) => cx(r.revertedAt && 'text-ink-3 line-through')
+
+export function DiscDetailFromApi({ id }: { id: string }) {
+  const disc = useDiscQuery(id)
+  const back = (
+    <button onClick={() => go('/discos')} className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand">
+      <ArrowLeft className="h-4 w-4" />
+      Discos
+    </button>
+  )
+  return (
+    <div className="anim-in">
+      {back}
+      <QueryState query={disc} loadingLabel="Cargando disco…">
+        {(d) => <DiscFile disc={d} />}
+      </QueryState>
+    </div>
+  )
+}
+
+function DiscFile({ disc: d }: { disc: DiscApi }) {
+  const { toast } = useApp()
+  const history = useDiscHistoryQuery(d.id)
+  const milling = useDiscMillingQuery(d.id)
+  const [ret, setRet] = useState(false)
+  const st = milling.data && discMillingStats(milling.data)
+  return (
+    <>
+      <div className="card mb-4 p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
+              {discTitle(d)}
+              <Badge tone={DISC_STATUS_API_TONE[d.status]}>{DISC_STATUS_API_LABEL[d.status]}</Badge>
+            </h1>
+            <p className="text-sm text-ink-2">
+              {d.reference}
+              {d.number && d.historicalCode && ` · código histórico ${d.historicalCode}`}
+            </p>
+          </div>
+          {d.status === 'IN_USE' && (
+            <Button icon={Undo2} onClick={() => setRet(true)}>
+              Registrar devolución
+            </Button>
+          )}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat label="Fresados vigentes" value={st?.jobs ?? '—'} />
+          <Stat label="Piezas válidas" value={st?.pieces ?? '—'} />
+          <Stat label="Órdenes" value={st?.orders ?? '—'} />
+          <Stat label="Piezas rehechas" value={st?.remade ?? '—'} tone={st?.remade ? 'warn' : undefined} />
+        </div>
+      </div>
+
+      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <Card title="Ingreso" icon={FileText}>
+          <QueryState query={history} loadingLabel="Cargando ingreso…">
+            {(h) => (
+              <dl className="grid grid-cols-2 gap-2 text-sm">
+                <dt className="text-ink-3">Proveedor</dt>
+                <dd>{h.intake.supplier}</dd>
+                <dt className="text-ink-3">Factura</dt>
+                <dd>{h.intake.invoiceNumber}</dd>
+                <dt className="text-ink-3">Fecha</dt>
+                <dd>{fdate(h.intake.date)}</dd>
+              </dl>
+            )}
+          </QueryState>
+        </Card>
+        <Card title="Entregas y devoluciones" icon={History}>
+          <QueryState
+            query={history}
+            isEmpty={(h) => !h.uses.length}
+            loadingLabel="Cargando entregas…"
+            emptyTitle="Aún no se ha entregado"
+            emptyBody="Se entrega desde Inventario, con su número ya asignado."
+          >
+            {(h) => (
+              <ul className="space-y-2 text-sm">
+                {h.uses.map((u) => (
+                  <UseRow key={u.deliveredAt} u={u} />
+                ))}
+              </ul>
+            )}
+          </QueryState>
+        </Card>
+      </div>
+
+      <Card title="Fresados con este disco" icon={ClipboardList} pad={false}>
+        <QueryState
+          query={milling}
+          isEmpty={(m) => !m.verifications.length && !m.reprocesses.length}
+          loadingLabel="Cargando fresados…"
+          emptyTitle="Este disco aún no tiene fresados"
+          emptyBody="Aparecen aquí cuando se verifica un procedimiento con él."
+        >
+          {(m) => (
+            <DataTable
+              rows={millingRows(m)}
+              rowKey={(r) => r.id}
+              onRow={(r) => go('/ordenes/' + r.orderId)}
+              columns={[
+                { key: 'f', label: 'Fecha', render: (r) => <span className={struck(r)}>{fdatetime(r.at)}</span> },
+                { key: 'k', label: 'Tipo', render: (r) => <Badge tone={r.kind === 'Fresado' ? 'info' : 'warn'}>{r.kind}</Badge> },
+                { key: 'o', label: 'Orden', render: (r) => <span className="font-bold text-brand">{r.orderNumber}</span> },
+                { key: 'c', label: 'Cliente', render: (r) => r.client },
+                { key: 'w', label: 'Trabajo', render: (r) => r.workType },
+                { key: 'p', label: 'Piezas', align: 'right', render: (r) => <span className={struck(r)}>{r.pieces}</span> },
+                { key: 'e', label: 'Estado', render: (r) => (r.revertedAt ? `Revertido: ${r.revertReason}` : 'Vigente') },
+              ]}
+              mobileCard={(r) => (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-brand">{r.orderNumber}</span>
+                    <Badge tone={r.kind === 'Fresado' ? 'info' : 'warn'}>{r.kind}</Badge>
+                  </div>
+                  <p className={cx('text-sm', struck(r))}>
+                    {r.workType} · {r.pieces} pieza(s) · {r.client}
+                  </p>
+                  <p className="text-xs text-ink-3">
+                    {fdatetime(r.at)}
+                    {r.revertedAt && ` · Revertido: ${r.revertReason}`}
+                  </p>
+                </div>
+              )}
+            />
+          )}
+        </QueryState>
+      </Card>
+
+      <ReturnFormApi
+        open={ret}
+        disc={d}
+        onClose={() => setRet(false)}
+        onDone={(r) => {
+          toast({ tone: 'ok', title: 'Devolución registrada', body: returnSummary(r) })
+          setRet(false)
+        }}
+      />
+    </>
+  )
+}
+
+function UseRow({ u }: { u: DiscUseApi }) {
+  return (
+    <li className="rounded-xl bg-canvas px-3 py-2">
+      <p>
+        Entregado a <b>{u.recipient}</b> el {fdatetime(u.deliveredAt)} <span className="text-ink-3">por {u.deliveredBy}</span>
+      </p>
+      <p className="text-xs text-ink-2">
+        {u.endedOn && u.outcome
+          ? `Devuelto el ${fdate(u.endedOn)} · ${RETURN_OUTCOME_LABEL[u.outcome].split(',')[0]} · registró ${u.returnedBy ?? '—'}`
+          : 'Sigue en uso'}
+      </p>
+    </li>
+  )
+}

@@ -26,6 +26,7 @@ export default defineConfig({
         'src/components/inventory-api/**/*.{ts,tsx}',
         'src/components/orders-api/**/*.{ts,tsx}',
         'src/components/verification-api/**/*.{ts,tsx}',
+        'src/components/discs-api/**/*.{ts,tsx}',
         'src/pages/VerifyFlow.tsx',
         'src/components/inventory/**/*.{ts,tsx}',
         'src/components/disc-picker/**/*.{ts,tsx}',

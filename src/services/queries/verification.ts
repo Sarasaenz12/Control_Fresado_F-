@@ -98,6 +98,12 @@ export interface ReprocessListItemApi extends ReprocessApi {
   workType: string
 }
 
+/** Lo fresado y reprocesado con un disco, con su orden (`GET /api/discs/:id/milling`). */
+export interface DiscMillingApi {
+  verifications: (VerificationApi & { orderNumber: string; client: string; area: OrderAreaApi; workType: string })[]
+  reprocesses: ReprocessListItemApi[]
+}
+
 /** Bajo `['orders']`: verificar cambia lo que se ve de la orden. */
 export const verificationKeys = {
   all: [...orderKeys.all, 'verification'] as const,
@@ -106,6 +112,7 @@ export const verificationKeys = {
   reprocesses: (orderId: string) => [...verificationKeys.all, orderId, 'reprocesses'] as const,
   discrepancies: () => [...verificationKeys.all, 'discrepancies'] as const,
   allReprocesses: () => [...verificationKeys.all, 'reprocesses'] as const,
+  disc: (discId: string) => [...verificationKeys.all, 'disc', discId] as const,
 }
 
 export const fetchVerificationStatus = (orderId: string): Promise<VerificationStatusApi> =>
@@ -142,6 +149,11 @@ export const fetchDiscrepancies = (): Promise<DiscrepancyApi[]> =>
 
 export const fetchAllReprocesses = (): Promise<ReprocessListItemApi[]> =>
   api.unwrap<ReprocessListItemApi[]>(api.client.GET('/api/reprocesses' as never, {} as never) as never)
+
+export const fetchDiscMilling = (discId: string): Promise<DiscMillingApi> =>
+  api.unwrap<DiscMillingApi>(api.client.GET('/api/discs/{id}/milling' as never, { params: { path: { id: discId } } } as never) as never)
+
+export const useDiscMillingQuery = (discId: string) => useQuery({ queryKey: verificationKeys.disc(discId), queryFn: () => fetchDiscMilling(discId) })
 
 export const useDiscrepanciesQuery = () => useQuery({ queryKey: verificationKeys.discrepancies(), queryFn: fetchDiscrepancies })
 

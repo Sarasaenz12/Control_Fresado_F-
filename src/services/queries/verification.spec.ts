@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fetchAllReprocesses,
+  fetchDiscMilling,
   fetchDiscrepancies,
   fetchReprocesses,
   fetchVerifications,
@@ -69,5 +70,15 @@ describe('bandejas de todas las órdenes', () => {
     expect(new URL(last(fetchMock).url).pathname).toBe('/api/reprocesses')
     expect(verificationKeys.discrepancies()).toEqual(['orders', 'verification', 'discrepancies'])
     expect(verificationKeys.allReprocesses()).toEqual(['orders', 'verification', 'reprocesses'])
+  })
+})
+
+describe('fresados de un disco', () => {
+  it('pide los fresados y reprocesos hechos con el disco', async () => {
+    const fetchMock = vi.fn(async () => json(200, { verifications: [], reprocesses: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchDiscMilling('d1')
+    expect(new URL(last(fetchMock).url).pathname).toBe('/api/discs/d1/milling')
+    expect(verificationKeys.disc('d1')).toEqual(['orders', 'verification', 'disc', 'd1'])
   })
 })
