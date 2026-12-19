@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { assignDiscNumber, deliverDisc, discKeys, fetchDiscs, fetchNextNumber, fetchUsers } from './discs'
+import { assignDiscNumber, deliverDisc, discKeys, fetchDiscs, fetchNextNumber, fetchUsers, returnDisc } from './discs'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const last = (m: ReturnType<typeof vi.fn>) => (m.mock.calls.at(-1) as unknown as [Request])[0]
@@ -48,5 +48,16 @@ describe('discos', () => {
 
   it('las claves de discos cuelgan de inventario, para refrescarse con las existencias', () => {
     expect(discKeys.list({ status: 'AVAILABLE' })[0]).toBe('inventory')
+  })
+})
+
+describe('devolución', () => {
+  it('registra la devolución con POST y la fecha final y el resultado', async () => {
+    const fetchMock = vi.fn(async () => json(201, { discId: 'd1', number: '#228', status: 'RETIRED', outcome: 'EXHAUSTED', endDate: '2026-12-19' }))
+    vi.stubGlobal('fetch', fetchMock)
+    await returnDisc('d1', { endDate: '2026-12-19', outcome: 'EXHAUSTED' })
+    const req = last(fetchMock)
+    expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/discs/d1/return'])
+    expect(await req.json()).toEqual({ endDate: '2026-12-19', outcome: 'EXHAUSTED' })
   })
 })

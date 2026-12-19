@@ -21,6 +21,8 @@ function serve() {
     'fetch',
     vi.fn(async (req: Request) => {
       const path = new URL(req.url).pathname
+      if (req.method === 'POST' && path.endsWith('/return'))
+        return json(201, { discId: 'd9', number: '#231', status: 'AVAILABLE', outcome: 'REUSABLE', endDate: '2026-12-19' })
       if (req.method === 'POST' && path.endsWith('/delivery'))
         return json(201, { discId: 'd1', number: '#230', status: 'IN_USE', recipient: 'Edgar', deliveredAt: '2026-12-19T10:00:00Z' })
       if (req.method === 'POST') {
@@ -42,6 +44,8 @@ function serve() {
             lowStock: false,
           },
         ])
+      if (path === '/api/discs' && new URL(req.url).searchParams.get('status') === 'IN_USE')
+        return json(200, [{ id: 'd9', number: '#231', status: 'IN_USE', historicalCode: null, referenceId: 'r1', reference: '98×18 A2' }])
       if (path === '/api/discs')
         return json(200, [{ id: 'd1', number: '#230', status: 'AVAILABLE', historicalCode: null, referenceId: 'r1', reference: '98×18 A2' }])
       if (path === '/api/users') return json(200, [{ id: 'u1', name: 'Edgar', email: 'e', role: 'TECHNICIAN', active: true }])
@@ -92,5 +96,23 @@ describe('InventoryPage con la API', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar entrega' }))
     expect(await screen.findByText('Entregado a Edgar: disco #230')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('la pestaña de discos en uso viene del servidor y registra la devolución', async () => {
+    serve()
+    const { user } = page('uso')
+    await user.click((await screen.findAllByRole('button', { name: 'Registrar devolución del disco #231' }))[0])
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('radio', { name: /Reutilizable/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar devolución' }))
+    expect(await screen.findByText('Disco #231 vuelve a disponibles con el mismo número.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('el botón general de devolución abre la búsqueda del disco en uso', async () => {
+    serve()
+    const { user } = page()
+    await user.click(await screen.findByRole('button', { name: 'Registrar devolución' }))
+    expect(await screen.findByLabelText('Buscar disco')).toBeInTheDocument()
   })
 })
