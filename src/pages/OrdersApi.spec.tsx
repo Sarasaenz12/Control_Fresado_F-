@@ -9,6 +9,7 @@ import { VerifyFlow } from './VerifyFlow'
 import { DiscrepanciesPage } from './Discrepancies'
 import { ReprocessesPage } from './Reprocesses'
 import { DiscsPage } from './Discs'
+import { Dashboard } from './Dashboard'
 import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
@@ -161,5 +162,20 @@ describe('OrdersPage con la API', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('El disco no existe.')).toBeInTheDocument()
+  })
+
+  it('el Inicio sale del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Dashboard />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('button', { name: 'Sincronizar' })).toBeInTheDocument()
+    expect(screen.getByText('Lo que necesita tu atención hoy')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nueva orden' })).toBeNull()
   })
 })

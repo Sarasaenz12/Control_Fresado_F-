@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { changeOrderArea, fetchOrder, fetchOrders, orderKeys, setProcedureAuthorization } from './orders'
+import { changeOrderArea, fetchOrder, fetchOrders, orderKeys, setProcedureAuthorization, syncOrders } from './orders'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
@@ -42,5 +42,16 @@ describe('una orden', () => {
     req = last(fetchMock)
     expect([req.method, new URL(req.url).pathname]).toEqual(['PUT', '/api/orders/o1/area'])
     expect(await req.json()).toEqual({ area: 'CLINIC' })
+  })
+})
+
+describe('sincronizar la hoja', () => {
+  it('pide al servidor leer la hoja de órdenes', async () => {
+    const fetchMock = vi.fn(async (_req: Request) => json(200, { created: 1, updated: 0, unchanged: 0, beforeCutoff: 0, skipped: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await syncOrders()).created).toBe(1)
+    const req = fetchMock.mock.calls[0][0]
+    expect(req.method).toBe('POST')
+    expect(new URL(req.url).pathname).toBe('/api/orders/sync')
   })
 })

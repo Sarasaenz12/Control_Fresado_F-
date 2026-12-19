@@ -3,6 +3,7 @@ import {
   fetchAllReprocesses,
   fetchDiscMilling,
   fetchDiscrepancies,
+  fetchVerificationOverview,
   fetchReprocesses,
   fetchVerifications,
   fetchVerificationStatus,
@@ -80,5 +81,15 @@ describe('fresados de un disco', () => {
     await fetchDiscMilling('d1')
     expect(new URL(last(fetchMock).url).pathname).toBe('/api/discs/d1/milling')
     expect(verificationKeys.disc('d1')).toEqual(['orders', 'verification', 'disc', 'd1'])
+  })
+})
+
+describe('resumen de verificación', () => {
+  it('pide el resumen de todas las órdenes', async () => {
+    const fetchMock = vi.fn(async () => json(200, { counts: {}, toVerify: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchVerificationOverview()
+    expect(new URL(last(fetchMock).url).pathname).toBe('/api/verification/overview')
+    expect(verificationKeys.overview()).toEqual(['orders', 'verification', 'overview'])
   })
 })
