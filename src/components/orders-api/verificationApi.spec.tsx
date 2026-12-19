@@ -36,8 +36,25 @@ const disc = (id: string, number: string, status: string) => ({ id, number, stat
 interface State {
   lines: object[]
   verifications: object[]
+  reprocesses?: object[]
   post?: Response
 }
+
+const reprocess = (id: string, extra: object = {}) => ({
+  id,
+  orderId: 'o1',
+  procedureId: 'p1',
+  originalVerificationId: 'v1',
+  discId: 'd1',
+  pieces: 1,
+  reason: 'Se fracturó',
+  createdById: 'u1',
+  createdAt: '2026-12-19T15:30:00.000Z',
+  revertedAt: null,
+  revertedById: null,
+  revertReason: null,
+  ...extra,
+})
 
 /** Servidor simulado de la verificación de la orden o1; guarda los POST. */
 function server(state: State) {
@@ -50,6 +67,18 @@ function server(state: State) {
         const body = await req.json()
         posts.push({ path, body })
         if (state.post) return state.post
+        if (path.includes('/reprocesses/')) {
+          state.reprocesses = (state.reprocesses ?? []).map((r) => ({
+            ...r,
+            revertedAt: '2026-12-19T16:00:00.000Z',
+            revertReason: (body as { reason: string }).reason,
+          }))
+          return json(200, state.reprocesses[0])
+        }
+        if (path.endsWith('/reprocesses')) {
+          state.reprocesses = [...(state.reprocesses ?? []), reprocess('r-new', body as object)]
+          return json(201, state.reprocesses.at(-1))
+        }
         if (path.endsWith('/revert')) {
           state.verifications = state.verifications.map((v) => ({
             ...v,
@@ -72,6 +101,7 @@ function server(state: State) {
         })
       }
       if (path.endsWith('/verifications')) return json(200, state.verifications)
+      if (path.endsWith('/reprocesses')) return json(200, state.reprocesses ?? [])
       return json(200, [disc('d1', '#228', 'IN_USE'), disc('dJ', 'J01', 'IN_USE'), disc('dR', '#200', 'RETIRED'), disc('dA', '#300', 'AVAILABLE')])
     }),
   )
@@ -105,16 +135,16 @@ describe('VerificationFromApi', () => {
       'J01 · 98×18 A2',
       '#200 · 98×18 A2 · retirado',
     ])
-    expect(within(dialog).getByLabelText(/Piezas válidas/)).toHaveValue('2')
+    expect(within(dialog).getByLabelText(/Piezas/)).toHaveValue('2')
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
     expect(within(dialog).getByText('Elige el disco con que se fresó.')).toBeInTheDocument()
     await user.selectOptions(select, 'd1')
-    await user.clear(within(dialog).getByLabelText(/Piezas válidas/))
-    await user.type(within(dialog).getByLabelText(/Piezas válidas/), '0')
+    await user.clear(within(dialog).getByLabelText(/Piezas/))
+    await user.type(within(dialog).getByLabelText(/Piezas/), '0')
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
     expect(within(dialog).getByText('Las piezas van de 1 a 999.')).toBeInTheDocument()
-    await user.clear(within(dialog).getByLabelText(/Piezas válidas/))
-    await user.type(within(dialog).getByLabelText(/Piezas válidas/), '2')
+    await user.clear(within(dialog).getByLabelText(/Piezas/))
+    await user.type(within(dialog).getByLabelText(/Piezas/), '2')
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByText('Completa')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -154,7 +184,7 @@ describe('VerificationFromApi', () => {
     expect(within(dialog).getByText('Escribe el motivo.')).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText(/Motivo/), 'Disco equivocado')
     await user.click(within(dialog).getByRole('button', { name: 'Revertir' }))
-    expect(await screen.findByText('Revertida: Disco equivocado')).toBeInTheDocument()
+    expect(await screen.findByText('Revertido: Disco equivocado')).toBeInTheDocument()
     expect(posts).toEqual([{ path: '/api/orders/o1/verifications/v1/revert', body: { reason: 'Disco equivocado' } }])
   })
 
@@ -172,5 +202,51 @@ describe('VerificationFromApi', () => {
     expect(await within(dialog).findByText('La verificación no existe.')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('reprocesos', () => {
+  it('registra un reproceso sobre un fresado con disco, piezas y motivo', async () => {
+    const posts = server({ lines: [line('p1', 'Corona', 2, 2, 'VERIFIED')], verifications: [verification('v1', 'd1', 2)] })
+    const { user } = renderWithQueries(<VerificationFromApi orderId="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Reproceso de #228' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText(/Piezas/)).toHaveValue('1')
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
+    expect(within(dialog).getByText('Escribe el motivo.')).toBeInTheDocument()
+    await user.selectOptions(dialog.querySelectorAll('select')[0], 'dJ')
+    await user.type(within(dialog).getByLabelText(/Motivo/), 'Se fracturó al pulir')
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText(/Se fracturó al pulir/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(posts).toEqual([
+      { path: '/api/orders/o1/procedures/p1/reprocesses', body: { originalVerificationId: 'v1', discId: 'dJ', pieces: 1, reason: 'Se fracturó al pulir' } },
+    ])
+  })
+
+  it('revierte un reproceso con motivo', async () => {
+    const posts = server({
+      lines: [line('p1', 'Corona', 2, 2, 'VERIFIED', { reprocessed: 1 })],
+      verifications: [verification('v1', 'd1', 2)],
+      reprocesses: [reprocess('r1')],
+    })
+    const { user } = renderWithQueries(<VerificationFromApi orderId="o1" />)
+    expect(await screen.findByText(/1 rehecha\(s\)/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Revertir reproceso Se fracturó' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText(/Motivo/), 'Registro duplicado')
+    await user.click(within(dialog).getByRole('button', { name: 'Revertir' }))
+    expect(await screen.findByText('Revertido: Registro duplicado')).toBeInTheDocument()
+    expect(posts).toEqual([{ path: '/api/orders/o1/reprocesses/r1/revert', body: { reason: 'Registro duplicado' } }])
+  })
+
+  it('una verificación revertida no ofrece reproceso', async () => {
+    server({
+      lines: [line('p1', 'Corona', 2, 0, 'PENDING')],
+      verifications: [verification('v1', 'd1', 2, { revertedAt: '2026-12-19T16:00:00.000Z', revertReason: 'Error' })],
+    })
+    renderWithQueries(<VerificationFromApi orderId="o1" />)
+    expect(await screen.findByText('Revertido: Error')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reproceso de #228' })).not.toBeInTheDocument()
   })
 })

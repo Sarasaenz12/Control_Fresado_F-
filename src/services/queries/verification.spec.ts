@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchVerifications, fetchVerificationStatus, revertVerification, verificationKeys, verifyProcedure } from './verification'
+import {
+  fetchReprocesses,
+  fetchVerifications,
+  fetchVerificationStatus,
+  registerReprocess,
+  revertReprocess,
+  revertVerification,
+  verificationKeys,
+  verifyProcedure,
+} from './verification'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const last = (m: ReturnType<typeof vi.fn>) => (m.mock.calls.at(-1) as unknown as [Request])[0]
@@ -28,5 +37,22 @@ describe('verificación', () => {
     req = last(fetchMock)
     expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/verifications/v1/revert'])
     expect(await req.json()).toEqual({ reason: 'Disco equivocado' })
+  })
+})
+
+describe('reprocesos', () => {
+  it('lista, registra y revierte', async () => {
+    const fetchMock = vi.fn(async () => json(201, { id: 'r1' }))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchReprocesses('o1')
+    expect(new URL(last(fetchMock).url).pathname).toBe('/api/orders/o1/reprocesses')
+    await registerReprocess('o1', 'p1', { originalVerificationId: 'v1', discId: 'd1', pieces: 1, reason: 'Se fracturó' })
+    let req = last(fetchMock)
+    expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/procedures/p1/reprocesses'])
+    expect(await req.json()).toEqual({ originalVerificationId: 'v1', discId: 'd1', pieces: 1, reason: 'Se fracturó' })
+    await revertReprocess('o1', 'r1', 'Registro duplicado')
+    req = last(fetchMock)
+    expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/reprocesses/r1/revert'])
+    expect(verificationKeys.reprocesses('o1')).toEqual(['orders', 'verification', 'o1', 'reprocesses'])
   })
 })
