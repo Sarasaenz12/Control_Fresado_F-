@@ -28,6 +28,7 @@ export default defineConfig({
         'src/components/disc-picker/**/*.{ts,tsx}',
         'src/components/orders/**/*.{ts,tsx}',
         'src/components/reports/**/*.{ts,tsx}',
+        'src/components/PeriodFilters.tsx',
         'src/components/inventory-import/**/*.{ts,tsx}',
         'src/components/discs/**/*.{ts,tsx}',
         'src/pages/Discs.tsx',
