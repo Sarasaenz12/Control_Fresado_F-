@@ -8,7 +8,7 @@ import { FilterBar, PRESETS } from '../components/FilterBar'
 import { ActiveFilterChips, FiltersButton } from '../components/ActiveFilters'
 import { nm } from '../components/domain'
 import { StockFromApi } from '../components/StockFromApi'
-import { DeliverFormApi, DiscsFromApi, IntakeFormApi, IntakesFromApi, KpisFromApi, ReturnFormApi } from '../components/inventory-api'
+import { DeliverFormApi, DiscsFromApi, IntakeFormApi, IntakesFromApi, KpisFromApi, MovementsFromApi, ReturnFormApi } from '../components/inventory-api'
 import type { DiscApi } from '../services/queries/discs'
 import { returnSummary } from '../domain/returnDraft'
 import { USE_API } from '../services/dataSource'
@@ -133,7 +133,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
               { value: 'disponible', label: 'Existencias por referencia', count: USE_API ? undefined : levels.length, icon: Boxes },
               { value: 'uso', label: 'Discos en utilización', count: USE_API ? undefined : k.uso, icon: Disc3 },
               { value: 'retirados', label: 'Discos retirados', count: USE_API ? undefined : k.retirados, icon: Archive },
-              { value: 'movimientos', label: 'Movimientos', count: movs.length, icon: History },
+              { value: 'movimientos', label: 'Movimientos', count: USE_API ? undefined : movs.length, icon: History },
               { value: 'facturas', label: 'Facturas de compra', count: USE_API ? undefined : s.invoices.length, icon: Receipt },
             ]}
           />
@@ -202,7 +202,8 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
             <RetiredTab rows={discs.filter((d) => (d.status === 'retirado' || d.status === 'eliminado') && byText(d))} />
           ))}
         {tab === 'facturas' && (USE_API ? <IntakesFromApi f={f} /> : <InvoicesTab f={f} />)}
-        {tab === 'movimientos' && (
+        {tab === 'movimientos' && USE_API && <MovementsFromApi f={f} />}
+        {tab === 'movimientos' && !USE_API && (
           <div className="p-0">
             <div className="px-4 py-2 text-xs text-ink-3">
               {movs.length} movimientos · {periodTxt}. Las correcciones conservan el valor anterior y su justificación.

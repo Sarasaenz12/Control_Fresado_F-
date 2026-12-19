@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { configure, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderScreen } from '../test/render'
 import { InventoryPage } from './Inventory'
@@ -12,6 +12,9 @@ vi.mock('../services/storage', () => ({
   clearState: async () => undefined,
   storageEstimate: () => 0,
 }))
+
+// La página carga primero el almacén y luego consulta al servidor: con toda la suite en marcha, 1 s de espera no siempre alcanza.
+configure({ asyncUtilTimeout: 5000 })
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const ref = { id: 'r1', name: '98×18 A2', material: 'Zirconio', brand: 'Marca X', discType: 'Multicapa', minStock: null, code: null, active: true }
@@ -50,6 +53,14 @@ function serve() {
         return json(200, [{ id: 'd9', number: '#231', status: 'IN_USE', historicalCode: null, referenceId: 'r1', reference: '98×18 A2' }])
       if (path === '/api/discs')
         return json(200, [{ id: 'd1', number: '#230', status: 'AVAILABLE', historicalCode: null, referenceId: 'r1', reference: '98×18 A2' }])
+      if (path === '/api/reports/inventory/movements')
+        return json(200, {
+          total: 1,
+          byType: { INTAKE: 2, DELIVERY: 0, RETURN: 0 },
+          items: [
+            { date: '2026-12-18', type: 'INTAKE', discNumber: null, reference: '98×18 A2', material: 'Zirconio', quantity: 2, detail: 'Dental Sur · F-121' },
+          ],
+        })
       if (path === '/api/users') return json(200, [{ id: 'u1', name: 'Edgar', email: 'e', role: 'TECHNICIAN', active: true }])
       if (path === '/api/inventory/references') return json(200, [ref])
       if (path === '/api/inventory/intakes') return json(200, [{ id: 'i1', supplier: 'Dental Sur', invoiceNumber: 'F-120', date: '2026-12-18', total: 3 }])
@@ -125,5 +136,11 @@ describe('InventoryPage con la API', () => {
     await user.click(screen.getByText('Terminados o eliminados'))
     expect((await screen.findAllByText('#150')).length).toBeGreaterThan(0)
     expect(screen.getByText('1 disco(s) retirados')).toBeInTheDocument()
+  })
+
+  it('la pestaña de movimientos viene del servidor', async () => {
+    serve()
+    page('movimientos')
+    expect((await screen.findAllByText('Dental Sur · F-121')).length).toBeGreaterThan(0)
   })
 })
