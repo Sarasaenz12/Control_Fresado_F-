@@ -44,6 +44,13 @@ function server(fail?: { status: number; code: string; message: string }) {
         if (p && body.authorization) p.authorization = body.authorization
         return json(200, order)
       }
+      if (path.endsWith('/verification-status'))
+        return json(200, {
+          status: 'PENDING',
+          lines: [],
+          progress: { requested: 0, valid: 0, physical: 0, verifiedLines: 0, totalLines: 0, pendingQuoteLines: 0, percent: 0 },
+        })
+      if (path.endsWith('/verifications') || path === '/api/discs') return json(200, [])
       if (path === '/api/orders/o1') return json(200, order)
       if (path === '/api/orders/zz') return json(404, { status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' })
       return json(200, { items: [order], total: 1 })

@@ -8,6 +8,7 @@ import { QueryState, errorMessage } from '../QueryState'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { AUTHORIZATION_LABEL, otherArea, procedureSummary, type AuthorizationApi } from '../../domain/orderDetailApi'
+import { VerificationFromApi } from './VerificationFromApi'
 import { useChangeArea, useOrderQuery, useSetAuthorization, type OrderApi, type ProcedureApi } from '../../services/queries/orders'
 
 const DUE_CLASS = { bad: 'text-bad', warn: 'text-warn', none: '' } as const
@@ -67,6 +68,9 @@ function OrderView({ o }: { o: OrderApi }) {
         <Card title="Procedimientos" className="lg:col-span-2" pad={false}>
           <Procedures o={o} />
         </Card>
+      </div>
+      <div className="mt-4">
+        <VerificationFromApi orderId={o.id} />
       </div>
       <AreaModal o={o} open={areaOpen} onClose={() => setAreaOpen(false)} />
     </>
