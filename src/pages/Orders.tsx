@@ -9,7 +9,7 @@ import { EMPTY_FILTERS, activeFilterCount, filterOrders, millingTone, type Order
 import { NewOrderModal } from '../components/orders/NewOrderModal'
 import { OrderActions, OrderCard } from '../components/orders/OrderRows'
 import { OrderFilterPanel } from '../components/orders/OrderFilterPanel'
-import { OrdersApiTabs, OrdersFromApi } from '../components/orders-api'
+import { NewOrderFromApi, OrdersApiTabs, OrdersFromApi } from '../components/orders-api'
 import { USE_API } from '../services/dataSource'
 
 const TONE = { ok: 'text-ok', bad: 'text-bad', none: '' } as const
@@ -20,11 +20,26 @@ export function OrdersPage() {
 }
 
 function OrdersApiPage() {
+  const { query } = useRoute()
+  // `?nueva=1` (desde el Inicio o el menú) abre el formulario al entrar.
+  const [newOpen, setNewOpen] = useState(query.nueva === '1')
+  useEffect(() => {
+    if (query.nueva === '1') setNewOpen(true)
+  }, [query.nueva])
   return (
     <div className="anim-in">
-      <PageHeader title="Órdenes" subtitle="Consulta y filtra las órdenes de trabajo del laboratorio." />
+      <PageHeader
+        title="Órdenes"
+        subtitle="Consulta y filtra las órdenes de trabajo del laboratorio."
+        actions={
+          <Button variant="primary" icon={Plus} onClick={() => setNewOpen(true)}>
+            Nueva orden
+          </Button>
+        }
+      />
       <OrdersApiTabs value="lista" />
       <OrdersFromApi />
+      {newOpen && <NewOrderFromApi onClose={() => setNewOpen(false)} />}
     </div>
   )
 }

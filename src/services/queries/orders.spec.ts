@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { changeOrderArea, fetchOrder, fetchOrders, orderKeys, setProcedureAuthorization, syncOrders } from './orders'
+import { changeOrderArea, createOrder, fetchOrder, fetchOrders, orderKeys, setProcedureAuthorization, syncOrders } from './orders'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
@@ -53,5 +53,18 @@ describe('sincronizar la hoja', () => {
     const req = fetchMock.mock.calls[0][0]
     expect(req.method).toBe('POST')
     expect(new URL(req.url).pathname).toBe('/api/orders/sync')
+  })
+})
+
+describe('crear una orden a mano', () => {
+  it('envía la orden con POST y devuelve la creada', async () => {
+    const fetchMock = vi.fn(
+      async (_req: Request) => new Response(JSON.stringify({ id: 'o1' }), { status: 201, headers: { 'content-type': 'application/json' } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const body = { number: '26', client: 'Clínica Demo', area: 'CLINIC' as const, priority: 'NORMAL' as const, procedures: [{ workType: 'Corona', pieces: 2 }] }
+    await expect(createOrder(body)).resolves.toEqual({ id: 'o1' })
+    const req = fetchMock.mock.calls[0][0]
+    expect([req.method, new URL(req.url).pathname, await req.json()]).toEqual(['POST', '/api/orders', body])
   })
 })
