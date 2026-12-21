@@ -2,6 +2,7 @@
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
+import { differenceText } from './verificationApi'
 
 /** Nombres de las acciones que el backend audita (`AUDIT_ACTIONS` en `audit-entry.ts`). */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
@@ -26,6 +27,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   VERIFICATION_REVERTED: 'Verificación revertida',
   REPROCESS_CREATED: 'Reproceso registrado',
   REPROCESS_REVERTED: 'Reproceso revertido',
+  DISCREPANCY_DETECTED: 'Discrepancia detectada',
+  DISCREPANCY_RESOLVED: 'Discrepancia resuelta automáticamente',
   PRODUCTION_STATE_CHANGED: 'Estado de producción cambiado',
   USER_CREATED: 'Usuario creado',
   USER_UPDATED: 'Usuario editado',
@@ -37,6 +40,7 @@ const ENTITY_LABEL: Record<string, string> = {
   CatalogItem: 'Catálogo',
   Reference: 'Referencia',
   Order: 'Orden',
+  OrderProcedure: 'Procedimiento',
   Verification: 'Verificación',
   Reprocess: 'Reproceso',
   User: 'Usuario',
@@ -102,10 +106,18 @@ function withDiscNumber(s: Snapshot): Snapshot {
   return { ...rest, número: formatDiscNumber(series as DiscSeries, sequence) }
 }
 
+/** Una discrepancia (faltante/excedente con piezas pedidas y válidas) se lee como piezas válidas y estado. */
+function withDiscrepancy(s: Snapshot): Snapshot {
+  if (!s || !('discrepancy' in s) || typeof s.valid !== 'number' || typeof s.difference !== 'number') return s
+  const { discrepancy, requested: _requested, valid, difference, ...rest } = s
+  const estado = discrepancy === null ? (valid === 0 ? 'Sin verificar' : 'Completo') : differenceText(difference)
+  return { ...rest, válidas: valid, estado }
+}
+
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
 export function auditChanges(entry: { before: Snapshot; after: Snapshot }): AuditChange[] {
-  const before = withDiscNumber(entry.before)
-  const after = withDiscNumber(entry.after)
+  const before = withDiscrepancy(withDiscNumber(entry.before))
+  const after = withDiscrepancy(withDiscNumber(entry.after))
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
   return fields.map((field) => ({ field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) })).filter((c) => c.before !== c.after)
 }
