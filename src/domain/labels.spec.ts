@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { fdate, fdatetime, nowIso, plural, relTime, setDateFormat, today, uid } from './labels'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { fdate, fdatetime, localDay, nowIso, plural, relTime, setDateFormat, today, uid } from './labels'
 
 afterEach(() => setDateFormat('dd/mm/aaaa'))
 
@@ -17,6 +17,29 @@ describe('fechas', () => {
   })
   it('fdatetime incluye la hora', () => {
     expect(fdatetime('2026-12-10T08:45:00')).toBe('10/12/2026 · 08:45')
+  })
+  describe('horas del servidor (UTC) en la hora local de Colombia', () => {
+    // El backend manda instantes en UTC (`…Z`); se muestran en la hora del navegador, no recortando el texto.
+    const tz = process.env.TZ
+    beforeAll(() => {
+      process.env.TZ = 'America/Bogota'
+    })
+    afterAll(() => {
+      process.env.TZ = tz
+    })
+    it('fdatetime pasa la hora UTC a la local', () => {
+      expect(fdatetime('2026-12-21T19:08:00.000Z')).toBe('21/12/2026 · 14:08')
+    })
+    it('después de las 7 p. m. la fecha sigue siendo la del día local', () => {
+      expect(fdate('2026-12-22T01:30:00.000Z')).toBe('21/12/2026')
+      expect(fdatetime('2026-12-22T01:30:00.000Z')).toBe('21/12/2026 · 20:30')
+    })
+    it('localDay da el día del calendario local, no el de UTC', () => {
+      expect(localDay(new Date('2026-12-22T01:30:00.000Z'))).toBe('2026-12-21')
+    })
+    it('una fecha sin hora no se corre de día', () => {
+      expect(fdate('2026-12-21')).toBe('21/12/2026')
+    })
   })
   it('nowIso y today tienen el formato esperado', () => {
     expect(nowIso()).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)

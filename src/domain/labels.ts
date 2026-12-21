@@ -53,16 +53,41 @@ let DATE_FMT: 'dd/mm/aaaa' | 'aaaa-mm-dd' | 'dd mmm aaaa' = 'dd/mm/aaaa'
 export const setDateFormat = (f: typeof DATE_FMT) => {
   DATE_FMT = f
 }
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * Partes locales de una fecha. Una fecha sola (`AAAA-MM-DD`) es un día del calendario y se toma tal cual; con hora es
+ * un instante (el backend lo manda en UTC, `…Z`) y se pasa a la hora del navegador. Recortar el texto mostraba la hora
+ * UTC (5 h adelantada en Colombia) y, después de las 7 p. m., el día siguiente.
+ */
+function localParts(iso: string) {
+  if (iso.length <= 10) {
+    const [y, m, d] = iso.split('-')
+    return { y, m, d, time: '' }
+  }
+  const t = new Date(iso)
+  if (Number.isNaN(t.getTime())) return { y: iso.slice(0, 4), m: iso.slice(5, 7), d: iso.slice(8, 10), time: iso.slice(11, 16) }
+  return {
+    y: String(t.getFullYear()),
+    m: pad2(t.getMonth() + 1),
+    d: pad2(t.getDate()),
+    time: `${pad2(t.getHours())}:${pad2(t.getMinutes())}`,
+  }
+}
+
+/** Día del calendario local de una fecha (`AAAA-MM-DD`); `toISOString()` daría el de UTC, un día después tras las 7 p. m. */
+export const localDay = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+
 export function fdate(iso?: string) {
   if (!iso) return '—'
-  const [y, m, d] = iso.slice(0, 10).split('-')
+  const { y, m, d } = localParts(iso)
   if (DATE_FMT === 'aaaa-mm-dd') return `${y}-${m}-${d}`
   if (DATE_FMT === 'dd mmm aaaa') return `${+d} ${MONTHS[+m - 1]} ${y}`
   return `${d}/${m}/${y}`
 }
 export function fdatetime(iso?: string) {
   if (!iso) return '—'
-  return `${fdate(iso)} · ${iso.slice(11, 16)}`
+  return `${fdate(iso)} · ${localParts(iso).time}`
 }
 export function relTime(iso: string, now = nowIso()) {
   const diff = (new Date(now).getTime() - new Date(iso).getTime()) / 60000
