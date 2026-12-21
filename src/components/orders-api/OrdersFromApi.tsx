@@ -118,7 +118,7 @@ export function OrdersFromApi() {
                   { key: 'c', label: 'Cliente', render: (o) => <span className="font-medium">{o.client}</span> },
                   { key: 'a', label: 'Área', render: (o) => AREA_LABEL[o.area] },
                   { key: 'p', label: 'Prioridad', render: (o) => (o.priority === 'PRIME' ? <Badge tone="brand">Prime</Badge> : 'Normal') },
-                  { key: 'r', label: 'Recibida', render: (o) => <span className="text-ink-2">{fdate(o.receivedAt.slice(0, 10))}</span> },
+                  { key: 'r', label: 'Recibida', render: (o) => <span className="text-ink-2">{fdate(o.receivedAt)}</span> },
                   { key: 'd', label: 'Compromiso', render: (o) => <span className={DUE_CLASS[dueTone(o.dueDate, day)]}>{fdate(o.dueDate)}</span> },
                   { key: 'u', label: 'Piezas', align: 'right', render: (o) => <b>{o.countablePieces}</b> },
                   { key: 'q', label: 'Cotiz.', render: (o) => <Quote o={o} /> },

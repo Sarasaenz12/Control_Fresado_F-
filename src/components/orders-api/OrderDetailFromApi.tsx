@@ -36,7 +36,7 @@ function OrderView({ o }: { o: OrderApi }) {
     ['Cliente', o.client],
     ['Área', AREA_LABEL[o.area]],
     ['Prioridad', PRIORITY_LABEL[o.priority]],
-    ['Recibida', fdate(o.receivedAt.slice(0, 10))],
+    ['Recibida', fdate(o.receivedAt)],
     ['Compromiso', <span className={DUE_CLASS[dueTone(o.dueDate, today())]}>{fdate(o.dueDate)}</span>],
     ['Pago', o.paymentStatus ? PAYMENT_LABEL[o.paymentStatus] : 'No informado'],
   ]

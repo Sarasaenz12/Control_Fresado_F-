@@ -2,12 +2,12 @@ import React from 'react'
 import { CalendarRange, RotateCcw } from 'lucide-react'
 import type { AppState, Filters } from '../models/types'
 import { Select, cx } from './ui'
-import { today } from '../domain/labels'
+import { localDay, today } from '../domain/labels'
 
 const shift = (days: number) => {
   const d = new Date()
   d.setDate(d.getDate() - days)
-  return d.toISOString().slice(0, 10)
+  return localDay(d)
 }
 export const PRESETS = [
   { id: '30', label: 'Últimos 30 días', from: () => shift(30) },
