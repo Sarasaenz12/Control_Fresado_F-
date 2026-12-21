@@ -79,7 +79,8 @@ describe('App para la administración (Camila)', () => {
     session.role = 'ADMIN'
     stubBoard()
     openAt('#/produccion')
-    expect(await screen.findByText('Nada en producción')).toBeInTheDocument()
+    // La administración monta la app completa (menú y pantallas): con la suite entera en paralelo puede pasar de 1 s.
+    expect(await screen.findByText('Nada en producción', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Inventario/ }).length).toBeGreaterThan(0)
   })
 })

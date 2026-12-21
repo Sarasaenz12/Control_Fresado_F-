@@ -29,6 +29,10 @@ test/        constructores de estado ficticio para pruebas
 - **Teclado:** las tablas que se desplazan de lado (`DataTable`) son enfocables; los nombres accesibles coinciden con el texto visible («Colapsar menú», «Avisos: n»).
 - **Prueba de regresión:** `src/test/a11y.spec.tsx` corre axe-core sobre los componentes compartidos y el marco de la app y falla ante cualquier error grave o crítico. jsdom no calcula colores, así que el contraste se audita en vivo (axe en el navegador, 13 pantallas y los diálogos del inventario, órdenes y discos, sin errores graves).
 
+## Pruebas de punta a punta
+
+- `e2e/` (Playwright, `npm run e2e`): un flujo por rol contra el backend real, en escritorio y celular; job opcional `E2E` en CI con base efímera. Detalle en `docs/e2e.md`. Las pruebas unitarias e integradas siguen en `src/**/*.spec.ts(x)` con Vitest.
+
 ## Reglas (las comprueba `npm run arquitectura` y el CI)
 
 1. **`domain/` es puro:** no importa React ni `pages`, `components`, `layout`, `store`, `services` ni `data`. Aquí viven numeración de discos, discrepancias, estados de orden y existencias; se prueba sin navegador.
