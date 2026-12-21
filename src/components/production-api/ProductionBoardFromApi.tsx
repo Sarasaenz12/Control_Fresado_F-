@@ -9,13 +9,14 @@ import { useApp } from '../../store/store'
 import { useAuth } from '../../auth/AuthProvider'
 import { Alert, Badge, Button, Field, Modal, PageHeader, SearchInput, Segmented, cx } from '../ui'
 import { QueryState, errorMessage } from '../QueryState'
-import { fdate } from '../../domain/labels'
+import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL } from '../../domain/orderListApi'
 import {
   PRODUCTION_STATES,
   STATE_LABEL,
   boardTotals,
   filterBoard,
+  isLate,
   moveOptions,
   reopenReasonError,
   type BoardApi,
@@ -34,7 +35,20 @@ const AREA_OPTIONS: { value: BoardFilter['area']; label: string }[] = [
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-function BoardCard({ card, options, onMove, moving }: { card: BoardCardApi; options: MoveOption[]; onMove: (m: MoveOption) => void; moving: boolean }) {
+function BoardCard({
+  card,
+  late,
+  options,
+  onMove,
+  moving,
+}: {
+  card: BoardCardApi
+  /** Compromiso vencido y sin entregar. */
+  late: boolean
+  options: MoveOption[]
+  onMove: (m: MoveOption) => void
+  moving: boolean
+}) {
   const main = options.find((m) => m.kind !== 'back')
   const back = options.find((m) => m.kind === 'back')
   return (
@@ -49,9 +63,11 @@ function BoardCard({ card, options, onMove, moving }: { card: BoardCardApi; opti
       <p className="text-xs text-ink-3">
         {card.client} · {AREA_LABEL[card.area]} · recibida {fdate(card.receivedAt)}
       </p>
-      {card.blocked && (
-        <div className="mt-2">
-          <Badge tone="mute">Pendiente de cotización</Badge>
+      <p className={cx('text-xs', late ? 'font-semibold text-bad' : 'text-ink-2')}>Compromiso {fdate(card.dueDate)}</p>
+      {(card.blocked || late) && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {late && <Badge tone="bad">Atrasada</Badge>}
+          {card.blocked && <Badge tone="mute">Pendiente de cotización</Badge>}
         </div>
       )}
       {options.length > 0 && (
@@ -133,6 +149,7 @@ export function ProductionBoardFromApi() {
   // Sin sesión conocida se asume el rol con menos permisos; el servidor decide de todos modos.
   const role = useAuth().user?.role ?? 'TECHNICIAN'
   const query = useBoardQuery()
+  const day = today()
   const move = useMoveProcedure()
   const [f, setF] = useState<BoardFilter>({ q: '', area: '' })
   const [reopening, setReopening] = useState<{ card: BoardCardApi; to: ProductionStateApi } | null>(null)
@@ -172,6 +189,7 @@ export function ProductionBoardFromApi() {
                     <BoardCard
                       key={c.procedureId}
                       card={c}
+                      late={isLate(s, c, day)}
                       options={moveOptions(s, c, role)}
                       onMove={(m) => onMove(c, m)}
                       moving={movingId === c.procedureId}

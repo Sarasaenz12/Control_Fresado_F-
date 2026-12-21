@@ -23,6 +23,8 @@ export interface BoardCardApi {
   area: OrderAreaApi
   priority: OrderPriorityApi
   receivedAt: string
+  /** Fecha comprometida de la orden, `AAAA-MM-DD` (la calcula el servidor). */
+  dueDate: string
   procedureId: string
   workType: string
   pieces: number
@@ -66,6 +68,9 @@ export function moveOptions(state: ProductionStateApi, card: Pick<BoardCardApi, 
 }
 
 /** Motivo de reapertura: de 3 a 200 caracteres con los espacios colapsados, como en el servidor. */
+/** Atrasada: la fecha comprometida ya pasó y el procedimiento no se ha entregado. */
+export const isLate = (state: ProductionStateApi, card: Pick<BoardCardApi, 'dueDate'>, today: string) => state !== 'DELIVERED' && card.dueDate < today
+
 export function reopenReasonError(reason: string): string | null {
   const r = reason.replace(/\s+/g, ' ').trim()
   return r.length >= 3 && r.length <= 200 ? null : 'Escribe el motivo (3 a 200 caracteres).'
