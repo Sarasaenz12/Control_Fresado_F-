@@ -4,6 +4,9 @@ import { renderWithQueries } from '../../test/render'
 import { ProductionBoardFromApi } from '.'
 
 const toast = vi.fn()
+// Rol de la sesión: Edgar (laboratorio) por defecto; cada prueba de Camila lo cambia.
+const session = vi.hoisted(() => ({ role: 'TECHNICIAN' as 'ADMIN' | 'TECHNICIAN' }))
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'u1', name: 'X', email: 'x@lab.test', role: session.role } }) }))
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -26,9 +29,9 @@ const card = (procedureId: string, over: object = {}) => ({
 function server() {
   const board: Record<string, ReturnType<typeof card>[]> = {
     RECEIVED: [card('p1', { priority: 'PRIME' }), card('p2', { workType: 'Puente', client: 'Otro', area: 'CLINIC' })],
-    IN_PRODUCTION: [card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' })],
+    IN_PRODUCTION: [card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' }), card('p4')],
     READY: [],
-    DELIVERED: [],
+    DELIVERED: [card('p5', { workType: 'Puente' })],
   }
   const state = { fail: false, moves: [] as unknown[] }
   vi.stubGlobal(
@@ -53,6 +56,7 @@ function server() {
 afterEach(() => {
   vi.unstubAllGlobals()
   toast.mockReset()
+  session.role = 'TECHNICIAN'
 })
 
 const column = (label: string) => screen.getByRole('region', { name: label })
@@ -67,7 +71,6 @@ describe('ProductionBoardFromApi', () => {
     expect(within(column('Recibida')).getByText('2 tarjetas · 4 piezas')).toBeInTheDocument()
     expect(within(cardOf('Orden 00001')).getByText('Prime')).toBeInTheDocument()
     expect(within(column('Lista')).getByText('Sin tarjetas')).toBeInTheDocument()
-    expect(within(column('Entregada')).getByText('Sin tarjetas')).toBeInTheDocument()
   })
 
   it('lo pendiente de cotización se ve pero no tiene botón para avanzar', async () => {
@@ -110,5 +113,36 @@ describe('ProductionBoardFromApi', () => {
     await user.clear(screen.getByPlaceholderText(/Orden, cliente o procedimiento/))
     await user.click(screen.getByRole('button', { name: 'Laboratorio' }))
     expect(within(column('Recibida')).queryByText('Orden 00002')).not.toBeInTheDocument()
+  })
+
+  it('desde En producción se puede regresar a Recibida', async () => {
+    const state = server()
+    const { user } = renderWithQueries(<ProductionBoardFromApi />)
+    await screen.findByText('Orden 00004')
+    await user.click(within(cardOf('Orden 00004')).getByRole('button', { name: 'Regresar a Recibida' }))
+    expect(await within(column('Recibida')).findByText('Orden 00004')).toBeInTheDocument()
+    expect(state.moves).toEqual([{ procedureId: 'p4', state: 'RECEIVED' }])
+  })
+
+  it('Entregada es final para Edgar: su tarjeta no tiene botones', async () => {
+    server()
+    renderWithQueries(<ProductionBoardFromApi />)
+    await screen.findByText('Orden 00005')
+    expect(within(cardOf('Orden 00005')).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('Camila reabre una Entregada con motivo obligatorio; vuelve a Lista', async () => {
+    session.role = 'ADMIN'
+    const state = server()
+    const { user } = renderWithQueries(<ProductionBoardFromApi />)
+    await screen.findByText('Orden 00005')
+    await user.click(within(cardOf('Orden 00005')).getByRole('button', { name: 'Reabrir' }))
+    await user.click(screen.getByRole('button', { name: 'Reabrir orden' }))
+    expect(screen.getByText('Escribe el motivo (3 a 200 caracteres).')).toBeInTheDocument()
+    expect(state.moves).toEqual([])
+    await user.type(screen.getByLabelText('Motivo'), 'Faltó pulir')
+    await user.click(screen.getByRole('button', { name: 'Reabrir orden' }))
+    expect(await within(column('Lista')).findByText('Orden 00005')).toBeInTheDocument()
+    expect(state.moves).toEqual([{ procedureId: 'p5', state: 'READY', reason: 'Faltó pulir' }])
   })
 })

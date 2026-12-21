@@ -1,7 +1,8 @@
 // ===== Tablero de producción contra el servidor (puro) =====
 // Una tarjeta por procedimiento, en columnas Recibida → En producción → Lista → Entregada. El servidor ya las entrega
 // agrupadas y ordenadas (Prime primero, luego la más antigua): aquí solo se filtra, se cuenta y se decide el siguiente
-// paso. Lo pendiente de cotización se ve pero no se mueve (P9a); el rechazado ni llega. El servidor es la autoridad.
+// paso según el rol. Lo pendiente de cotización se ve pero no se mueve (P9a); el rechazado ni llega. El servidor es la
+// autoridad.
 import type { OrderAreaApi, OrderPriorityApi } from './orderListApi'
 
 export const PRODUCTION_STATES = ['RECEIVED', 'IN_PRODUCTION', 'READY', 'DELIVERED'] as const
@@ -32,16 +33,42 @@ export interface BoardCardApi {
 
 export type BoardApi = Record<ProductionStateApi, BoardCardApi[]>
 
-// Botón de avance de cada columna; Entregada es el final.
-const ADVANCE: Partial<Record<ProductionStateApi, { to: ProductionStateApi; label: string }>> = {
-  RECEIVED: { to: 'IN_PRODUCTION', label: 'Pasar a En producción' },
-  IN_PRODUCTION: { to: 'READY', label: 'Marcar Lista' },
-  READY: { to: 'DELIVERED', label: 'Entregar' },
+export type RoleApi = 'ADMIN' | 'TECHNICIAN'
+
+export interface MoveOption {
+  to: ProductionStateApi
+  label: string
+  /** `advance` = botón principal; `back` = regresar un paso; `reopen` = reabrir una Entregada (pide motivo). */
+  kind: 'advance' | 'back' | 'reopen'
 }
 
-/** El siguiente paso de una tarjeta, o `null` si no avanza (ya entregada o bloqueada por cotización). */
-export function nextMove(state: ProductionStateApi, card: Pick<BoardCardApi, 'blocked'>) {
-  return card.blocked ? null : (ADVANCE[state] ?? null)
+// Pasos de cada columna (P6): se avanza de a uno y se regresa de a uno entre Recibida, En producción y Lista.
+const ADVANCE: Partial<Record<ProductionStateApi, MoveOption>> = {
+  RECEIVED: { to: 'IN_PRODUCTION', label: 'Pasar a En producción', kind: 'advance' },
+  IN_PRODUCTION: { to: 'READY', label: 'Marcar Lista', kind: 'advance' },
+  READY: { to: 'DELIVERED', label: 'Entregar', kind: 'advance' },
+}
+const BACK: Partial<Record<ProductionStateApi, MoveOption>> = {
+  IN_PRODUCTION: { to: 'RECEIVED', label: 'Regresar a Recibida', kind: 'back' },
+  READY: { to: 'IN_PRODUCTION', label: 'Regresar a En producción', kind: 'back' },
+}
+// Entregada es final para Edgar; solo Camila la reabre (vuelve a Lista) y con motivo.
+const REOPEN: MoveOption = { to: 'READY', label: 'Reabrir', kind: 'reopen' }
+
+/**
+ * Qué movimientos ofrece una tarjeta según su estado y el rol (las mismas reglas que valida el servidor).
+ * Lo pendiente de cotización no se mueve para nadie (P9a).
+ */
+export function moveOptions(state: ProductionStateApi, card: Pick<BoardCardApi, 'blocked'>, role: RoleApi): MoveOption[] {
+  if (card.blocked) return []
+  if (state === 'DELIVERED') return role === 'ADMIN' ? [REOPEN] : []
+  return [ADVANCE[state], BACK[state]].filter((m): m is MoveOption => m !== undefined)
+}
+
+/** Motivo de reapertura: de 3 a 200 caracteres con los espacios colapsados, como en el servidor. */
+export function reopenReasonError(reason: string): string | null {
+  const r = reason.replace(/\s+/g, ' ').trim()
+  return r.length >= 3 && r.length <= 200 ? null : 'Escribe el motivo (3 a 200 caracteres).'
 }
 
 const norm = (s: string) =>
