@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FileSpreadsheet, History as HistoryIcon, ListOrdered } from 'lucide-react'
+import { Factory, FileSpreadsheet, History as HistoryIcon, ListOrdered } from 'lucide-react'
 import type { Filters, MillingRecord } from '../models/types'
 import { useApp } from '../store/store'
 import { Button, Card, ConfirmDialog, Empty, PageHeader, Pager, Select, Tabs } from '../components/ui'
@@ -10,12 +10,34 @@ import { filterHistoryEvents, filterHistoryRecords } from '../domain/historyView
 import { exportRecordsXlsx } from '../services/exporter'
 import { USE_API } from '../services/dataSource'
 import { HistoryFromApi } from '../components/history-api'
+import { ProductionHistoryFromApi } from '../components/production-api'
 
 const PAGE = 20
 
 /** En modo API el historial es la bitácora del servidor; en local, los eventos y registros del prototipo. */
 export function HistoryPage() {
-  return USE_API ? <HistoryFromApi /> : <HistoryLocalPage />
+  return USE_API ? <HistoryApiPage /> : <HistoryLocalPage />
+}
+
+/** Con el servidor: la bitácora de todo el sistema y, aparte, los cambios de producción de un día (solo Camila). */
+function HistoryApiPage() {
+  const [tab, setTab] = useState<'bitacora' | 'produccion'>('bitacora')
+  return (
+    <div className="anim-in">
+      <PageHeader title="Historial y auditoría" subtitle="Todo lo que se hizo en el sistema, quién y cuándo. La bitácora no se edita ni se borra." />
+      <div className="mb-4">
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'bitacora', label: 'Bitácora', icon: HistoryIcon },
+            { value: 'produccion', label: 'Producción del día', icon: Factory },
+          ]}
+        />
+      </div>
+      {tab === 'bitacora' ? <HistoryFromApi /> : <ProductionHistoryFromApi />}
+    </div>
+  )
 }
 
 function HistoryLocalPage() {

@@ -236,18 +236,29 @@ describe('OrdersPage con la API', () => {
     expect(await screen.findByText('La gráfica no existe')).toBeInTheDocument()
   })
 
-  it('el historial sale de la bitácora del servidor', async () => {
+  it('el historial sale de la bitácora del servidor y tiene la pestaña de producción del día', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })),
+      vi.fn(async (req: Request) => {
+        const path = new URL(req.url).pathname
+        const body =
+          path === '/api/production/history'
+            ? { date: '2026-12-19', userId: null, changes: [], byState: {}, reopened: 0 }
+            : path === '/api/users'
+              ? []
+              : { items: [], total: 0 }
+        return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+      }),
     )
-    renderScreen(
+    const { user } = renderScreen(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <HistoryPage />
       </QueryClientProvider>,
     )
     expect(await screen.findByText('Sin eventos')).toBeInTheDocument()
     expect(screen.queryByText('Registros de fresado')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Producción del día' }))
+    expect(await screen.findByText('Sin cambios ese día')).toBeInTheDocument()
   })
 
   it('los catálogos de Configuración salen del servidor', async () => {
