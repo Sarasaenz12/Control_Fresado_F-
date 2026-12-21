@@ -6,6 +6,8 @@ import { ImportsPage } from './Imports'
 import { go } from '../store/store'
 import { PageHeader, Tabs } from '../components/ui'
 import { CatalogsPanel, GeneralSettings } from '../components/settings'
+import { CatalogsFromApi } from '../components/settings-api'
+import { USE_API } from '../services/dataSource'
 import { settingsTab, type SettingsTab } from '../domain/catalogAdmin'
 
 export function SettingsPage({ tab: initial }: { tab?: string }) {
@@ -26,7 +28,8 @@ export function SettingsPage({ tab: initial }: { tab?: string }) {
           ]}
         />
       </div>
-      {tab === 'catalogos' && <CatalogsPanel />}
+      {/* En modo API los catálogos y referencias salen del servidor; las demás pestañas siguen locales por ahora. */}
+      {tab === 'catalogos' && (USE_API ? <CatalogsFromApi /> : <CatalogsPanel />)}
       {tab === 'general' && <GeneralSettings />}
       {tab === 'integraciones' && <IntegrationsPage embedded />}
       {tab === 'importaciones' && <ImportsPage embedded />}
