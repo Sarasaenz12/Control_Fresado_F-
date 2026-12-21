@@ -13,6 +13,7 @@ import { Dashboard } from './Dashboard'
 import { ReportsPage } from './Reports'
 import { ChartBuilder, MyChartsPage } from './ChartBuilder'
 import { HistoryPage } from './History'
+import { SettingsPage } from './Settings'
 import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
@@ -229,5 +230,19 @@ describe('OrdersPage con la API', () => {
     )
     expect(await screen.findByText('Sin eventos')).toBeInTheDocument()
     expect(screen.queryByText('Registros de fresado')).not.toBeInTheDocument()
+  })
+
+  it('los catálogos de Configuración salen del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SettingsPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Sin opciones')).toBeInTheDocument()
+    expect(screen.queryByText('Tipos de procedimiento')).not.toBeInTheDocument()
   })
 })

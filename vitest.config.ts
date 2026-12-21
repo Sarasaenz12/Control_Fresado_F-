@@ -31,6 +31,7 @@ export default defineConfig({
         'src/components/reports-api/**/*.{ts,tsx}',
         'src/components/charts-api/**/*.{ts,tsx}',
         'src/components/history-api/**/*.{ts,tsx}',
+        'src/components/settings-api/**/*.{ts,tsx}',
         'src/pages/VerifyFlow.tsx',
         'src/components/inventory/**/*.{ts,tsx}',
         'src/components/disc-picker/**/*.{ts,tsx}',
