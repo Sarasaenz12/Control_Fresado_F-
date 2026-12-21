@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import { ReportsFromApi } from '.'
 
@@ -76,6 +76,36 @@ const routes: Record<string, unknown> = {
       },
     ],
   },
+  '/api/inventory/catalogs/materials': [
+    { id: 'm1', name: 'Zirconio', active: true },
+    { id: 'm2', name: 'PMMA', active: true },
+  ],
+  '/api/inventory/references': [
+    {
+      id: 'r1',
+      name: '98×18 A2',
+      diameter: 98,
+      height: 18,
+      material: 'Zirconio',
+      brand: 'Marca Demo',
+      discType: 'Multicapa',
+      minStock: null,
+      code: null,
+      active: true,
+    },
+    {
+      id: 'r2',
+      name: '98×14 B1',
+      diameter: 98,
+      height: 14,
+      material: 'PMMA',
+      brand: 'Marca Demo',
+      discType: 'Monocapa',
+      minStock: null,
+      code: null,
+      active: true,
+    },
+  ],
   '/api/reports/inventory/purchases': {
     invoices: 1,
     discs: 5,
@@ -137,6 +167,28 @@ describe('ReportsFromApi', () => {
     await open(user, 'Compras por proveedor')
     expect(await screen.findByText('Discos comprados')).toBeInTheDocument()
     expect(screen.getByText(/1 factura\(s\) · 5 disco\(s\)/)).toBeInTheDocument()
+  })
+
+  it('los de inventario se filtran por material y referencia, también en el Excel; los de producción no tienen esos filtros', async () => {
+    const { user } = renderWithQueries(<ReportsFromApi />)
+    await screen.findByTestId('chart')
+    expect(screen.queryByLabelText('Material')).not.toBeInTheDocument()
+    await open(user, 'Movimientos')
+    await user.selectOptions(await screen.findByLabelText('Material'), 'PMMA')
+    // Con un material elegido, solo se ofrecen sus referencias.
+    expect(within(screen.getByLabelText('Referencia')).queryByText(/98×18 A2/)).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Referencia'), 'PMMA · 98×14 B1')
+    const last = (path: string) =>
+      fetchMock.mock.calls
+        .map(([r]) => new URL((r as Request).url))
+        .filter((u) => u.pathname === path)
+        .at(-1)?.searchParams
+    await vi.waitFor(() => expect(last('/api/reports/inventory/movements')?.get('referenceId')).toBe('r2'))
+    expect(last('/api/reports/inventory/movements')?.get('materialId')).toBe('m2')
+    await user.click(screen.getByRole('button', { name: 'Excel' }))
+    await vi.waitFor(() => expect(last('/api/reports/inventory/movements/export')?.get('referenceId')).toBe('r2'))
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    await vi.waitFor(() => expect(last('/api/reports/inventory/movements')?.has('materialId')).toBe(false))
   })
 
   it('cambia el periodo, avisa si no es válido y descarga el Excel del servidor', async () => {

@@ -3,12 +3,24 @@
 import { useState } from 'react'
 import { BarChart3, FileSpreadsheet, PieChart } from 'lucide-react'
 import { go, useApp } from '../../store/store'
-import { Button, Field, PageHeader, Tabs, cx } from '../ui'
+import { Button, Field, PageHeader, Select, Tabs, cx } from '../ui'
 import { errorMessage } from '../QueryState'
 import { today } from '../../domain/labels'
 import type { Granularity } from '../../domain/homeApi'
-import { REPORTS_API, reportFileName, yearToDate, type DayRange, type ReportApiId } from '../../domain/reportsApi'
+import {
+  REPORTS_API,
+  hasInventoryFilters,
+  referenceOptions,
+  reportFileName,
+  yearToDate,
+  type DayRange,
+  type ReportApiId,
+  type ReportFilter,
+  type ReportParams,
+} from '../../domain/reportsApi'
 import { downloadReport } from '../../services/queries/reports'
+import { useCatalogQuery } from '../../services/queries/catalogs'
+import { useReferencesQuery } from '../../services/queries/inventory'
 import { saveBlob } from '../../services/download'
 import { GroupBody, InUseBody, MovementsBody, ProductionBody, PurchasesBody, StockBody, UsageBody } from './ReportBodies'
 
@@ -18,13 +30,16 @@ export function ReportsFromApi() {
   const [range, setRange] = useState<DayRange>(() => yearToDate(today()))
   const [g, setG] = useState<Granularity>('mes')
   const [busy, setBusy] = useState(false)
+  const [filter, setFilter] = useState<ReportFilter>({})
   const report = REPORTS_API.find((r) => r.id === id)!
+  // Periodo y, en los de inventario, material y referencia: lo mismo en pantalla y en el Excel.
+  const params: ReportParams = { ...range, ...filter }
   const badRange = report.period && (!range.from || !range.to || range.from > range.to)
 
   const excel = async () => {
     setBusy(true)
     try {
-      saveBlob(await downloadReport(id, range), reportFileName(id, range))
+      saveBlob(await downloadReport(id, params), reportFileName(id, range))
       toast({ tone: 'ok', title: 'Excel generado', body: report.label })
     } catch (e) {
       toast({ tone: 'bad', title: 'No se pudo generar el Excel', body: errorMessage(e) })
@@ -91,7 +106,10 @@ export function ReportsFromApi() {
           {badRange ? (
             <p className="card p-4 text-sm text-bad">Elige un periodo válido: «Desde» no puede ser posterior a «Hasta».</p>
           ) : (
-            <ReportBody id={id} range={range} g={g} setG={setG} />
+            <>
+              {hasInventoryFilters(id) && <InventoryFilters f={filter} onChange={setFilter} />}
+              <ReportBody id={id} range={range} params={params} g={g} setG={setG} />
+            </>
           )}
         </div>
       </div>
@@ -99,7 +117,51 @@ export function ReportsFromApi() {
   )
 }
 
-function ReportBody({ id, range, g, setG }: { id: ReportApiId; range: DayRange; g: Granularity; setG: (g: Granularity) => void }) {
+/** Material y referencia de los reportes de inventario; al cambiar el material se suelta la referencia. */
+function InventoryFilters({ f, onChange }: { f: ReportFilter; onChange: (f: ReportFilter) => void }) {
+  const materials = useCatalogQuery('materials')
+  const refs = useReferencesQuery()
+  const materialName = materials.data?.find((m) => m.id === f.materialId)?.name ?? ''
+  return (
+    <div className="card flex flex-wrap items-center gap-2 p-3 sm:p-4">
+      <Select
+        aria-label="Material"
+        value={f.materialId ?? ''}
+        onChange={(materialId) => onChange({ materialId })}
+        placeholder="Todo material"
+        options={(materials.data ?? []).map((m) => ({ value: m.id, label: m.name }))}
+        className="sm:w-44"
+      />
+      <Select
+        aria-label="Referencia"
+        value={f.referenceId ?? ''}
+        onChange={(referenceId) => onChange({ ...f, referenceId })}
+        placeholder="Toda referencia"
+        options={referenceOptions(refs.data ?? [], materialName)}
+        className="sm:w-64"
+      />
+      {(f.materialId || f.referenceId) && (
+        <Button variant="ghost" size="sm" onClick={() => onChange({})}>
+          Limpiar filtros
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function ReportBody({
+  id,
+  range,
+  params,
+  g,
+  setG,
+}: {
+  id: ReportApiId
+  range: DayRange
+  params: ReportParams
+  g: Granularity
+  setG: (g: Granularity) => void
+}) {
   switch (id) {
     case 'produccion':
       return <ProductionBody range={range} g={g} setG={setG} />
@@ -108,14 +170,14 @@ function ReportBody({ id, range, g, setG }: { id: ReportApiId; range: DayRange; 
     case 'procedimiento':
       return <GroupBody id={id} range={range} />
     case 'existencias':
-      return <StockBody />
+      return <StockBody params={params} />
     case 'en-uso':
-      return <InUseBody />
+      return <InUseBody params={params} />
     case 'movimientos':
-      return <MovementsBody range={range} />
+      return <MovementsBody params={params} />
     case 'tiempos':
-      return <UsageBody range={range} />
+      return <UsageBody params={params} />
     case 'compras':
-      return <PurchasesBody range={range} />
+      return <PurchasesBody params={params} />
   }
 }
