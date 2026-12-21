@@ -44,7 +44,7 @@ describe('nombres', () => {
 describe('auditChanges', () => {
   it('lista solo los campos que cambiaron, con su valor anterior y el nuevo', () => {
     expect(auditChanges({ before: { status: 'AVAILABLE', number: '#228' }, after: { status: 'IN_USE', number: '#228' } })).toEqual([
-      { field: 'status', before: 'AVAILABLE', after: 'IN_USE' },
+      { field: 'estado', before: 'Disponible', after: 'En uso' },
     ])
   })
 
@@ -104,6 +104,35 @@ describe('discrepancias en la bitácora', () => {
     expect(auditChanges({ before: snap(4, 'EXCESS'), after: snap(0, null) })).toEqual([
       { field: 'válidas', before: 4, after: 0 },
       { field: 'estado', before: 'Sobra 1', after: 'Sin verificar' },
+    ])
+  })
+})
+
+describe('entrega y devolución de un disco en la bitácora', () => {
+  const names = { 'u-edgar': 'Edgar' }
+
+  it('la entrega se lee como estado y a quién se entregó, sin identificadores', () => {
+    const entry = {
+      before: { status: 'AVAILABLE' },
+      after: { status: 'IN_USE', recipientId: 'u-edgar', deliveredById: 'u-camila' },
+    }
+    // Quién entregó ya sale como autor de la entrada: no se repite.
+    expect(auditChanges(entry, names)).toEqual([
+      { field: 'estado', before: 'Disponible', after: 'En uso' },
+      { field: 'entregado a', before: null, after: 'Edgar' },
+    ])
+  })
+
+  it('si no se conoce a la persona no muestra el identificador', () => {
+    expect(auditChanges({ before: null, after: { recipientId: 'u-x' } })).toEqual([{ field: 'entregado a', before: null, after: 'Usuario no disponible' }])
+  })
+
+  it('la devolución se lee como estado, resultado y fecha final', () => {
+    const entry = { before: { status: 'IN_USE' }, after: { status: 'RETIRED', outcome: 'EXHAUSTED', endDate: '2026-12-20' } }
+    expect(auditChanges(entry)).toEqual([
+      { field: 'estado', before: 'En uso', after: 'Retirado' },
+      { field: 'resultado', before: null, after: 'Agotado, retirar' },
+      { field: 'fecha final', before: null, after: '20/12/2026' },
     ])
   })
 })

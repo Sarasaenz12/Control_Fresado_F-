@@ -26,7 +26,14 @@ function server(page: (q: URLSearchParams) => unknown) {
     return json(200, page(url.searchParams))
   })
   vi.stubGlobal('fetch', fetchMock)
-  return () => new URL((fetchMock.mock.calls.at(-1) as unknown as [Request])[0].url).searchParams
+  // La última consulta a la bitácora (la pantalla también pide los usuarios, para los nombres).
+  return () =>
+    new URL(
+      (fetchMock.mock.calls as unknown as [Request][])
+        .map(([r]) => r.url)
+        .filter((u) => new URL(u).pathname === '/api/audit')
+        .at(-1)!,
+    ).searchParams
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -44,8 +51,8 @@ describe('HistoryFromApi', () => {
     await screen.findByText('Camila')
     const timeline = within(screen.getByRole('list'))
     expect(timeline.getByText('Disco entregado')).toBeInTheDocument()
-    expect(timeline.getByText('AVAILABLE')).toBeInTheDocument()
-    expect(timeline.getByText('IN_USE')).toBeInTheDocument()
+    expect(timeline.getByText('Disponible')).toBeInTheDocument()
+    expect(timeline.getByText('En uso')).toBeInTheDocument()
     expect(timeline.getByText('Verificación revertida')).toBeInTheDocument()
     expect(timeline.getByText('Sistema')).toBeInTheDocument()
     expect(timeline.getByText('Motivo: Disco equivocado')).toBeInTheDocument()

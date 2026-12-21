@@ -78,7 +78,7 @@ function server(fail?: { status: number; code: string; message: string }) {
           lines: [],
           progress: { requested: 0, valid: 0, physical: 0, verifiedLines: 0, totalLines: 0, pendingQuoteLines: 0, percent: 0 },
         })
-      if (path.endsWith('/verifications') || path === '/api/discs') return json(200, [])
+      if (path.endsWith('/verifications') || path === '/api/discs' || path === '/api/users') return json(200, [])
       if (path === '/api/audit') {
         const id = new URL(req.url).searchParams.get('entityId')
         const items = audit.filter((e) => e.entityId === id)

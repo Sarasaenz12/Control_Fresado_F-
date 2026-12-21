@@ -3,6 +3,9 @@
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
+import { DISC_STATUS_API_LABEL } from './discsApi'
+import { RETURN_OUTCOME_LABEL, type ReturnOutcome } from './returnDraft'
+import { fdate } from './labels'
 
 /** Nombres de las acciones que el backend audita (`AUDIT_ACTIONS` en `audit-entry.ts`). */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
@@ -114,10 +117,29 @@ function withDiscrepancy(s: Snapshot): Snapshot {
   return { ...rest, válidas: valid, estado }
 }
 
+/** Nombre de cada usuario por su id, para leer a quién se entregó un disco. */
+export type UserNames = Record<string, string>
+
+/**
+ * Entrega y devolución de un disco: estado, a quién se entregó, resultado y fecha final en palabras. Quién entregó no se
+ * repite (es el autor de la entrada) y nunca se muestra un identificador interno.
+ */
+function withDiscMovement(s: Snapshot, names: UserNames): Snapshot {
+  if (!s) return s
+  const { status, recipientId, deliveredById: _deliveredBy, outcome, endDate, ...rest } = s
+  const out: Record<string, unknown> = { ...rest }
+  if (typeof status === 'string') out.estado = DISC_STATUS_API_LABEL[status as keyof typeof DISC_STATUS_API_LABEL] ?? status
+  if (typeof recipientId === 'string') out['entregado a'] = names[recipientId] ?? 'Usuario no disponible'
+  if (typeof outcome === 'string') out.resultado = RETURN_OUTCOME_LABEL[outcome as ReturnOutcome] ?? outcome
+  if (typeof endDate === 'string') out['fecha final'] = fdate(endDate)
+  return out
+}
+
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
-export function auditChanges(entry: { before: Snapshot; after: Snapshot }): AuditChange[] {
-  const before = withDiscrepancy(withDiscNumber(entry.before))
-  const after = withDiscrepancy(withDiscNumber(entry.after))
+export function auditChanges(entry: { before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
+  const read = (s: Snapshot) => withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)
+  const before = read(entry.before)
+  const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
   return fields.map((field) => ({ field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) })).filter((c) => c.before !== c.after)
 }
