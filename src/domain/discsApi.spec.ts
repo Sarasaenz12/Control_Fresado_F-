@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DISC_STATUS_API_LABEL, discListCounts, discMillingStats, discTitle, filterDiscList } from './discsApi'
+import { DISC_STATUS_API_LABEL, discListCounts, discMillingStats, discTitle, filterDiscList, periodDuration, periodsOfUse } from './discsApi'
 
 const disc = (id: string, number: string | null, status: 'AVAILABLE' | 'IN_USE' | 'RETIRED' | 'DELETED', over = {}) => ({
   id,
@@ -47,5 +47,35 @@ describe('fresados del disco', () => {
         reprocesses: [v('o1', 1), v('o2', 2, true)],
       }),
     ).toEqual({ jobs: 3, pieces: 6, orders: 2, remade: 1 })
+  })
+})
+
+describe('periodos de uso de un disco', () => {
+  const use = (deliveredAt: string, endedOn: string | null) => ({ deliveredAt, endedOn })
+
+  it('numera cada uso desde el primero, con su duración en días, y suma el total', () => {
+    const { periods, totalDays } = periodsOfUse(
+      [use('2026-12-15T14:00:00.000Z', null), use('2026-12-02T14:00:00.000Z', '2026-12-10'), use('2026-11-20T14:00:00.000Z', '2026-11-20')],
+      '2026-12-21',
+    )
+    expect(periods.map((p) => [p.cycle, p.days, p.ongoing])).toEqual([
+      [3, 6, true],
+      [2, 8, false],
+      [1, 0, false],
+    ])
+    expect(totalDays).toBe(14)
+    expect(periods[0].use.deliveredAt).toBe('2026-12-15T14:00:00.000Z')
+  })
+
+  it('sin usos no hay periodos', () => {
+    expect(periodsOfUse([], '2026-12-21')).toEqual({ periods: [], totalDays: 0 })
+  })
+
+  it('la duración se dice en palabras', () => {
+    expect(periodDuration(0, false)).toBe('el mismo día')
+    expect(periodDuration(1, false)).toBe('1 día')
+    expect(periodDuration(8, false)).toBe('8 días')
+    expect(periodDuration(0, true)).toBe('desde hoy')
+    expect(periodDuration(6, true)).toBe('lleva 6 días')
   })
 })
