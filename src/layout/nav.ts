@@ -1,4 +1,5 @@
-import { LayoutDashboard, ClipboardList, Disc3, AlertTriangle, RotateCcw, BarChart3, History, Settings, Boxes } from 'lucide-react'
+import { LayoutDashboard, ClipboardList, Disc3, AlertTriangle, RotateCcw, BarChart3, History, Settings, Boxes, Factory } from 'lucide-react'
+import { USE_API } from '../services/dataSource'
 
 /** Secciones del menú lateral y de «Más» en el celular. */
 export const NAV = [
@@ -7,6 +8,8 @@ export const NAV = [
     items: [
       { to: '/', label: 'Inicio', icon: LayoutDashboard },
       { to: '/ordenes', label: 'Órdenes', icon: ClipboardList },
+      // El tablero solo existe con el servidor.
+      ...(USE_API ? [{ to: '/produccion', label: 'Producción', icon: Factory }] : []),
     ],
   },
   {

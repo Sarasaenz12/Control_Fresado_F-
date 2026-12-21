@@ -14,6 +14,7 @@ import { ReportsPage } from './Reports'
 import { ChartBuilder, MyChartsPage } from './ChartBuilder'
 import { HistoryPage } from './History'
 import { SettingsPage } from './Settings'
+import { ProductionPage } from './Production'
 import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
@@ -274,5 +275,24 @@ describe('OrdersPage con la API', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('Sin usuarios')).toBeInTheDocument()
+  })
+
+  it('el tablero de producción sale del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ RECEIVED: [], IN_PRODUCTION: [], READY: [], DELIVERED: [] }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ProductionPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Nada en producción')).toBeInTheDocument()
   })
 })
