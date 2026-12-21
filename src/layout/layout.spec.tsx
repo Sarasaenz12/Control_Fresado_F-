@@ -35,9 +35,10 @@ describe('Shell', () => {
         <p>x</p>
       </Shell>,
     )
-    await user.click(await screen.findByRole('button', { name: 'Colapsar barra lateral' }))
-    await user.click(await screen.findByRole('button', { name: 'Expandir barra lateral' }))
-    expect(await screen.findByRole('button', { name: 'Colapsar barra lateral' })).toBeInTheDocument()
+    // El nombre accesible coincide con el texto que se ve («Colapsar menú»), como pide WCAG 2.5.3.
+    await user.click(await screen.findByRole('button', { name: 'Colapsar menú' }))
+    await user.click(await screen.findByRole('button', { name: 'Expandir menú' }))
+    expect(await screen.findByRole('button', { name: 'Colapsar menú' })).toBeInTheDocument()
   })
 
   it('el menú del usuario simula sin conexión y entonces aparece el indicador', async () => {
@@ -89,7 +90,12 @@ describe('MobileNav', () => {
 describe('AlertsBell', () => {
   it('abre los avisos de inventario y se cierra con Escape o al hacer clic fuera', async () => {
     const { user } = renderScreen(<AlertsBell />)
-    await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
+    const bell = await screen.findByRole('button', { name: /^Avisos/ })
+    // «Avisos: n» (sin paréntesis) para que el número visible quede dentro del nombre, como lo lee axe.
+    expect(bell.getAttribute('aria-label')).toMatch(/^Avisos: \d+$/)
+    // El número de la campana es decorativo: ya va en el nombre («Avisos (n)»).
+    bell.querySelectorAll('span').forEach((badge) => expect(badge).toHaveAttribute('aria-hidden', 'true'))
+    await user.click(bell)
     expect(screen.getByRole('dialog', { name: 'Avisos de inventario' })).toBeInTheDocument()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

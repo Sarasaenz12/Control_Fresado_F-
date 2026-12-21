@@ -30,7 +30,8 @@ export function QueryState<T>({
   if (query.isPending) return <Spinner label={loadingLabel} />
   if (query.isError && query.data === undefined) {
     return (
-      <div className="p-4" role="alert">
+      // El Alert de error ya se anuncia por sí mismo (role="alert").
+      <div className="p-4">
         <Alert
           tone="bad"
           title="No se pudo cargar"

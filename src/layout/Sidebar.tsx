@@ -59,7 +59,8 @@ export function Sidebar({ path, counts }: { path: string; counts: Record<string,
         <button
           onClick={() => act.updateSettings({ sidebarCollapsed: !collapsed })}
           className={cx('flex h-9 w-full items-center gap-2 rounded-xl text-xs font-medium text-ink-2 hover:bg-canvas', collapsed ? 'justify-center' : 'px-3')}
-          aria-label={collapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
+          // El nombre coincide con el texto visible (WCAG 2.5.3); colapsado solo se ve el icono.
+          aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'}
         >
           {collapsed ? (
             <ChevronsRight className="h-4 w-4" />

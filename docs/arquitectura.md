@@ -21,6 +21,14 @@ test/        constructores de estado ficticio para pruebas
 
 - Camila y Edgar usan la app sobre todo desde el celular. En pantallas táctiles (`touch:` de Tailwind, `(pointer: coarse)`) los controles pequeños crecen a 40 px sin cambiar el escritorio; el «← Volver» es `BackButton` y las casillas usan `.check`. La revisión pantalla por pantalla, con capturas, está en `docs/revision-movil/`.
 
+## Accesibilidad (WCAG 2.1 AA)
+
+- **Contraste:** la paleta de `src/index.css` es la del prototipo (decisión P10) con `--ink-3`, `--ok`, `--warn`, `--bad` y `--accent` oscurecidos lo justo, en el mismo tono, para llegar a 4,5:1 sobre su fondo.
+- **Diálogos (`Modal`):** se anuncian por su título (`aria-labelledby`), el foco entra al abrir, Tab y Shift+Tab dan la vuelta dentro, Escape cierra y el foco vuelve al botón que lo abrió.
+- **Mensajes anunciados:** `Alert` con `tone="bad"` es `role="alert"`; el error o la ayuda de `Field` y los avisos flotantes (`Toasts`) están en regiones `aria-live="polite"`.
+- **Teclado:** las tablas que se desplazan de lado (`DataTable`) son enfocables; los nombres accesibles coinciden con el texto visible («Colapsar menú», «Avisos: n»).
+- **Prueba de regresión:** `src/test/a11y.spec.tsx` corre axe-core sobre los componentes compartidos y el marco de la app y falla ante cualquier error grave o crítico. jsdom no calcula colores, así que el contraste se audita en vivo (axe en el navegador, 13 pantallas y los diálogos del inventario, órdenes y discos, sin errores graves).
+
 ## Reglas (las comprueba `npm run arquitectura` y el CI)
 
 1. **`domain/` es puro:** no importa React ni `pages`, `components`, `layout`, `store`, `services` ni `data`. Aquí viven numeración de discos, discrepancias, estados de orden y existencias; se prueba sin navegador.

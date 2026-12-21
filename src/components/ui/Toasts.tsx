@@ -9,7 +9,11 @@ export function Toasts({
   onDismiss: (id: string) => void
 }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-auto md:left-auto md:right-5 md:top-5 md:items-end">
+    // Región viva siempre presente: cada aviso nuevo se lee sin cortar lo que se está haciendo.
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-auto md:left-auto md:right-5 md:top-5 md:items-end"
+    >
       {toasts.map((t) => {
         const Icon = { ok: CheckCircle2, bad: AlertCircle, info: Info, warn: AlertTriangle }[t.tone]
         return (

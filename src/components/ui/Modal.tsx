@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { focusOnMount } from '../focus'
@@ -8,6 +8,25 @@ import { Field } from './forms'
 
 /** Modales abiertos a la vez: el scroll de la página se bloquea mientras haya alguno. */
 let openModals = 0
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/** Tab y Shift+Tab dan la vuelta dentro del diálogo: el foco no se va a la página que queda detrás (WCAG 2.4.3). */
+function keepFocusInside(e: React.KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Tab') return
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  if (!items.length) return
+  const first = items[0]
+  const last = items[items.length - 1]
+  const active = document.activeElement
+  if (e.shiftKey && (active === first || active === e.currentTarget)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
 
 export function Modal({
   open,
@@ -26,6 +45,17 @@ export function Modal({
   footer?: React.ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl'
 }) {
+  const titleId = useId()
+  const panel = useRef<HTMLDivElement>(null)
+  // Al abrir, el foco entra al diálogo (si un campo no lo pidió ya); al cerrar, vuelve a lo que lo abrió.
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement as HTMLElement | null
+    if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus()
+    return () => {
+      if (opener?.isConnected) opener.focus()
+    }
+  }, [open])
   useEffect(() => {
     if (!open) return
     const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -41,18 +71,23 @@ export function Modal({
   if (!open) return null
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 'sm:max-w-5xl' }[size]
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px] anim-in" role="presentation" onClick={onClose} />
       <div
+        ref={panel}
+        tabIndex={-1}
+        onKeyDown={keepFocusInside}
         className={cx(
-          'relative flex max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop anim-up sm:rounded-2xl sm:anim-in',
+          'relative flex max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop outline-none anim-up sm:rounded-2xl sm:anim-in',
           w,
         )}
       >
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line sm:hidden" />
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold">{title}</h2>
+            <h2 id={titleId} className="text-base font-semibold">
+              {title}
+            </h2>
             {subtitle && <p className="mt-0.5 text-xs text-ink-2">{subtitle}</p>}
           </div>
           <IconButton icon={X} label="Cerrar" onClick={onClose} className="-mr-2 -mt-1" />

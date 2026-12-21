@@ -247,6 +247,11 @@ describe('DataTable', () => {
     expect(screen.getByText('tarjeta 5')).toBeInTheDocument()
   })
 
+  it('la tabla que se desplaza de lado se puede enfocar para recorrerla con el teclado', () => {
+    render(<DataTable rows={rows} rowKey={(r) => r.id} columns={columns} mobileCard={(r) => <span>tarjeta {r.n}</span>} />)
+    expect(screen.getByRole('table').parentElement).toHaveAttribute('tabindex', '0')
+  })
+
   it('sin filas muestra el vacío por defecto o el que se le pase', () => {
     const { rerender } = render(<DataTable rows={[]} rowKey={(r: { id: string }) => r.id} columns={[]} mobileCard={() => null} />)
     expect(screen.getByText('Sin resultados')).toBeInTheDocument()
@@ -261,6 +266,35 @@ describe('DataTable', () => {
 })
 
 describe('Modal y ConfirmDialog', () => {
+  it('con teclado: se anuncia por su título, recibe el foco, no lo deja escapar y lo devuelve al cerrar', async () => {
+    function Probe() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Abrir</button>
+          <Modal open={open} onClose={() => setOpen(false)} title="Entregar disco" footer={<button>Guardar</button>}>
+            <input aria-label="Disco" />
+          </Modal>
+        </>
+      )
+    }
+    const user = userEvent.setup()
+    render(<Probe />)
+    const opener = screen.getByRole('button', { name: 'Abrir' })
+    await user.click(opener)
+    const dialog = screen.getByRole('dialog', { name: 'Entregar disco' })
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    // Tab desde el último control vuelve al primero (el foco no se va a la página de atrás).
+    screen.getByRole('button', { name: 'Guardar' }).focus()
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cerrar' }))
+    await user.tab({ shift: true })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Guardar' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(opener)
+  })
+
   it('Modal cerrado no dibuja nada; abierto bloquea el scroll y se cierra con Escape, la X o el fondo', async () => {
     const onClose = vi.fn()
     const { rerender } = render(
@@ -352,5 +386,32 @@ describe('objetivos táctiles en celular (pointer: coarse)', () => {
     // Un título largo no debe aplastar el icono (p. ej. «Cerrar» de un diálogo).
     expect(screen.getByRole('button', { name: 'Agregar' }).className).toContain('shrink-0')
     expect(screen.getByRole('button', { name: 'Día' }).className).toContain('touch:min-h-10')
+  })
+})
+
+describe('mensajes anunciados (lectores de pantalla)', () => {
+  it('un error del servidor se anuncia en cuanto aparece; un aviso informativo no interrumpe', () => {
+    render(
+      <>
+        <Alert tone="bad" title="No se pudo guardar" />
+        <Alert tone="info" title="Dato" />
+      </>,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo guardar')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  it('el error de un campo queda en una región que se lee sin cortar a quien escribe', () => {
+    render(
+      <Field label="Cantidad" error="Debe ser mayor que cero">
+        <input />
+      </Field>,
+    )
+    expect(screen.getByText('Debe ser mayor que cero').closest('[aria-live="polite"]')).not.toBeNull()
+  })
+
+  it('los avisos flotantes se leen sin interrumpir', () => {
+    render(<Toasts toasts={[{ id: 't1', tone: 'ok', title: 'Guardado' }]} onDismiss={() => {}} />)
+    expect(screen.getByText('Guardado').closest('[aria-live="polite"]')).not.toBeNull()
   })
 })
