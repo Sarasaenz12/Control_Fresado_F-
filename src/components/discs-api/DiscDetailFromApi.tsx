@@ -2,7 +2,7 @@
 // Qué es (número, referencia, estado), de dónde salió (proveedor y factura), por qué manos pasó (entregas y
 // devoluciones) y qué se fresó con él (verificaciones y reprocesos, con su orden). Lo revertido se ve tachado y no suma.
 import { useState } from 'react'
-import { ArrowLeft, ClipboardList, FileText, History, Undo2 } from 'lucide-react'
+import { ArrowLeft, ClipboardList, FileText, History, ListChecks, PencilLine, Undo2 } from 'lucide-react'
 import { go, useApp } from '../../store/store'
 import { Badge, Button, Card, DataTable, Stat, cx } from '../ui'
 import { QueryState } from '../QueryState'
@@ -10,7 +10,10 @@ import { ReturnFormApi } from '../inventory-api'
 import { fdate, fdatetime } from '../../domain/labels'
 import { RETURN_OUTCOME_LABEL, returnSummary } from '../../domain/returnDraft'
 import { DISC_STATUS_API_LABEL, DISC_STATUS_API_TONE, discMillingStats, discTitle } from '../../domain/discsApi'
-import { useDiscHistoryQuery, useDiscQuery, type DiscApi, type DiscUseApi } from '../../services/queries/discs'
+import { useDiscAuditQuery, useDiscHistoryQuery, useDiscQuery, type DiscApi, type DiscUseApi } from '../../services/queries/discs'
+import { parseDiscNumber } from '../../domain/numberCorrection'
+import { AuditEntry } from '../history-api/AuditEntry'
+import { CorrectNumberModal } from './CorrectNumberModal'
 import { useDiscMillingQuery, type DiscMillingApi } from '../../services/queries/verification'
 
 type MillingRow = (DiscMillingApi['verifications'][number] | DiscMillingApi['reprocesses'][number]) & { kind: 'Fresado' | 'Reproceso'; at: string }
@@ -46,7 +49,11 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
   const { toast } = useApp()
   const history = useDiscHistoryQuery(d.id)
   const milling = useDiscMillingQuery(d.id)
+  const audit = useDiscAuditQuery(d.id)
   const [ret, setRet] = useState(false)
+  const [fix, setFix] = useState(false)
+  // Solo un número de serie se corrige (un código histórico es otra cosa); un disco eliminado no se toca.
+  const canFix = d.status !== 'DELETED' && parseDiscNumber(d.number) !== null
   const st = milling.data && discMillingStats(milling.data)
   return (
     <>
@@ -62,11 +69,18 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
               {d.number && d.historicalCode && ` · código histórico ${d.historicalCode}`}
             </p>
           </div>
-          {d.status === 'IN_USE' && (
-            <Button icon={Undo2} onClick={() => setRet(true)}>
-              Registrar devolución
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {canFix && (
+              <Button icon={PencilLine} variant="ghost" onClick={() => setFix(true)}>
+                Corregir número
+              </Button>
+            )}
+            {d.status === 'IN_USE' && (
+              <Button icon={Undo2} onClick={() => setRet(true)}>
+                Registrar devolución
+              </Button>
+            )}
+          </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Fresados vigentes" value={st?.jobs ?? '—'} />
@@ -152,6 +166,27 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
         </QueryState>
       </Card>
 
+      <section role="region" aria-label="Historial del disco" className="mt-4">
+        <Card title="Historial del disco" icon={ListChecks} pad={false}>
+          <QueryState
+            query={audit}
+            isEmpty={(items) => !items.length}
+            loadingLabel="Cargando historial…"
+            emptyTitle="Sin movimientos registrados"
+            emptyBody="Aquí aparecen la asignación y las correcciones del número, con su motivo."
+          >
+            {(items) => (
+              <ul>
+                {items.map((e) => (
+                  <AuditEntry key={e.id} e={e} />
+                ))}
+              </ul>
+            )}
+          </QueryState>
+        </Card>
+      </section>
+
+      {fix && <CorrectNumberModal disc={d} onClose={() => setFix(false)} />}
       <ReturnFormApi
         open={ret}
         disc={d}

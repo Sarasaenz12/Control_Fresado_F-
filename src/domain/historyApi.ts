@@ -1,6 +1,7 @@
 // ===== Historial y auditoría leídos del servidor (puro) =====
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
+import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 
 /** Nombres de las acciones que el backend audita (`AUDIT_ACTIONS` en `audit-entry.ts`). */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
@@ -94,8 +95,17 @@ type Snapshot = Record<string, unknown> | null
 // Los objetos y listas se comparan y muestran como texto; los valores simples quedan como vienen.
 const plain = (v: unknown) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : v)
 
+/** Un número de disco viene como serie + secuencia: se muestra como se lee en la app (`#228`, `PM10`, `J01`). */
+function withDiscNumber(s: Snapshot): Snapshot {
+  if (!s || typeof s.series !== 'string' || typeof s.sequence !== 'number') return s
+  const { series, sequence, ...rest } = s
+  return { ...rest, número: formatDiscNumber(series as DiscSeries, sequence) }
+}
+
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
-export function auditChanges({ before, after }: { before: Snapshot; after: Snapshot }): AuditChange[] {
+export function auditChanges(entry: { before: Snapshot; after: Snapshot }): AuditChange[] {
+  const before = withDiscNumber(entry.before)
+  const after = withDiscNumber(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
   return fields.map((field) => ({ field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) })).filter((c) => c.before !== c.after)
 }

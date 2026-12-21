@@ -78,3 +78,12 @@ describe('historial de una orden', () => {
     ).toEqual(['c', 'b', 'a'])
   })
 })
+
+describe('cambios de número de disco en la bitácora', () => {
+  it('serie y secuencia se muestran como el número del disco', () => {
+    expect(auditChanges({ before: { series: 'NUMERIC', sequence: 8001 }, after: { series: 'J', sequence: 77 } })).toEqual([
+      { field: 'número', before: '#8001', after: 'J77' },
+    ])
+    expect(auditChanges({ before: null, after: { series: 'PM', sequence: 10 } })).toEqual([{ field: 'número', before: null, after: 'PM10' }])
+  })
+})
