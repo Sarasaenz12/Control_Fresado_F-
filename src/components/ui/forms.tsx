@@ -25,14 +25,17 @@ export function Field({
         {required && <span className="text-bad"> *</span>}
       </span>
       {children}
-      {error ? (
-        <span className="mt-1 flex items-center gap-1 text-xs text-bad">
-          <AlertCircle className="h-3.5 w-3.5" />
-          {error}
-        </span>
-      ) : hint ? (
-        <span className="mt-1 block text-xs text-ink-3">{hint}</span>
-      ) : null}
+      {/* Región viva siempre presente: el error se lee cuando aparece, sin cortar a quien escribe. */}
+      <span aria-live="polite">
+        {error ? (
+          <span className="mt-1 flex items-center gap-1 text-xs text-bad">
+            <AlertCircle className="h-3.5 w-3.5" />
+            {error}
+          </span>
+        ) : hint ? (
+          <span className="mt-1 block text-xs text-ink-3">{hint}</span>
+        ) : null}
+      </span>
     </label>
   )
 }

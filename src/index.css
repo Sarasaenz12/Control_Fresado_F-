@@ -12,7 +12,7 @@
   --brand-700: 24 27 35;
   --brand-50: 244 243 252;
   --brand-100: 232 229 250;
-  --accent: 109 93 232; /* violeta */
+  --accent: 99 82 230; /* violeta (oscurecido lo justo para contraste AA 4,5:1 sobre blanco, #47) */
   --accent-600: 88 72 214;
   --accent-100: 238 235 254;
   --canvas: 244 244 246;
@@ -20,12 +20,12 @@
   --line: 230 231 236;
   --ink: 26 28 35;
   --ink-2: 88 91 104;
-  --ink-3: 138 141 153;
-  --ok: 45 135 124;
+  --ink-3: 107 110 123; /* texto secundario: mismo tono, oscurecido para AA 4,5:1 sobre canvas (#47) */
+  --ok: 40 120 110; /* ok, warn y bad: mismo tono, AA 4,5:1 sobre su fondo (#47) */
   --ok-bg: 231 244 242;
-  --warn: 170 120 56;
+  --warn: 143 101 47;
   --warn-bg: 249 241 230;
-  --bad: 180 78 108;
+  --bad: 174 74 103;
   --bad-bg: 249 236 241;
   --info: 88 101 181;
   --info-bg: 238 240 250;

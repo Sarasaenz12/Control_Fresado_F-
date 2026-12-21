@@ -28,7 +28,8 @@ export function DataTable<T>({
   if (!rows.length) return <>{empty ?? <Empty title="Sin resultados" body="Ajusta los filtros o la búsqueda." />}</>
   return (
     <div>
-      <div className="hidden overflow-x-auto md:block">
+      {/* Enfocable: con el teclado se recorre de lado una tabla más ancha que la pantalla (WCAG 2.1.1). */}
+      <div tabIndex={0} className="hidden overflow-x-auto md:block">
         <table className="w-full">
           <thead className="border-b border-line bg-canvas/60">
             <tr>

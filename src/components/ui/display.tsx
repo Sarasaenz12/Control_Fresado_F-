@@ -134,7 +134,8 @@ export function Alert({
 }) {
   const Icon = { info: Info, warn: AlertTriangle, bad: AlertCircle, ok: CheckCircle2 }[tone]
   return (
-    <div className={cx('flex gap-3 rounded-xl px-3.5 py-3 text-sm', toneCls[tone])}>
+    // Un error se anuncia en cuanto aparece; los demás avisos se leen al llegar a ellos, sin interrumpir.
+    <div role={tone === 'bad' ? 'alert' : undefined} className={cx('flex gap-3 rounded-xl px-3.5 py-3 text-sm', toneCls[tone])}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
