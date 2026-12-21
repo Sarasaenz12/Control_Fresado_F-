@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { DiscSeries } from '../../domain/deliveryDraft'
 import type { ReturnOutcome } from '../../domain/returnDraft'
+import { fetchAudit } from './audit'
 import { inventoryKeys } from './inventory'
 
 export type DiscStatusApi = 'AVAILABLE' | 'IN_USE' | 'RETIRED' | 'DELETED'
@@ -62,7 +63,44 @@ export const discKeys = {
   next: (series: DiscSeries) => [...inventoryKeys.all, 'next-number', series] as const,
   detail: (id: string) => [...inventoryKeys.all, 'discs', 'detail', id] as const,
   history: (id: string) => [...inventoryKeys.all, 'discs', 'history', id] as const,
+  availability: (series: DiscSeries, sequence: number) => [...inventoryKeys.all, 'number-availability', series, sequence] as const,
+  audit: (id: string) => [...inventoryKeys.all, 'discs', 'audit', id] as const,
 }
+
+/** ¿Está libre ese número? (`GET /api/discs/number-availability`). */
+export interface NumberAvailability extends NumberSuggestion {
+  available: boolean
+  reason: 'TAKEN' | 'BURNED' | null
+}
+
+export const fetchNumberAvailability = (series: DiscSeries, sequence: number): Promise<NumberAvailability> =>
+  api.unwrap<NumberAvailability>(api.client.GET('/api/discs/number-availability' as never, { params: { query: { series, sequence } } } as never) as never)
+
+/** Se consulta mientras se escribe; cada número queda en caché. */
+export const useNumberAvailabilityQuery = (series: DiscSeries, sequence: number, enabled: boolean) =>
+  useQuery({ queryKey: discKeys.availability(series, sequence), queryFn: () => fetchNumberAvailability(series, sequence), enabled, staleTime: 0 })
+
+export interface CorrectNumberBody {
+  series: DiscSeries
+  sequence: number
+  reason: string
+}
+
+export const correctDiscNumber = (id: string, body: CorrectNumberBody): Promise<DiscApi> =>
+  api.unwrap<DiscApi>(api.client.PUT('/api/discs/{id}/number/correction' as never, { params: { path: { id } }, body } as never) as never)
+
+/** Corrige el número; refresca inventario (discos, sugerencias, disponibilidad y el historial del disco). */
+export function useCorrectDiscNumber(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: CorrectNumberBody) => correctDiscNumber(id, { ...body, reason: body.reason.trim() }),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: inventoryKeys.all }), client.invalidateQueries({ queryKey: ['audit'] })]),
+  })
+}
+
+/** La bitácora del disco (`GET /api/audit` con entity Disc): asignación y correcciones de número, entre otros. */
+export const useDiscAuditQuery = (id: string) =>
+  useQuery({ queryKey: discKeys.audit(id), queryFn: async () => (await fetchAudit({ entity: 'Disc', entityId: id, limit: 200, offset: 0 })).items })
 
 export const fetchDiscs = (filter: DiscFilter = {}): Promise<DiscApi[]> =>
   api.unwrap<DiscApi[]>(api.client.GET('/api/discs', { params: { query: filter } } as never) as never)
