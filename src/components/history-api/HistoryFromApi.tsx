@@ -3,7 +3,7 @@
 // Solo lectura: las correcciones de fresados se hacen en la ficha de la orden y quedan aquí como una entrada más.
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { Alert, Badge, Card, Field, PageHeader, Pager, Select } from '../ui'
+import { Alert, Badge, Card, Field, Pager, Select } from '../ui'
 import { QueryState } from '../QueryState'
 import { PeriodRange } from '../FilterBar'
 import { fdatetime } from '../../domain/labels'
@@ -61,8 +61,7 @@ export function HistoryFromApi() {
   }
 
   return (
-    <div className="anim-in">
-      <PageHeader title="Historial y auditoría" subtitle="Todo lo que se hizo en el sistema, quién y cuándo. La bitácora no se edita ni se borra." />
+    <div>
       <div className="mb-4 grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
         <PeriodRange value={f} onChange={(v) => setF({ ...f, from: v.from, to: v.to })} />
         <Field label="Acción" className="col-span-2 sm:w-64">

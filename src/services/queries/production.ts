@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { BoardApi, ProductionStateApi } from '../../domain/productionBoardApi'
+import type { HistoryEntryApi } from '../../domain/productionHistoryApi'
 
 export interface MoveInput {
   orderId: string
@@ -12,7 +13,22 @@ export interface MoveInput {
   reason?: string
 }
 
-export const productionKeys = { all: ['production'] as const, board: () => ['production', 'board'] as const }
+/** Historial de un día (`DailyHistory` del backend). */
+export interface DailyHistoryApi {
+  date: string
+  userId: string | null
+  changes: HistoryEntryApi[]
+  byState: Record<ProductionStateApi, { changes: number; pieces: number }>
+  reopened: number
+}
+
+export type HistoryParams = { date: string; userId?: string }
+
+export const productionKeys = {
+  all: ['production'] as const,
+  board: () => ['production', 'board'] as const,
+  history: (params: HistoryParams) => ['production', 'history', params] as const,
+}
 
 export const fetchBoard = (): Promise<BoardApi> => api.unwrap<BoardApi>(api.client.GET('/api/production/board' as never) as never)
 
@@ -23,6 +39,13 @@ export const moveProcedure = ({ orderId, procedureId, ...body }: MoveInput) =>
       { params: { path: { orderId, procedureId } }, body } as never,
     ) as never,
   )
+
+/** Historial de un día (solo Camila). */
+export const fetchProductionHistory = (params: HistoryParams): Promise<DailyHistoryApi> =>
+  api.unwrap<DailyHistoryApi>(api.client.GET('/api/production/history', { params: { query: params } } as never) as never)
+
+export const useProductionHistoryQuery = (params: HistoryParams) =>
+  useQuery({ queryKey: productionKeys.history(params), queryFn: () => fetchProductionHistory(params) })
 
 /** El tablero se refresca solo cada 30 s: Camila y Edgar lo miran a la vez desde equipos distintos. */
 export const useBoardQuery = () => useQuery({ queryKey: productionKeys.board(), queryFn: fetchBoard, refetchInterval: 30_000 })
