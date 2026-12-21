@@ -20,7 +20,9 @@ export function Button({
     ghost: 'text-ink-2 hover:bg-canvas hover:text-ink',
     danger: 'bg-bad text-white hover:brightness-95',
   }[variant]
-  const s = { sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg', md: 'h-10 px-4 text-sm gap-2 rounded-xl', lg: 'h-12 px-5 text-[15px] gap-2 rounded-xl' }[size]
+  const s = { sm: 'h-8 touch:h-10 px-3 text-xs gap-1.5 rounded-lg', md: 'h-10 px-4 text-sm gap-2 rounded-xl', lg: 'h-12 px-5 text-[15px] gap-2 rounded-xl' }[
+    size
+  ]
   return (
     <button
       {...p}
@@ -45,7 +47,7 @@ export function IconButton({ icon: Icon, label, className, ...p }: React.ButtonH
       title={label}
       {...p}
       className={cx(
-        'inline-flex h-9 w-9 items-center justify-center rounded-xl text-ink-2 transition hover:bg-canvas hover:text-ink disabled:opacity-40',
+        'inline-flex h-9 w-9 shrink-0 touch:h-10 touch:w-10 items-center justify-center rounded-xl text-ink-2 transition hover:bg-canvas hover:text-ink disabled:opacity-40',
         className,
       )}
     >

@@ -122,7 +122,7 @@ export function Segmented<T extends string>({
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'whitespace-nowrap rounded-lg font-semibold transition',
+            'whitespace-nowrap rounded-lg font-semibold transition touch:min-h-10',
             size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs',
             value === o.value ? 'bg-surface text-brand shadow-card' : 'text-ink-2 hover:text-ink',
           )}
@@ -141,7 +141,11 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cx('relative h-6 w-11 shrink-0 rounded-full transition', checked ? 'bg-brand' : 'bg-line')}
+      // En pantallas táctiles el área que recibe el toque se agranda (sin cambiar cómo se ve el interruptor).
+      className={cx(
+        "relative h-6 w-11 shrink-0 rounded-full transition touch:after:absolute touch:after:-inset-2.5 touch:after:content-['']",
+        checked ? 'bg-brand' : 'bg-line',
+      )}
     >
       <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', checked ? 'left-[22px]' : 'left-0.5')} />
     </button>

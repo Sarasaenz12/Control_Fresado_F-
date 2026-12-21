@@ -2,10 +2,10 @@
 import { useMemo, useState } from 'react'
 import { ChartBuilderFromApi, MyChartsFromApi } from '../components/charts-api'
 import { USE_API } from '../services/dataSource'
-import { ArrowLeft, BarChart3, Check, FileSpreadsheet, PieChart, Plus, Save } from 'lucide-react'
+import { BarChart3, Check, FileSpreadsheet, PieChart, Plus, Save } from 'lucide-react'
 import type { ChartConfig, Filters } from '../models/types'
 import { go, useApp } from '../store/store'
-import { Alert, Button, Card, ConfirmDialog, Empty, Field, PageHeader, Tabs } from '../components/ui'
+import { Alert, BackButton, Button, Card, ConfirmDialog, Empty, Field, PageHeader, Tabs } from '../components/ui'
 import { FilterBar } from '../components/FilterBar'
 import { ChartCard } from '../components/charts'
 import { ChartTile, ConfiguredChart, GroupingPicker, MetricPicker, TYPE_ICON, TypePicker, chartFilterKeys } from '../components/chart-builder'
@@ -112,10 +112,7 @@ function ChartBuilderLocal({ id }: { id?: string }) {
   }
   return (
     <div className="anim-in">
-      <button onClick={() => go('/graficas')} className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand">
-        <ArrowLeft className="h-4 w-4" />
-        Mis gráficas
-      </button>
+      <BackButton onClick={() => go('/graficas')}>Mis gráficas</BackButton>
       <PageHeader
         title={existing ? 'Editar gráfica' : 'Constructor de gráficas'}
         subtitle="Configura y observa la vista previa en tiempo real."

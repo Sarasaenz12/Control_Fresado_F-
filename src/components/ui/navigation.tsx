@@ -1,6 +1,17 @@
 import React from 'react'
 import { cx } from './hooks'
+import { ArrowLeft } from 'lucide-react'
 import { Button } from './Button'
+
+/** «← Volver a …» de las fichas y editores; en pantallas táctiles es lo bastante alto para tocarlo con el pulgar. */
+export function BackButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand touch:min-h-10">
+      <ArrowLeft className="h-4 w-4" />
+      {children}
+    </button>
+  )
+}
 
 export function Tabs<T extends string>({
   value,

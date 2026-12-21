@@ -55,8 +55,8 @@ export function OrdersFromApi() {
           options={Object.entries(PRIORITY_LABEL).map(([value, label]) => ({ value, label }))}
           className="sm:w-40"
         />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={q.pendingQuote} onChange={(e) => set({ pendingQuote: e.target.checked })} />
+        <label className="flex items-center gap-2 text-sm touch:min-h-10">
+          <input type="checkbox" checked={q.pendingQuote} onChange={(e) => set({ pendingQuote: e.target.checked })} className="check" />
           Con cotización pendiente
         </label>
         <Select

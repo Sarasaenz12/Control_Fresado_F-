@@ -1,10 +1,10 @@
 import { DiscDetailFromApi } from '../discs-api'
 import { USE_API } from '../../services/dataSource'
 import { useState } from 'react'
-import { ArrowLeft, Disc3, PencilLine, SearchX, ClipboardList, Hash, Undo2, PackageMinus, History, FileText, Route, Info } from 'lucide-react'
+import { Disc3, PencilLine, SearchX, ClipboardList, Hash, Undo2, PackageMinus, History, FileText, Route, Info } from 'lucide-react'
 import type { MillingRecord } from '../../models/types'
 import { go, useApp } from '../../store/store'
-import { Button, Card, Empty, Stat } from '../ui'
+import { BackButton, Button, Card, Empty, Stat } from '../ui'
 import { DiscIcon, DiscSpecs, DiscStatusBadge, nm } from '../domain'
 import { AssignNumberModal, CorrectMovementModal, DeliverModal, DiscLifecycle, MovementsTable, ReturnModal } from '../inventory'
 import { DISC_STATUS_LABEL, ORIGIN_LABEL_DISC, PENDING_NUMBER, daysBetween, findDisc, movementsOf, referenceFull } from '../../domain/inventory'
@@ -38,13 +38,7 @@ function DiscDetailLocal({ id }: { id: string }) {
   const history = discHistory(s, st)
   return (
     <div className="anim-in">
-      <button
-        onClick={() => (history.length && window.history.length > 1 ? window.history.back() : go('/discos'))}
-        className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Discos
-      </button>
+      <BackButton onClick={() => (history.length && window.history.length > 1 ? window.history.back() : go('/discos'))}>Discos</BackButton>
       <div className="card mb-4 p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-3">

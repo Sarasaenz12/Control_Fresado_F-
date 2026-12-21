@@ -17,6 +17,10 @@ theme/       identidad visual (paleta del prototipo)
 test/        constructores de estado ficticio para pruebas
 ```
 
+## Móvil primero
+
+- Camila y Edgar usan la app sobre todo desde el celular. En pantallas táctiles (`touch:` de Tailwind, `(pointer: coarse)`) los controles pequeños crecen a 40 px sin cambiar el escritorio; el «← Volver» es `BackButton` y las casillas usan `.check`. La revisión pantalla por pantalla, con capturas, está en `docs/revision-movil/`.
+
 ## Reglas (las comprueba `npm run arquitectura` y el CI)
 
 1. **`domain/` es puro:** no importa React ni `pages`, `components`, `layout`, `store`, `services` ni `data`. Aquí viven numeración de discos, discrepancias, estados de orden y existencias; se prueba sin navegador.

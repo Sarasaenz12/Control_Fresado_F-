@@ -112,7 +112,7 @@ export function MillingForm({
       )}
       {duplicate && (
         <label className="flex items-start gap-2 rounded-xl bg-warn-bg p-3 text-sm text-warn">
-          <input type="checkbox" checked={dupOk} onChange={(e) => setDupOk(e.target.checked)} className="mt-0.5" />
+          <input type="checkbox" checked={dupOk} onChange={(e) => setDupOk(e.target.checked)} className="check mt-0.5" />
           <span>Ya existe hoy un registro con el mismo disco y cantidad. Confirmo que es un fresado distinto y no un duplicado.</span>
         </label>
       )}

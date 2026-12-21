@@ -44,7 +44,7 @@ export function OrderFilterPanel({ f, set, catalogs }: { f: OrderFilters; set: (
       </label>
       <label className="flex items-end">
         <span className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3 text-xs font-medium">
-          <input type="checkbox" checked={f.quote} onChange={(e) => set({ quote: e.target.checked })} className="accent-[rgb(var(--brand))]" />
+          <input type="checkbox" checked={f.quote} onChange={(e) => set({ quote: e.target.checked })} className="check" />
           Con cotización pendiente
         </span>
       </label>

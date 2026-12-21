@@ -1,9 +1,9 @@
 // ===== Constructor de una gráfica guardada en el servidor =====
 // Nombre, métrica, agrupación y tipo; la vista previa usa las mismas cifras que verá en «Mis gráficas».
 import { useState } from 'react'
-import { ArrowLeft, Check, PieChart, Save } from 'lucide-react'
+import { Check, PieChart, Save } from 'lucide-react'
 import { go, useApp } from '../../store/store'
-import { Button, Card, Empty, Field, PageHeader, cx } from '../ui'
+import { BackButton, Button, Card, Empty, Field, PageHeader, cx } from '../ui'
 import { ChartCard } from '../charts'
 import { QueryState, errorMessage } from '../QueryState'
 import { TYPE_ICON } from '../chart-builder'
@@ -75,10 +75,7 @@ function Builder({ id, initial = NEW_CHART }: { id?: string; initial?: ChartDraf
 
   return (
     <div className="anim-in">
-      <button onClick={back} className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand">
-        <ArrowLeft className="h-4 w-4" />
-        Mis gráficas
-      </button>
+      <BackButton onClick={back}>Mis gráficas</BackButton>
       <PageHeader
         title={id ? 'Editar gráfica' : 'Nueva gráfica'}
         subtitle="Configúrala y mira la vista previa."

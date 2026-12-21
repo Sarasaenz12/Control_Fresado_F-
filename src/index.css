@@ -68,6 +68,15 @@ body {
   .td {
     @apply px-3 py-3 text-sm whitespace-nowrap;
   }
+  /* Casilla de verificación: más grande en pantallas táctiles (el `@apply` no admite la pantalla `touch`). */
+  .check {
+    @apply h-4 w-4 shrink-0 accent-[rgb(var(--brand))];
+  }
+  @media (pointer: coarse) {
+    .check {
+      @apply h-5 w-5;
+    }
+  }
   .chip {
     @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap;
   }
