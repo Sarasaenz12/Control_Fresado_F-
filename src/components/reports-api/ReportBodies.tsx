@@ -8,7 +8,7 @@ import { AREA_LABEL } from '../../domain/orderListApi'
 import { fdate } from '../../domain/labels'
 import { piecesSeries, type Granularity } from '../../domain/homeApi'
 import { RETURN_OUTCOME_LABEL } from '../../domain/returnDraft'
-import { MOVEMENT_LABEL, countPoints, type DayRange } from '../../domain/reportsApi'
+import { MOVEMENT_LABEL, countPoints, type DayRange, type ReportParams } from '../../domain/reportsApi'
 import { useReportQuery } from '../../services/queries/reports'
 import { BarChart3, Boxes, Clock, Disc3, FileText, Layers, Truck } from 'lucide-react'
 
@@ -117,8 +117,8 @@ export function GroupBody({ id, range }: { id: 'area' | 'material' | 'procedimie
   )
 }
 
-export function StockBody() {
-  const q = useReportQuery('existencias', { from: '', to: '' })
+export function StockBody({ params }: { params: ReportParams }) {
+  const q = useReportQuery('existencias', params)
   return (
     <QueryState
       query={q}
@@ -160,8 +160,8 @@ export function StockBody() {
   )
 }
 
-export function InUseBody() {
-  const q = useReportQuery('en-uso', { from: '', to: '' })
+export function InUseBody({ params }: { params: ReportParams }) {
+  const q = useReportQuery('en-uso', params)
   return (
     <QueryState
       query={q}
@@ -189,8 +189,8 @@ export function InUseBody() {
   )
 }
 
-export function MovementsBody({ range }: { range: DayRange }) {
-  const q = useReportQuery('movimientos', range)
+export function MovementsBody({ params }: { params: ReportParams }) {
+  const q = useReportQuery('movimientos', params)
   return (
     <QueryState
       query={q}
@@ -226,8 +226,8 @@ export function MovementsBody({ range }: { range: DayRange }) {
   )
 }
 
-export function UsageBody({ range }: { range: DayRange }) {
-  const q = useReportQuery('tiempos', range)
+export function UsageBody({ params }: { params: ReportParams }) {
+  const q = useReportQuery('tiempos', params)
   return (
     <QueryState
       query={q}
@@ -265,8 +265,8 @@ export function UsageBody({ range }: { range: DayRange }) {
   )
 }
 
-export function PurchasesBody({ range }: { range: DayRange }) {
-  const q = useReportQuery('compras', range)
+export function PurchasesBody({ params }: { params: ReportParams }) {
+  const q = useReportQuery('compras', params)
   return (
     <QueryState
       query={q}

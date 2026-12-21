@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MOVEMENT_LABEL, REPORTS_API, countPoints, reportFileName, reportRequest, yearToDate } from './reportsApi'
+import { MOVEMENT_LABEL, REPORTS_API, countPoints, hasInventoryFilters, referenceOptions, reportFileName, reportRequest, yearToDate } from './reportsApi'
 
 describe('reportes del servidor', () => {
   it('nueve reportes en dos grupos', () => {
@@ -24,6 +24,28 @@ describe('reportes del servidor', () => {
     expect(reportRequest('en-uso', range)).toEqual({ path: '/api/reports/inventory/in-use', query: {} })
     expect(reportRequest('tiempos', range)).toEqual({ path: '/api/reports/inventory/usage-times', query: range })
     expect(REPORTS_API.find((r) => r.id === 'existencias')?.period).toBe(false)
+  })
+
+  it('los de inventario llevan material y referencia si se eligen; los de producción no', () => {
+    const p = { from: '2026-01-01', to: '2026-12-19', materialId: 'm1', referenceId: 'r1' }
+    expect(reportRequest('compras', p)).toEqual({ path: '/api/reports/inventory/purchases', query: p })
+    expect(reportRequest('existencias', p).query).toEqual({ materialId: 'm1', referenceId: 'r1' })
+    expect(reportRequest('en-uso', { ...p, materialId: '', referenceId: '' }).query).toEqual({})
+    expect(reportRequest('area', p).query).toEqual({ from: '2026-01-01', to: '2026-12-19' })
+    expect(hasInventoryFilters('movimientos')).toBe(true)
+    expect(hasInventoryFilters('produccion')).toBe(false)
+  })
+
+  it('referencias para filtrar: las del material elegido (o todas), con su material delante', () => {
+    const refs = [
+      { id: 'r1', name: '98×18 A2', material: 'Zirconio' },
+      { id: 'r2', name: '98×14 B1', material: 'PMMA' },
+    ]
+    expect(referenceOptions(refs, '')).toEqual([
+      { value: 'r2', label: 'PMMA · 98×14 B1' },
+      { value: 'r1', label: 'Zirconio · 98×18 A2' },
+    ])
+    expect(referenceOptions(refs, 'Zirconio')).toEqual([{ value: 'r1', label: 'Zirconio · 98×18 A2' }])
   })
 
   it('nombre del Excel por reporte y periodo', () => {

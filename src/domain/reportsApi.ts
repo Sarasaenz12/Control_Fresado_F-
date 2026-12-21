@@ -33,12 +33,33 @@ export interface DayRange {
   to: string
 }
 
+/** Filtros de los reportes de inventario (vacío = todos). */
+export interface ReportFilter {
+  materialId?: string
+  referenceId?: string
+}
+
+/** Periodo y filtros de un reporte. */
+export type ReportParams = DayRange & ReportFilter
+
 const def = (id: ReportApiId) => REPORTS_API.find((r) => r.id === id)!
 
-/** Ruta y parámetros de la petición: el periodo solo viaja si el reporte lo usa. */
-export function reportRequest(id: ReportApiId, range: DayRange) {
+/** Solo los reportes de inventario se filtran por material y referencia (el servidor no los acepta en producción). */
+export const hasInventoryFilters = (id: ReportApiId) => def(id).group === 'Inventario'
+
+/** Ruta y parámetros de la petición: el periodo solo viaja si el reporte lo usa; los filtros, si se eligieron. */
+export function reportRequest(id: ReportApiId, { from, to, materialId, referenceId }: ReportParams) {
   const r = def(id)
-  return { path: r.path, query: r.period ? range : {} }
+  const filters = hasInventoryFilters(id) ? { ...(materialId && { materialId }), ...(referenceId && { referenceId }) } : {}
+  return { path: r.path, query: { ...(r.period && { from, to }), ...filters } }
+}
+
+/** Referencias que se ofrecen al filtrar: las del material elegido (por su nombre) o todas, ordenadas por material y medida. */
+export function referenceOptions(refs: { id: string; name: string; material: string }[], material: string) {
+  return refs
+    .filter((r) => !material || r.material === material)
+    .map((r) => ({ value: r.id, label: `${r.material} · ${r.name}` }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'es', { numeric: true }))
 }
 
 export const reportFileName = (id: ReportApiId, range: DayRange) => (def(id).period ? `${id}_${range.from}_${range.to}.xlsx` : `${id}.xlsx`)

@@ -2,7 +2,7 @@
 // Los cuerpos de respuesta aún no están en el OpenAPI: los tipos reflejan `Consolidated` del backend.
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '../api'
-import { reportRequest, type DayRange, type ReportApiId } from '../../domain/reportsApi'
+import { reportRequest, type DayRange, type ReportApiId, type ReportParams } from '../../domain/reportsApi'
 
 export interface CountApi {
   key: string
@@ -27,7 +27,7 @@ export type { DayRange }
 export const reportKeys = {
   all: ['reports'] as const,
   consolidated: (range: DayRange) => [...reportKeys.all, 'consolidated', range] as const,
-  report: (id: ReportApiId, range: DayRange) => [...reportKeys.all, id, range] as const,
+  report: (id: ReportApiId, params: ReportParams) => [...reportKeys.all, id, params] as const,
 }
 
 export const fetchConsolidated = (range: DayRange): Promise<ConsolidatedApi> =>
@@ -109,17 +109,17 @@ export interface ReportDataApi {
   compras: PurchasesReportApi
 }
 
-export function fetchReport<K extends ReportApiId>(id: K, range: DayRange): Promise<ReportDataApi[K]> {
-  const { path, query } = reportRequest(id, range)
+export function fetchReport<K extends ReportApiId>(id: K, params: ReportParams): Promise<ReportDataApi[K]> {
+  const { path, query } = reportRequest(id, params)
   return api.unwrap<ReportDataApi[K]>(api.client.GET(path as never, { params: { query } } as never) as never)
 }
 
 /** El mismo reporte en .xlsx, generado por el servidor. */
-export function downloadReport(id: ReportApiId, range: DayRange): Promise<Blob> {
-  const { path, query } = reportRequest(id, range)
+export function downloadReport(id: ReportApiId, params: ReportParams): Promise<Blob> {
+  const { path, query } = reportRequest(id, params)
   return api.unwrap<Blob>(api.client.GET(`${path}/export` as never, { params: { query }, parseAs: 'blob' } as never) as never)
 }
 
 /** Sin conservar datos previos: cada reporte tiene su propia forma y no debe dibujarse con los de otro. */
-export const useReportQuery = <K extends ReportApiId>(id: K, range: DayRange) =>
-  useQuery({ queryKey: reportKeys.report(id, range), queryFn: () => fetchReport(id, range) })
+export const useReportQuery = <K extends ReportApiId>(id: K, params: ReportParams) =>
+  useQuery({ queryKey: reportKeys.report(id, params), queryFn: () => fetchReport(id, params) })
