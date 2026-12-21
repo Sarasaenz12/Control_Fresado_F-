@@ -5,12 +5,13 @@ import { Badge } from '../ui'
 import { fdatetime } from '../../domain/labels'
 import { AUDIT_ACTION_LABEL, auditActor, auditChanges, entityLabel } from '../../domain/historyApi'
 import type { AuditEntryApi } from '../../services/queries/audit'
+import { useUserNames } from '../../services/queries/users'
 
 const show = (v: unknown) => (v === null || v === '' ? '—' : String(v))
 
 /** Una entrada de la bitácora: acción, cuándo, quién, sobre qué, el motivo y los campos que cambiaron (antes → después). */
 export function AuditEntry({ e }: { e: AuditEntryApi }) {
-  const changes = auditChanges(e)
+  const changes = auditChanges(e, useUserNames())
   return (
     <li className="border-b border-line px-4 py-3 last:border-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">

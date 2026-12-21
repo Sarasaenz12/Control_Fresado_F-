@@ -1,6 +1,7 @@
 // ===== Usuarios: consultas al servidor (`UsersController` del backend, solo Camila) =====
 // No hay borrado: un usuario se desactiva. El servidor impide dejar la app sin una administradora activa y cierra las
 // sesiones de quien se desactiva o cambia de contraseña.
+import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { Role } from '../auth/authService'
@@ -40,6 +41,18 @@ export const setUserPassword = ({ id, password }: { id: string; password: string
   api.unwrap<void>(api.client.PUT('/api/users/{id}/password', { params: { path: { id } }, body: { password } } as never) as never)
 
 export const useUsersQuery = () => useQuery({ queryKey: userKeys.all, queryFn: fetchUsers })
+
+/** Nombre de cada usuario por su id (para leer la bitácora); sin la lista, vacío. */
+export const userNames = (users: UserApi[] | undefined): Record<string, string> => Object.fromEntries((users ?? []).map((u) => [u.id, u.name]))
+
+/**
+ * Los nombres para la bitácora. Usa la misma consulta (y caché) que la pantalla de usuarios; si no se puede leer la
+ * lista (p. ej. sin permiso), la bitácora dice «Usuario no disponible» en vez de mostrar un identificador.
+ */
+export function useUserNames() {
+  const { data } = useUsersQuery()
+  return useMemo(() => userNames(data), [data])
+}
 
 function useUsersMutation<V, R>(mutationFn: (v: V) => Promise<R>) {
   const client = useQueryClient()
