@@ -7,9 +7,9 @@ import { go, useApp } from '../../store/store'
 import { Badge, Button, Card, DataTable, Stat, cx } from '../ui'
 import { QueryState } from '../QueryState'
 import { ReturnFormApi } from '../inventory-api'
-import { fdate, fdatetime } from '../../domain/labels'
+import { fdate, fdatetime, plural, today } from '../../domain/labels'
 import { RETURN_OUTCOME_LABEL, returnSummary } from '../../domain/returnDraft'
-import { DISC_STATUS_API_LABEL, DISC_STATUS_API_TONE, discMillingStats, discTitle } from '../../domain/discsApi'
+import { DISC_STATUS_API_LABEL, DISC_STATUS_API_TONE, discMillingStats, discTitle, periodDuration, periodsOfUse, type UsePeriod } from '../../domain/discsApi'
 import { useDiscAuditQuery, useDiscHistoryQuery, useDiscQuery, type DiscApi, type DiscUseApi } from '../../services/queries/discs'
 import { parseDiscNumber } from '../../domain/numberCorrection'
 import { AuditEntry } from '../history-api/AuditEntry'
@@ -105,7 +105,7 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
             )}
           </QueryState>
         </Card>
-        <Card title="Entregas y devoluciones" icon={History}>
+        <Card title="Periodos de uso" icon={History}>
           <QueryState
             query={history}
             isEmpty={(h) => !h.uses.length}
@@ -113,13 +113,22 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
             emptyTitle="Aún no se ha entregado"
             emptyBody="Se entrega desde Inventario, con su número ya asignado."
           >
-            {(h) => (
-              <ul className="space-y-2 text-sm">
-                {h.uses.map((u) => (
-                  <UseRow key={u.deliveredAt} u={u} />
-                ))}
-              </ul>
-            )}
+            {(h) => {
+              // Un disco reutilizable vuelve a disponible con el mismo número: cada entrega abre un periodo nuevo (P4).
+              const { periods, totalDays } = periodsOfUse(h.uses, today())
+              return (
+                <>
+                  <p className="mb-2 text-xs text-ink-3">
+                    {plural(periods.length, 'uso', 'usos')} · {plural(totalDays, 'día', 'días')} en uso
+                  </p>
+                  <ul className="space-y-2 text-sm">
+                    {periods.map((p) => (
+                      <UseRow key={p.use.deliveredAt} p={p} total={periods.length} />
+                    ))}
+                  </ul>
+                </>
+              )
+            }}
           </QueryState>
         </Card>
       </div>
@@ -200,9 +209,13 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
   )
 }
 
-function UseRow({ u }: { u: DiscUseApi }) {
+function UseRow({ p, total }: { p: UsePeriod<DiscUseApi>; total: number }) {
+  const u = p.use
   return (
     <li className="rounded-xl bg-canvas px-3 py-2">
+      <p className="text-xs font-semibold text-ink-2">
+        Uso {p.cycle} de {total} · {periodDuration(p.days, p.ongoing)}
+      </p>
       <p>
         Entregado a <b>{u.recipient}</b> el {fdatetime(u.deliveredAt)} <span className="text-ink-3">por {u.deliveredBy}</span>
       </p>

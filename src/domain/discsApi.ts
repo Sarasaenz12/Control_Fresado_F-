@@ -55,3 +55,42 @@ export function discMillingStats(m: { verifications: MillingRow[]; reprocesses: 
   const sum = (rows: MillingRow[]) => rows.reduce((t, r) => t + r.pieces, 0)
   return { jobs: v.length, pieces: sum(v), orders: new Set(v.map((r) => r.orderId)).size, remade: sum(active(m.reprocesses)) }
 }
+
+// ---------- Periodos de uso (P4: un disco reutilizable puede tener varios ciclos) ----------
+
+/** Día local (`AAAA-MM-DD`) de un instante del servidor; un día que ya viene así se deja igual. */
+function localDay(iso: string) {
+  if (iso.length === 10) return iso
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+const daysBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000))
+
+export interface UsePeriod<U> {
+  use: U
+  /** Número del uso contado desde el primero (1 = la primera entrega). */
+  cycle: number
+  /** Días desde la entrega hasta la devolución, o hasta hoy si sigue en uso (como el reporte de tiempos de uso). */
+  days: number
+  ongoing: boolean
+}
+
+/** Los usos llegan del más reciente al más antiguo: se numeran desde el primero y se suman sus días. */
+export function periodsOfUse<U extends { deliveredAt: string; endedOn: string | null }>(uses: U[], today: string) {
+  const periods: UsePeriod<U>[] = uses.map((use, i) => ({
+    use,
+    cycle: uses.length - i,
+    days: daysBetween(localDay(use.deliveredAt), use.endedOn ?? today),
+    ongoing: use.endedOn === null,
+  }))
+  return { periods, totalDays: periods.reduce((a, p) => a + p.days, 0) }
+}
+
+/** `8 días`, `el mismo día`; si sigue en uso, `lleva 6 días` o `desde hoy`. */
+export function periodDuration(days: number, ongoing: boolean) {
+  if (days === 0) return ongoing ? 'desde hoy' : 'el mismo día'
+  const n = `${days} ${days === 1 ? 'día' : 'días'}`
+  return ongoing ? `lleva ${n}` : n
+}

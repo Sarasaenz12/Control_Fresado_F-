@@ -45,6 +45,7 @@ function server(routes: Record<string, unknown>) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   toast.mockReset()
 })
@@ -98,6 +99,9 @@ describe('DiscDetailFromApi', () => {
   }
 
   it('muestra el disco, su ingreso, sus entregas y sus fresados; lo revertido no suma', async () => {
+    // Solo se fija la fecha (no los temporizadores): la duración del uso en curso se cuenta hasta hoy.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-21T12:00:00'))
     server({
       'GET /api/discs/d1': disc('d1', '#228', 'IN_USE', { historicalCode: 'ZR-00175' }),
       'GET /api/discs/d1/history': history,
@@ -113,6 +117,12 @@ describe('DiscDetailFromApi', () => {
     expect(screen.getByText('FV-10')).toBeInTheDocument()
     expect(screen.getByText('Sigue en uso')).toBeInTheDocument()
     expect(screen.getByText(/Devuelto el .* · Reutilizable · registró Camila/)).toBeInTheDocument()
+    // Cada periodo de uso numerado desde el primero, con su duración, y el total.
+    expect(screen.getByText('Periodos de uso')).toBeInTheDocument()
+    expect(screen.getByText('2 usos · 14 días en uso')).toBeInTheDocument()
+    expect(screen.getByText('Uso 2 de 2 · lleva 6 días')).toBeInTheDocument()
+    expect(screen.getByText('Uso 1 de 2 · 8 días')).toBeInTheDocument()
+    vi.useRealTimers()
     expect((await screen.findAllByText(/Revertido: Disco equivocado/)).length).toBeGreaterThan(0)
     const stat = (label: string) => screen.getByText(label).nextElementSibling?.textContent
     expect(stat('Fresados vigentes')).toBe('1')
