@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { AUDIT_ACTION_LABEL, auditActor, auditChanges, auditParams, auditRangeError, entityLabel } from './historyApi'
+
+describe('auditParams', () => {
+  it('pasa la página a límite y desplazamiento, y omite los filtros vacíos', () => {
+    expect(auditParams({ page: 2, pageSize: 20, action: '', from: '2026-12-01' })).toEqual({ limit: 20, offset: 40, from: '2026-12-01' })
+  })
+
+  it('incluye la acción y el día final cuando se eligen', () => {
+    expect(auditParams({ page: 0, pageSize: 20, action: 'DISC_DELIVERED', to: '2026-12-19' })).toEqual({
+      limit: 20,
+      offset: 0,
+      action: 'DISC_DELIVERED',
+      to: '2026-12-19',
+    })
+  })
+})
+
+describe('auditRangeError', () => {
+  it('rechaza un periodo con la fecha inicial después de la final, igual que el servidor', () => {
+    expect(auditRangeError({ from: '2026-12-20', to: '2026-12-01' })).toBe('La fecha inicial no puede ser posterior a la final.')
+  })
+
+  it('acepta un periodo válido, abierto o vacío', () => {
+    expect(auditRangeError({ from: '2026-12-01', to: '2026-12-01' })).toBeNull()
+    expect(auditRangeError({ from: '2026-12-01' })).toBeNull()
+    expect(auditRangeError({})).toBeNull()
+  })
+})
+
+describe('nombres', () => {
+  it('cada acción conocida tiene nombre y una desconocida se muestra tal cual', () => {
+    expect(AUDIT_ACTION_LABEL.DISC_RETURNED).toBe('Disco devuelto')
+    expect(entityLabel('Disc')).toBe('Disco')
+    expect(entityLabel('Otra')).toBe('Otra')
+  })
+
+  it('sin persona, la acción la hizo el sistema', () => {
+    expect(auditActor({ actorName: 'Camila' })).toBe('Camila')
+    expect(auditActor({ actorName: null })).toBe('Sistema')
+  })
+})
+
+describe('auditChanges', () => {
+  it('lista solo los campos que cambiaron, con su valor anterior y el nuevo', () => {
+    expect(auditChanges({ before: { status: 'AVAILABLE', number: '#228' }, after: { status: 'IN_USE', number: '#228' } })).toEqual([
+      { field: 'status', before: 'AVAILABLE', after: 'IN_USE' },
+    ])
+  })
+
+  it('una creación muestra lo nuevo y una eliminación lo anterior', () => {
+    expect(auditChanges({ before: null, after: { name: 'Ivoclar' } })).toEqual([{ field: 'name', before: null, after: 'Ivoclar' }])
+    expect(auditChanges({ before: { area: 'LAB' }, after: null })).toEqual([{ field: 'area', before: 'LAB', after: null }])
+  })
+
+  it('compara objetos y listas por su contenido y los convierte en texto', () => {
+    expect(auditChanges({ before: { tags: ['a'] }, after: { tags: ['a'] } })).toEqual([])
+    expect(auditChanges({ before: { tags: ['a'] }, after: { tags: ['a', 'b'] } })).toEqual([{ field: 'tags', before: '["a"]', after: '["a","b"]' }])
+  })
+})

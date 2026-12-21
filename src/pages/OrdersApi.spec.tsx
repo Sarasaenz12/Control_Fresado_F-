@@ -12,6 +12,7 @@ import { DiscsPage } from './Discs'
 import { Dashboard } from './Dashboard'
 import { ReportsPage } from './Reports'
 import { ChartBuilder, MyChartsPage } from './ChartBuilder'
+import { HistoryPage } from './History'
 import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
@@ -214,5 +215,19 @@ describe('OrdersPage con la API', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('La gráfica no existe')).toBeInTheDocument()
+  })
+
+  it('el historial sale de la bitácora del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <HistoryPage />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Sin eventos')).toBeInTheDocument()
+    expect(screen.queryByText('Registros de fresado')).not.toBeInTheDocument()
   })
 })

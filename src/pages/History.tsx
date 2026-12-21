@@ -8,10 +8,17 @@ import { HistoryFilters, RecordsTable } from '../components/history'
 import { EV_LABEL } from '../domain/labels'
 import { filterHistoryEvents, filterHistoryRecords } from '../domain/historyView'
 import { exportRecordsXlsx } from '../services/exporter'
+import { USE_API } from '../services/dataSource'
+import { HistoryFromApi } from '../components/history-api'
 
 const PAGE = 20
 
+/** En modo API el historial es la bitácora del servidor; en local, los eventos y registros del prototipo. */
 export function HistoryPage() {
+  return USE_API ? <HistoryFromApi /> : <HistoryLocalPage />
+}
+
+function HistoryLocalPage() {
   const { s, act, toast } = useApp()
   const [tab, setTab] = useState<'eventos' | 'registros'>('eventos')
   const [q, setQ] = useState('')
