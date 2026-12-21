@@ -4,6 +4,7 @@ import {
   STATE_LABEL,
   boardTotals,
   filterBoard,
+  isLate,
   moveOptions,
   reopenReasonError,
   type BoardApi,
@@ -17,6 +18,7 @@ const card = (over: Partial<BoardCardApi> = {}): BoardCardApi => ({
   area: 'LAB',
   priority: 'NORMAL',
   receivedAt: '2026-12-19T15:00:00.000Z',
+  dueDate: '2026-12-23',
   procedureId: 'p1',
   workType: 'Corona',
   pieces: 2,
@@ -90,5 +92,14 @@ describe('boardTotals', () => {
       READY: { cards: 1, pieces: 1 },
       DELIVERED: { cards: 0, pieces: 0 },
     })
+  })
+})
+
+describe('isLate', () => {
+  it('atrasada si la fecha comprometida ya pasó y no se ha entregado', () => {
+    expect(isLate('IN_PRODUCTION', card(), '2026-12-24')).toBe(true)
+    expect(isLate('READY', card(), '2026-12-23')).toBe(false)
+    expect(isLate('RECEIVED', card(), '2026-12-22')).toBe(false)
+    expect(isLate('DELIVERED', card(), '2026-12-30')).toBe(false)
   })
 })

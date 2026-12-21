@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
+import { fdate } from '../../domain/labels'
 import { ProductionBoardFromApi } from '.'
 
 const toast = vi.fn()
@@ -17,6 +18,7 @@ const card = (procedureId: string, over: object = {}) => ({
   area: 'LAB',
   priority: 'NORMAL',
   receivedAt: '2026-12-19T15:00:00.000Z',
+  dueDate: '2099-12-31',
   procedureId,
   workType: 'Corona',
   pieces: 2,
@@ -28,10 +30,10 @@ const card = (procedureId: string, over: object = {}) => ({
 /** Servidor simulado del tablero: mover una tarjeta la cambia de columna; `fail` hace fallar el siguiente movimiento. */
 function server() {
   const board: Record<string, ReturnType<typeof card>[]> = {
-    RECEIVED: [card('p1', { priority: 'PRIME' }), card('p2', { workType: 'Puente', client: 'Otro', area: 'CLINIC' })],
+    RECEIVED: [card('p1', { priority: 'PRIME' }), card('p2', { workType: 'Puente', client: 'Otro', area: 'CLINIC', dueDate: '2000-01-03' })],
     IN_PRODUCTION: [card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' }), card('p4')],
     READY: [],
-    DELIVERED: [card('p5', { workType: 'Puente' })],
+    DELIVERED: [card('p5', { workType: 'Puente', dueDate: '2000-01-03' })],
   }
   const state = { fail: false, moves: [] as unknown[] }
   vi.stubGlobal(
@@ -71,6 +73,17 @@ describe('ProductionBoardFromApi', () => {
     expect(within(column('Recibida')).getByText('2 tarjetas · 4 piezas')).toBeInTheDocument()
     expect(within(cardOf('Orden 00001')).getByText('Prime')).toBeInTheDocument()
     expect(within(column('Lista')).getByText('Sin tarjetas')).toBeInTheDocument()
+  })
+
+  it('cada tarjeta muestra su compromiso; la vencida sin entregar dice «Atrasada»', async () => {
+    server()
+    renderWithQueries(<ProductionBoardFromApi />)
+    await screen.findByText('Orden 00002')
+    expect(within(cardOf('Orden 00002')).getByText(/Compromiso/)).toHaveTextContent(fdate('2000-01-03'))
+    expect(within(cardOf('Orden 00002')).getByText('Atrasada')).toBeInTheDocument()
+    expect(within(cardOf('Orden 00001')).queryByText('Atrasada')).not.toBeInTheDocument()
+    // Entregada fuera de plazo: ya no está atrasada.
+    expect(within(cardOf('Orden 00005')).queryByText('Atrasada')).not.toBeInTheDocument()
   })
 
   it('lo pendiente de cotización se ve pero no tiene botón para avanzar', async () => {

@@ -18,11 +18,19 @@ export interface OrderListQuery {
   priority: OrderPriorityApi | ''
   /** Solo las que tienen algún procedimiento esperando cotización. */
   pendingQuote: boolean
+  /** `recent` = recibidas más recientemente primero; `urgency` = Prime primero y luego la fecha comprometida más cercana. */
+  sort: OrderSortApi
   /** Página, desde 0. */
   page: number
 }
 
-export const EMPTY_ORDER_QUERY: OrderListQuery = { text: '', area: '', priority: '', pendingQuote: false, page: 0 }
+export type OrderSortApi = 'recent' | 'urgency'
+export const ORDER_SORT_OPTIONS: { value: OrderSortApi; label: string }[] = [
+  { value: 'recent', label: 'Más recientes' },
+  { value: 'urgency', label: 'Más urgentes' },
+]
+
+export const EMPTY_ORDER_QUERY: OrderListQuery = { text: '', area: '', priority: '', pendingQuote: false, sort: 'recent', page: 0 }
 
 /** Parámetros de `GET /api/orders`: el servidor busca el número y el cliente por coincidencia parcial. */
 export function orderListParams(q: OrderListQuery) {
@@ -32,6 +40,8 @@ export function orderListParams(q: OrderListQuery) {
     ...(q.area && { area: q.area }),
     ...(q.priority && { priority: q.priority }),
     ...(q.pendingQuote && { authorization: 'PENDING_QUOTE' as const }),
+    // `recent` es el orden por defecto del servidor: solo se pide el otro.
+    ...(q.sort === 'urgency' && { sort: 'urgency' as const }),
     limit: PAGE_SIZE,
     offset: q.page * PAGE_SIZE,
   }

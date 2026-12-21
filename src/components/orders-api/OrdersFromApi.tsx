@@ -11,6 +11,7 @@ import {
   AREA_LABEL,
   dueTone,
   EMPTY_ORDER_QUERY,
+  ORDER_SORT_OPTIONS,
   orderListParams,
   pageInfo,
   PAYMENT_LABEL,
@@ -32,7 +33,7 @@ export function OrdersFromApi() {
   const set = (p: Partial<OrderListQuery>) => setQ((x) => ({ ...x, page: 0, ...p }))
   const query = useOrdersQuery(orderListParams(q))
   const day = today()
-  const filtered = q.text.trim() !== '' || q.area !== '' || q.priority !== '' || q.pendingQuote
+  const filtered = q.text.trim() !== '' || q.area !== '' || q.priority !== '' || q.pendingQuote || q.sort !== EMPTY_ORDER_QUERY.sort
 
   return (
     <div className="card">
@@ -58,6 +59,13 @@ export function OrdersFromApi() {
           <input type="checkbox" checked={q.pendingQuote} onChange={(e) => set({ pendingQuote: e.target.checked })} />
           Con cotización pendiente
         </label>
+        <Select
+          aria-label="Orden"
+          value={q.sort}
+          onChange={(v) => set({ sort: v as OrderListQuery['sort'] })}
+          options={ORDER_SORT_OPTIONS}
+          className="sm:w-40"
+        />
         {filtered && (
           <Button variant="ghost" onClick={() => setQ(EMPTY_ORDER_QUERY)}>
             Limpiar

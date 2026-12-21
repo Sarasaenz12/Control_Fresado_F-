@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AREA_LABEL, dueTone, EMPTY_ORDER_QUERY, orderListParams, pageInfo, PAGE_SIZE, PAYMENT_LABEL, PRIORITY_LABEL } from './orderListApi'
+import { AREA_LABEL, dueTone, EMPTY_ORDER_QUERY, orderListParams, ORDER_SORT_OPTIONS, pageInfo, PAGE_SIZE, PAYMENT_LABEL, PRIORITY_LABEL } from './orderListApi'
 
 describe('orderListParams', () => {
   it('sin filtros pide la primera página', () => {
@@ -11,13 +11,22 @@ describe('orderListParams', () => {
     expect(orderListParams({ ...EMPTY_ORDER_QUERY, text: '   ' })).not.toHaveProperty('client')
   })
   it('área, prioridad, cotización pendiente y página', () => {
-    expect(orderListParams({ text: '', area: 'CLINIC', priority: 'PRIME', pendingQuote: true, page: 2 })).toEqual({
+    expect(orderListParams({ text: '', area: 'CLINIC', priority: 'PRIME', pendingQuote: true, sort: 'recent', page: 2 })).toEqual({
       area: 'CLINIC',
       priority: 'PRIME',
       authorization: 'PENDING_QUOTE',
       limit: PAGE_SIZE,
       offset: 2 * PAGE_SIZE,
     })
+  })
+})
+
+describe('orden de la lista', () => {
+  it('por defecto, las más recientes (el servidor no necesita el parámetro); «Más urgentes» pide sort=urgency', () => {
+    expect(EMPTY_ORDER_QUERY.sort).toBe('recent')
+    expect(orderListParams(EMPTY_ORDER_QUERY)).not.toHaveProperty('sort')
+    expect(orderListParams({ ...EMPTY_ORDER_QUERY, sort: 'urgency' })).toMatchObject({ sort: 'urgency' })
+    expect(ORDER_SORT_OPTIONS.map((o) => o.label)).toEqual(['Más recientes', 'Más urgentes'])
   })
 })
 
