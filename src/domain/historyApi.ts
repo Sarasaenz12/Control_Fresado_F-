@@ -1,0 +1,83 @@
+// ===== Historial y auditoría leídos del servidor (puro) =====
+// La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
+// entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
+
+/** Nombres de las acciones que el backend audita (`AUDIT_ACTIONS` en `audit-entry.ts`). */
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  DISC_NUMBER_ASSIGNED: 'Número de disco asignado',
+  DISC_NUMBER_CORRECTED: 'Número de disco corregido',
+  DISC_HISTORICAL_CODE_SET: 'Código histórico registrado',
+  DISC_DELIVERED: 'Disco entregado',
+  DISC_RETURNED: 'Disco devuelto',
+  INTAKE_CREATED: 'Ingreso de discos',
+  INTAKE_ATTACHMENT_SET: 'Factura adjuntada al ingreso',
+  CATALOG_ITEM_CREATED: 'Opción de catálogo creada',
+  CATALOG_ITEM_UPDATED: 'Opción de catálogo editada',
+  REFERENCE_CREATED: 'Referencia creada',
+  REFERENCE_UPDATED: 'Referencia editada',
+  ORDER_CREATED: 'Orden creada',
+  ORDER_PAYMENT_SYNCED: 'Pago de la orden sincronizado',
+  ORDER_PROCEDURE_AUTHORIZATION_CHANGED: 'Autorización de procedimiento cambiada',
+  ORDER_AREA_CHANGED: 'Área de la orden cambiada',
+  ORDER_DOCUMENT_ATTACHED: 'Documento adjuntado a la orden',
+  ORDER_DOCUMENT_LINKED: 'Documento asociado a la orden',
+  VERIFICATION_CREATED: 'Fresado verificado',
+  VERIFICATION_REVERTED: 'Verificación revertida',
+  REPROCESS_CREATED: 'Reproceso registrado',
+  REPROCESS_REVERTED: 'Reproceso revertido',
+  PRODUCTION_STATE_CHANGED: 'Estado de producción cambiado',
+  USER_CREATED: 'Usuario creado',
+  USER_UPDATED: 'Usuario editado',
+}
+
+const ENTITY_LABEL: Record<string, string> = {
+  Disc: 'Disco',
+  Intake: 'Ingreso',
+  CatalogItem: 'Catálogo',
+  Reference: 'Referencia',
+  Order: 'Orden',
+  Verification: 'Verificación',
+  Reprocess: 'Reproceso',
+  User: 'Usuario',
+}
+
+/** Nombre del tipo de registro; uno que el frontend aún no conoce se muestra tal cual en vez de esconderse. */
+export const entityLabel = (entity: string) => ENTITY_LABEL[entity] ?? entity
+
+/** Sin persona (`actorName` nulo) la acción la hizo el sistema: una sincronización o una tarea. */
+export const auditActor = (e: { actorName: string | null }) => e.actorName ?? 'Sistema'
+
+export interface AuditFilter {
+  action?: string
+  /** Días `AAAA-MM-DD` en la zona del laboratorio, inclusive. */
+  from?: string
+  to?: string
+}
+
+/** Parámetros de `GET /api/audit`: la página pasa a límite y desplazamiento; los filtros vacíos no se envían. */
+export function auditParams({ page, pageSize, ...f }: AuditFilter & { page: number; pageSize: number }) {
+  const filters = Object.fromEntries(Object.entries(f).filter(([, v]) => v)) as AuditFilter
+  return { limit: pageSize, offset: page * pageSize, ...filters }
+}
+
+/** La misma validación del servidor, para avisar antes de pedir: un periodo no puede terminar antes de empezar. */
+export function auditRangeError(f: Pick<AuditFilter, 'from' | 'to'>): string | null {
+  return f.from && f.to && f.from > f.to ? 'La fecha inicial no puede ser posterior a la final.' : null
+}
+
+export interface AuditChange {
+  field: string
+  before: unknown
+  after: unknown
+}
+
+type Snapshot = Record<string, unknown> | null
+
+// Los objetos y listas se comparan y muestran como texto; los valores simples quedan como vienen.
+const plain = (v: unknown) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : v)
+
+/** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
+export function auditChanges({ before, after }: { before: Snapshot; after: Snapshot }): AuditChange[] {
+  const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
+  return fields.map((field) => ({ field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) })).filter((c) => c.before !== c.after)
+}
