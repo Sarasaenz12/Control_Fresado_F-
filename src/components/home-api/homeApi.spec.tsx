@@ -59,7 +59,25 @@ const stockRow = (id: string, available: number, lowStock: boolean) => ({
   lowStock,
 })
 
+const emptyBoard = { RECEIVED: [], IN_PRODUCTION: [], READY: [], DELIVERED: [] }
+const boardCard = (orderId: string, orderNumber: string, dueDate: string) => ({
+  orderId,
+  orderNumber,
+  client: 'Clínica Demo',
+  area: 'LAB',
+  priority: 'NORMAL',
+  receivedAt: '2026-12-01T10:00:00Z',
+  dueDate,
+  procedureId: `${orderId}-p`,
+  workType: 'Corona',
+  pieces: 1,
+  authorization: 'AUTHORIZED',
+  blocked: false,
+})
+
 function server(routes: Record<string, unknown>) {
+  // Sin tablero declarado, uno vacío: el Inicio lo usa para las órdenes atrasadas.
+  routes = { 'GET /api/production/board': emptyBoard, ...routes }
   const fetchMock = vi.fn(async (req: Request) => {
     const body = routes[`${req.method} ${new URL(req.url).pathname}`]
     if (body === undefined) return json(200, [])
@@ -102,6 +120,26 @@ describe('HomeFromApi', () => {
     expect(screen.getByTestId('chart')).toHaveTextContent('14/12=2 15/12=3')
     await user.selectOptions(screen.getByLabelText('Periodo'), 'anio')
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([r]) => new URL((r as Request).url).searchParams.get('from')?.endsWith('-01-01'))).toBe(true))
+  })
+
+  it('avisa las órdenes atrasadas (compromiso vencido y sin entregar), la más vencida primero', async () => {
+    server({
+      'GET /api/verification/overview': overview([]),
+      'GET /api/reports/consolidated': consolidated,
+      'GET /api/production/board': {
+        ...emptyBoard,
+        RECEIVED: [boardCard('o2', '00002', '2000-01-05')],
+        IN_PRODUCTION: [boardCard('o1', '00001', '2000-01-03')],
+        DELIVERED: [boardCard('o3', '00003', '2000-01-01')],
+      },
+    })
+    renderWithQueries(<HomeFromApi name="Camila" />)
+    const rows = await screen.findAllByText(/^0000[123] · Clínica Demo$/)
+    expect(rows.map((r) => r.textContent)).toEqual(['00001 · Clínica Demo', '00002 · Clínica Demo'])
+    expect(screen.getAllByText(/^Compromiso .* · 1 procedimiento\(s\) sin entregar$/)).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Atrasadas · 2' })).toBeInTheDocument()
+    expect(rows[0].closest('a')).toHaveAttribute('href', '#/ordenes/o1')
+    expect(screen.queryByText('Nada pendiente por ahora.')).not.toBeInTheDocument()
   })
 
   it('sin nada pendiente lo dice', async () => {
