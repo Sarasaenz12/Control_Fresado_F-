@@ -1,0 +1,91 @@
+name: E2E
+
+# Pruebas de punta a punta (issue #7): la app real en Chromium contra el backend de `dev` con una base efímera.
+# Es opcional: no es un check requerido para fusionar. Corre en cada PR y se puede lanzar a mano.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      backend_ref:
+        description: Rama del backend contra la que se prueba
+        default: dev
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vantia
+          POSTGRES_HOST_AUTH_METHOD: trust # base efímera del runner, sin credenciales en el repo
+          POSTGRES_DB: vantia_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vantia -d vantia_e2e"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://vantia@localhost:5432/vantia_e2e?schema=public
+      CORS_ORIGIN: http://localhost:5173
+      E2E_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Backend (repositorio público)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Sarasaenz12/Control_Fresado_B
+          ref: ${{ inputs.backend_ref || 'dev' }}
+          path: backend
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+      # Secretos de un solo uso para esta ejecución: ni la contraseña de la semilla ni los de sesión existen fuera de ella.
+      - name: Generar secretos efímeros
+        run: |
+          pw="$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "SEED_PASSWORD=$pw" >> "$GITHUB_ENV"
+          echo "E2E_PASSWORD=$pw" >> "$GITHUB_ENV"
+          echo "JWT_ACCESS_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "JWT_REFRESH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Preparar y arrancar el backend
+        working-directory: backend
+        run: |
+          npm ci --ignore-scripts
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run prisma:seed
+          npm run build
+          nohup node dist/main > ../backend.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:3000/api/health && exit 0; sleep 1; done
+          cat ../backend.log; exit 1
+      - run: npm ci --ignore-scripts
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de punta a punta
+        run: npx playwright test
+      - name: Reporte y registro del backend
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-reporte
+          path: |
+            playwright-report/
+            test-results/
+            backend.log
+          retention-days: 7

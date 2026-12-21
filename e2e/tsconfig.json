@@ -1,0 +1,14 @@
+{
+  "//": "Tipos de las pruebas de punta a punta (Node + Playwright); la app usa ../tsconfig.json.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [".", "../playwright.config.ts"]
+}
