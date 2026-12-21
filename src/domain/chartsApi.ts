@@ -78,3 +78,37 @@ export function stockPoints(stock: { items: StockItem[] }, dimension: ChartDimen
   for (const i of stock.items) byMaterial.set(i.material, (byMaterial.get(i.material) ?? 0) + i.available)
   return [...byMaterial].map(([material, value]) => ({ key: material, label: material, value }))
 }
+
+// ---------- Excel de una gráfica ----------
+
+/** Excel limita el nombre de la hoja a 31 caracteres y no admite `: \ / ? * [ ]`. */
+const sheetName = (name: string) =>
+  name
+    .replace(/[:\\/?*[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 31)
+    .trim() || 'Gráfica'
+
+const fileSafe = (name: string) => name.replace(/[^\wáéíóúñü-]+/gi, '_').replace(/^_+|_+$/g, '') || 'grafica'
+
+/**
+ * La hoja de Excel de una gráfica: los mismos puntos que se dibujan (agrupación y valor) y el total. Solo conteos por
+ * día, área, material, procedimiento o referencia: nunca datos de pacientes. Las piezas llevan el periodo en el nombre
+ * del archivo; los discos disponibles son de ahora.
+ */
+export function chartExcel(
+  c: { name: string; metric: ChartMetricApi; dimension: ChartDimensionApi },
+  points: { label: string; value: number }[],
+  range: { from: string; to: string },
+) {
+  const dim = CHART_DIMENSIONS_API[c.metric].find((d) => d.id === c.dimension)!.label
+  const metric = metricOf(c.metric).short
+  const total = points.reduce((a, p) => a + p.value, 0)
+  const period = c.metric === 'VALID_PIECES' ? `_${range.from}_${range.to}` : ''
+  return {
+    sheet: sheetName(c.name),
+    rows: [...points.map((p) => ({ [dim]: p.label, [metric]: p.value })), { [dim]: 'Total', [metric]: total }],
+    fileName: `${fileSafe(c.name)}${period}.xlsx`,
+  }
+}

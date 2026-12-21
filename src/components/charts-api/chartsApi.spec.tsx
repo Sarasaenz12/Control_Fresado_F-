@@ -26,6 +26,14 @@ vi.mock('../charts', () => ({
   ),
 }))
 
+const saved: { wb: { sheets: { name: string; rows: unknown[] }[] }; name: string }[] = []
+vi.mock('../../services/spreadsheet', async (orig) => ({
+  ...(await orig<object>()),
+  saveWorkbook: vi.fn(async (wb: (typeof saved)[number]['wb'], name: string) => {
+    saved.push({ wb, name })
+  }),
+}))
+
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const consolidated = {
   from: '2026-01-01',
@@ -98,6 +106,25 @@ describe('MyChartsFromApi', () => {
     expect(await screen.findByText('Aún no tienes gráficas')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Nueva gráfica' })[0])
     expect(go).toHaveBeenCalledWith('/graficas/nueva')
+  })
+
+  it('exporta a Excel los mismos datos que muestra la gráfica, con el periodo en el nombre', async () => {
+    saved.length = 0
+    const { user } = renderWithQueries(<MyChartsFromApi />)
+    expect(await screen.findByText('pie: Laboratorio=4')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Exportar Por área a Excel' }))
+    await vi.waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0].wb.sheets).toEqual([
+      {
+        name: 'Por área',
+        rows: [
+          { Área: 'Laboratorio', Piezas: 4 },
+          { Área: 'Total', Piezas: 4 },
+        ],
+      },
+    ])
+    expect(saved[0].name).toMatch(/^Por_área_\d{4}-01-01_\d{4}-\d{2}-\d{2}\.xlsx$/)
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Excel generado' }))
   })
 
   it('si no se puede eliminar lo dice', async () => {

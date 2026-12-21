@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHART_DIMENSIONS_API, chartSubtitle, fixDimension, piecesPoints, stockPoints } from './chartsApi'
+import { CHART_DIMENSIONS_API, chartExcel, chartSubtitle, fixDimension, piecesPoints, stockPoints } from './chartsApi'
 
 const consolidated = {
   from: '2026-12-01',
@@ -77,5 +77,39 @@ describe('Mis gráficas desde el servidor', () => {
   it('subtítulo: métrica y agrupación', () => {
     expect(chartSubtitle({ metric: 'VALID_PIECES', dimension: 'AREA' })).toBe('Piezas válidas · por área')
     expect(chartSubtitle({ metric: 'AVAILABLE_DISCS', dimension: 'MATERIAL' })).toBe('Discos disponibles (ahora) · por material')
+  })
+})
+
+describe('Excel de una gráfica', () => {
+  const points = [
+    { key: 'LAB', label: 'Laboratorio', value: 4 },
+    { key: 'CLINIC', label: 'Clínica', value: 2 },
+  ]
+
+  it('una fila por punto de la gráfica, con la agrupación y la métrica como encabezados, y el total', () => {
+    const x = chartExcel({ name: 'Por área', metric: 'VALID_PIECES', dimension: 'AREA' }, points, { from: '2026-01-01', to: '2026-12-21' })
+    expect(x.sheet).toBe('Por área')
+    expect(x.rows).toEqual([
+      { Área: 'Laboratorio', Piezas: 4 },
+      { Área: 'Clínica', Piezas: 2 },
+      { Área: 'Total', Piezas: 6 },
+    ])
+    expect(x.fileName).toBe('Por_área_2026-01-01_2026-12-21.xlsx')
+  })
+
+  it('los discos disponibles son de ahora: el archivo no lleva periodo', () => {
+    const x = chartExcel({ name: 'Stock / material', metric: 'AVAILABLE_DISCS', dimension: 'MATERIAL' }, [{ label: 'Zirconio', value: 3 }], {
+      from: '2026-01-01',
+      to: '2026-12-21',
+    })
+    expect(x.rows[0]).toEqual({ Material: 'Zirconio', Discos: 3 })
+    expect(x.fileName).toBe('Stock_material.xlsx')
+  })
+
+  it('el nombre de la hoja respeta los límites de Excel (31 caracteres, sin : \\ / ? * [ ])', () => {
+    const x = chartExcel({ name: 'Piezas: [día] / semana? mucho más que treinta y un', metric: 'VALID_PIECES', dimension: 'DAY' }, [], { from: 'a', to: 'b' })
+    expect(x.sheet).toBe('Piezas día semana mucho más que')
+    expect(x.sheet.length).toBeLessThanOrEqual(31)
+    expect(x.rows).toEqual([{ Día: 'Total', Piezas: 0 }])
   })
 })
