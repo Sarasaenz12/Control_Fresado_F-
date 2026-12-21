@@ -87,3 +87,23 @@ describe('cambios de número de disco en la bitácora', () => {
     expect(auditChanges({ before: null, after: { series: 'PM', sequence: 10 } })).toEqual([{ field: 'número', before: null, after: 'PM10' }])
   })
 })
+
+describe('discrepancias en la bitácora', () => {
+  it('tienen nombre en español', () => {
+    expect(AUDIT_ACTION_LABEL.DISCREPANCY_DETECTED).toBe('Discrepancia detectada')
+    expect(AUDIT_ACTION_LABEL.DISCREPANCY_RESOLVED).toBe('Discrepancia resuelta automáticamente')
+    expect(entityLabel('OrderProcedure')).toBe('Procedimiento')
+  })
+
+  it('el cambio se lee como piezas válidas y estado, no como campos sueltos', () => {
+    const snap = (valid: number, discrepancy: string | null) => ({ discrepancy, requested: 3, valid, difference: valid - 3 })
+    expect(auditChanges({ before: snap(2, 'SHORTAGE'), after: snap(3, null) })).toEqual([
+      { field: 'válidas', before: 2, after: 3 },
+      { field: 'estado', before: 'Falta 1', after: 'Completo' },
+    ])
+    expect(auditChanges({ before: snap(4, 'EXCESS'), after: snap(0, null) })).toEqual([
+      { field: 'válidas', before: 4, after: 0 },
+      { field: 'estado', before: 'Sobra 1', after: 'Sin verificar' },
+    ])
+  })
+})
