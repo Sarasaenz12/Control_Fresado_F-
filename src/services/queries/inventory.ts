@@ -73,6 +73,9 @@ export interface ReferenceOption {
   id: string
   /** Medida corta: `98×18 A2`. */
   name: string
+  /** Tamaño en milímetros (para ofrecer los tamaños que existen al filtrar existencias). */
+  diameter: number
+  height: number
   material: string
   brand: string
   discType: string
