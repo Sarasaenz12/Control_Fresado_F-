@@ -9,7 +9,8 @@ import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { AUTHORIZATION_LABEL, otherArea, procedureSummary, type AuthorizationApi } from '../../domain/orderDetailApi'
 import { VerificationFromApi } from './VerificationFromApi'
-import { useChangeArea, useOrderQuery, useSetAuthorization, type OrderApi, type ProcedureApi } from '../../services/queries/orders'
+import { AuditEntry } from '../history-api'
+import { useChangeArea, useOrderHistoryQuery, useOrderQuery, useSetAuthorization, type OrderApi, type ProcedureApi } from '../../services/queries/orders'
 
 const DUE_CLASS = { bad: 'text-bad', warn: 'text-warn', none: '' } as const
 const AUTH_OPTIONS = Object.entries(AUTHORIZATION_LABEL).map(([value, label]) => ({ value, label }))
@@ -72,6 +73,7 @@ function OrderView({ o }: { o: OrderApi }) {
       <div className="mt-4">
         <VerificationFromApi orderId={o.id} />
       </div>
+      <OrderHistory o={o} />
       <AreaModal o={o} open={areaOpen} onClose={() => setAreaOpen(false)} />
     </>
   )
@@ -157,5 +159,25 @@ function AreaModal({ o, open, onClose }: { o: OrderApi; open: boolean; onClose: 
         </div>
       )}
     </Modal>
+  )
+}
+
+/** Historial de la orden (P9d: el cambio de área queda con antes, después, quién y cuándo), de lo más reciente a lo más antiguo. */
+function OrderHistory({ o }: { o: OrderApi }) {
+  const query = useOrderHistoryQuery(o)
+  return (
+    <div role="region" aria-label="Historial de la orden" className="mt-4">
+      <Card title="Historial de la orden" subtitle="Creación, área, pago, autorización y estado de producción. No se edita ni se borra." pad={false}>
+        <QueryState query={query} isEmpty={(h) => !h.length} loadingLabel="Cargando historial…" emptyTitle="Sin movimientos registrados">
+          {(h) => (
+            <ul>
+              {h.map((e) => (
+                <AuditEntry key={e.id} e={e} />
+              ))}
+            </ul>
+          )}
+        </QueryState>
+      </Card>
+    </div>
   )
 }
