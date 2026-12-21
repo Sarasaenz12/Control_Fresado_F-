@@ -89,6 +89,46 @@ export function createApi({ baseUrl, fetch: fetchImpl, onSessionExpired }: ApiOp
       if (result.error !== undefined || !result.response.ok) throw toApiError(result.error, result.response.status)
       return result.data as T
     },
+    /**
+     * Sube un formulario (multipart) informando el avance en porcentaje. Va por XMLHttpRequest porque `fetch` no
+     * informa el avance de lo que se envía. Mismo token, mismas cookies y misma renovación ante un 401.
+     */
+    async upload<T>(method: 'POST' | 'PUT', path: string, form: FormData, onProgress?: (percent: number) => void): Promise<T> {
+      let res = await sendForm(method, `${root}${path}`, form, accessToken, onProgress)
+      if (res.status === 401) {
+        if (await refreshSession()) res = await sendForm(method, `${root}${path}`, form, accessToken, onProgress)
+        else {
+          accessToken = null
+          onSessionExpired?.()
+        }
+      }
+      if (res.status < 200 || res.status >= 300) throw toApiError(res.body, res.status)
+      return res.body as T
+    },
+  }
+}
+
+/** Un envío con XMLHttpRequest: resuelve con el estado y el cuerpo (JSON si lo hay); sin red, `ApiError` de conexión. */
+function sendForm(method: string, url: string, form: FormData, token: string | null, onProgress?: (percent: number) => void) {
+  return new Promise<{ status: number; body: unknown }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open(method, url)
+    xhr.withCredentials = true
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
+    }
+    xhr.onload = () => resolve({ status: xhr.status, body: parseJson(xhr.responseText) })
+    xhr.onerror = () => reject(toApiError(new TypeError('network')))
+    xhr.send(form)
+  })
+}
+
+const parseJson = (text: string): unknown => {
+  try {
+    return text ? JSON.parse(text) : undefined
+  } catch {
+    return undefined
   }
 }
 
