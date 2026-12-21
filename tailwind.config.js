@@ -17,6 +17,8 @@ export default {
         info: { DEFAULT: v('info'), bg: v('info-bg') },
         mute: { DEFAULT: v('mute'), bg: v('mute-bg') },
       },
+      // Pantallas táctiles (celular, tableta): los controles crecen a un tamaño cómodo para el dedo sin cambiar el escritorio.
+      screens: { touch: { raw: '(pointer: coarse)' } },
       fontFamily: { sans: ['var(--font)', 'system-ui', 'sans-serif'] },
       borderRadius: { xl: '14px', '2xl': '18px' },
       boxShadow: { card: '0 1px 2px rgb(24 27 35 / 0.04), 0 1px 1px rgb(24 27 35 / 0.03)', pop: '0 12px 32px -8px rgb(24 27 35 / 0.18)' },

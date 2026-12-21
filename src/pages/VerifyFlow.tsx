@@ -1,9 +1,9 @@
 // ===== Flujo central: verificación de fresados (optimizado para celular) =====
 import { useState } from 'react'
-import { ArrowLeft, Check, ChevronRight, Clock, CloudOff, ScanLine } from 'lucide-react'
+import { Check, ChevronRight, Clock, CloudOff, ScanLine } from 'lucide-react'
 import type { OrderLine } from '../models/types'
 import { go, useApp } from '../store/store'
-import { Alert, Button, ConfirmDialog, Stepper } from '../components/ui'
+import { Alert, BackButton, Button, ConfirmDialog, Stepper } from '../components/ui'
 import { clientName, patientName, procName } from '../components/domain'
 import { CalcPanel, DoneScreen, LineChooser, LineHeader, MillingForm, OrderPicker, VerifySummary } from '../components/verify'
 import { diffLabel, isMillable } from '../domain/rules'
@@ -84,10 +84,7 @@ function VerifyFlowLocal({ orderId, lineId }: { orderId: string; lineId?: string
 
   return (
     <div className="mx-auto max-w-5xl anim-in pb-20 md:pb-0">
-      <button onClick={() => go('/ordenes/' + order.id)} className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand">
-        <ArrowLeft className="h-4 w-4" />
-        Orden {order.id}
-      </button>
+      <BackButton onClick={() => go('/ordenes/' + order.id)}>Orden {order.id}</BackButton>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold sm:text-2xl">

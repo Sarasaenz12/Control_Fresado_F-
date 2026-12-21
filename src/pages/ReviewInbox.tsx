@@ -1,8 +1,8 @@
 // ===== Bandeja de revisión documental =====
 import { useState } from 'react'
-import { ArrowLeft, CheckCircle2, FileQuestion, FileText, Link2, SearchX, Trash2 } from 'lucide-react'
+import { CheckCircle2, FileQuestion, FileText, Link2, SearchX, Trash2 } from 'lucide-react'
 import { go, useApp } from '../store/store'
-import { Alert, Button, Card, ConfirmDialog, Empty, PageHeader, Segmented, Tabs, cx } from '../components/ui'
+import { Alert, BackButton, Button, Card, ConfirmDialog, Empty, PageHeader, Segmented, Tabs, cx } from '../components/ui'
 import { OrderPaper } from '../components/domain'
 import { AmbiguousPanel, AssociateModal, CreateFromReview, ReviewCard, SheetsComparison } from '../components/review'
 import { ISSUE_LABEL, fdatetime } from '../domain/labels'
@@ -89,10 +89,7 @@ function ReviewDetailLocal({ id }: { id: string }) {
   const resolved = doc.status !== 'pendiente'
   return (
     <div className="anim-in">
-      <button onClick={() => go('/ordenes/revision')} className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand">
-        <ArrowLeft className="h-4 w-4" />
-        Revisión documental
-      </button>
+      <BackButton onClick={() => go('/ordenes/revision')}>Revisión documental</BackButton>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">{doc.fileName}</h1>

@@ -182,7 +182,7 @@ export function ProductionBoardFromApi() {
           const board = filterBoard(all, f)
           const totals = boardTotals(board)
           return (
-            <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible">
+            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible">
               {PRODUCTION_STATES.map((s) => (
                 <Column key={s} state={s} cards={totals[s].cards} totals={totals[s]}>
                   {board[s].map((c) => (

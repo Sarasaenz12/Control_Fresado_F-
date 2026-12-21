@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import {
   Alert,
+  BackButton,
   Badge,
   Button,
   Card,
@@ -325,5 +326,31 @@ describe('Toasts', () => {
     expect(screen.getByText('Todo bien')).toBeInTheDocument()
     await userEvent.click(screen.getAllByRole('button', { name: 'Cerrar aviso' })[1])
     expect(onDismiss).toHaveBeenCalledWith('2')
+  })
+})
+
+describe('objetivos táctiles en celular (pointer: coarse)', () => {
+  it('BackButton vuelve con un toque y es lo bastante alto en pantallas táctiles', async () => {
+    const onClick = vi.fn()
+    render(<BackButton onClick={onClick}>Discos</BackButton>)
+    const back = screen.getByRole('button', { name: 'Discos' })
+    await userEvent.click(back)
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(back.className).toContain('touch:min-h-10')
+  })
+
+  it('los botones pequeños, los iconos y los segmentos crecen a 40 px en pantallas táctiles', () => {
+    render(
+      <>
+        <Button size="sm">Pequeño</Button>
+        <IconButton icon={Plus} label="Agregar" />
+        <Segmented value="a" onChange={() => {}} options={[{ value: 'a', label: 'Día' }]} />
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Pequeño' }).className).toContain('touch:h-10')
+    expect(screen.getByRole('button', { name: 'Agregar' }).className).toContain('touch:h-10')
+    // Un título largo no debe aplastar el icono (p. ej. «Cerrar» de un diálogo).
+    expect(screen.getByRole('button', { name: 'Agregar' }).className).toContain('shrink-0')
+    expect(screen.getByRole('button', { name: 'Día' }).className).toContain('touch:min-h-10')
   })
 })

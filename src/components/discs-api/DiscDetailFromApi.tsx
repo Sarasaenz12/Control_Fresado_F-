@@ -2,9 +2,9 @@
 // Qué es (número, referencia, estado), de dónde salió (proveedor y factura), por qué manos pasó (entregas y
 // devoluciones) y qué se fresó con él (verificaciones y reprocesos, con su orden). Lo revertido se ve tachado y no suma.
 import { useState } from 'react'
-import { ArrowLeft, ClipboardList, FileText, History, ListChecks, PencilLine, Undo2 } from 'lucide-react'
+import { ClipboardList, FileText, History, ListChecks, PencilLine, Undo2 } from 'lucide-react'
 import { go, useApp } from '../../store/store'
-import { Badge, Button, Card, DataTable, Stat, cx } from '../ui'
+import { BackButton, Badge, Button, Card, DataTable, Stat, cx } from '../ui'
 import { QueryState } from '../QueryState'
 import { ReturnFormApi } from '../inventory-api'
 import { fdate, fdatetime, plural, today } from '../../domain/labels'
@@ -29,12 +29,7 @@ const struck = (r: { revertedAt: string | null }) => cx(r.revertedAt && 'text-in
 
 export function DiscDetailFromApi({ id }: { id: string }) {
   const disc = useDiscQuery(id)
-  const back = (
-    <button onClick={() => go('/discos')} className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-brand">
-      <ArrowLeft className="h-4 w-4" />
-      Discos
-    </button>
-  )
+  const back = <BackButton onClick={() => go('/discos')}>Discos</BackButton>
   return (
     <div className="anim-in">
       {back}

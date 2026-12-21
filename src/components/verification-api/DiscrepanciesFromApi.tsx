@@ -20,8 +20,11 @@ export function DiscrepanciesFromApi() {
   const k = discrepancyKpis(query.data ?? [])
   return (
     <>
-      <div className="mb-4 grid grid-cols-3 gap-3">
-        <Kpi label="Discrepancias" value={query.data ? k.total : '—'} icon={AlertTriangle} tone="bad" />
+      {/* En celular, tres columnas cortaban «Discrepancias»: el total ocupa la fila y faltan/sobran van lado a lado. */}
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="col-span-2 grid sm:col-span-1">
+          <Kpi label="Discrepancias" value={query.data ? k.total : '—'} icon={AlertTriangle} tone="bad" />
+        </div>
         <Kpi label="Piezas que faltan" value={query.data ? k.missing : '—'} icon={ArrowDown} tone="bad" />
         <Kpi label="Piezas que sobran" value={query.data ? k.extra : '—'} icon={ArrowUp} tone="warn" />
       </div>
