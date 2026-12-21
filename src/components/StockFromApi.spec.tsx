@@ -44,14 +44,48 @@ const rows: StockRow[] = [
 ]
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
+/** Servidor simulado: existencias, catálogos de material y color, y referencias con su tamaño. Guarda cada consulta de existencias. */
+function server(stock: StockRow[] = rows, failFirst = false) {
+  const queries: Record<string, string>[] = []
+  let fail = failFirst
+  const fetchMock = vi.fn(async (req: Request) => {
+    const url = new URL(req.url)
+    if (url.pathname === '/api/inventory/stock') {
+      if (fail) {
+        fail = false
+        return json(403, { status: 403, code: 'FORBIDDEN', message: 'x' })
+      }
+      queries.push(Object.fromEntries(url.searchParams))
+      return json(200, stock)
+    }
+    if (url.pathname.endsWith('/materials'))
+      return json(200, [
+        { id: 'm1', name: 'Zirconio', active: true },
+        { id: 'm2', name: 'PMMA', active: true },
+      ])
+    if (url.pathname.endsWith('/colors')) return json(200, [{ id: 'c1', name: 'A2', active: true }])
+    if (url.pathname === '/api/inventory/references')
+      return json(200, [
+        { id: 'r1', diameter: 98, height: 18 },
+        { id: 'r2', diameter: 98, height: 14 },
+      ])
+    return json(200, [])
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return queries
+}
+
 afterEach(() => vi.unstubAllGlobals())
+
+const names = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((r) => r.querySelector('b')?.textContent)
 
 describe('StockFromApi', () => {
   it('muestra cargando y luego una fila por referencia con su estado', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => json(200, rows)),
-    )
+    server()
     renderWithQueries(<StockFromApi />)
 
     expect(screen.getByText('Cargando existencias…')).toBeInTheDocument()
@@ -63,34 +97,45 @@ describe('StockFromApi', () => {
   })
 
   it('sin referencias muestra el estado vacío', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => json(200, [])),
-    )
+    server([])
     renderWithQueries(<StockFromApi />)
     expect(await screen.findByText('Aún no hay referencias')).toBeInTheDocument()
   })
 
   it('si falla muestra el error en español y al reintentar carga los datos', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(json(403, { status: 403, code: 'FORBIDDEN', message: 'x' }))
-      .mockResolvedValue(json(200, rows))
-    vi.stubGlobal('fetch', fetchMock)
+    const queries = server(rows, true)
     const { user } = renderWithQueries(<StockFromApi />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No tienes permiso para hacer esto.')
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect((await screen.findAllByText('98×18 A2')).length).toBeGreaterThan(0)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(queries).toHaveLength(1)
   })
 
-  it('con la opción de reposición pide solo las que la necesitan', async () => {
-    const fetchMock = vi.fn(async () => json(200, rows.slice(1)))
-    vi.stubGlobal('fetch', fetchMock)
+  it('con la opción de reposición pide solo las que la necesitan, de menos a más existencias', async () => {
+    const queries = server(rows.slice(1))
     renderWithQueries(<StockFromApi onlyLow />)
     await screen.findAllByText('98×14 A3')
-    const req = (fetchMock.mock.calls[0] as unknown as [Request])[0]
-    expect(new URL(req.url).searchParams.get('onlyLow')).toBe('true')
+    expect(queries[0]).toEqual({ onlyLow: 'true' })
+    expect(names()).toEqual(['95×20 B1', '98×14 A3'])
+  })
+
+  it('filtra en el servidor por material, tamaño y color', async () => {
+    const queries = server()
+    const { user } = renderWithQueries(<StockFromApi />)
+    await screen.findAllByText('98×18 A2')
+    await user.selectOptions(await screen.findByLabelText('Material'), 'Zirconio')
+    await user.selectOptions(await screen.findByLabelText('Tamaño'), '98 × 18 mm')
+    await user.selectOptions(await screen.findByLabelText('Color'), 'A2')
+    await vi.waitFor(() => expect(queries.at(-1)).toEqual({ materialId: 'm1', diameter: '98', height: '18', colorId: 'c1' }))
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }))
+    await vi.waitFor(() => expect(queries.at(-1)).toEqual({}))
+  })
+
+  it('la búsqueda de la página filtra por referencia, material, marca o tipo', async () => {
+    server()
+    renderWithQueries(<StockFromApi q="marca y" />)
+    await screen.findAllByText('98×14 A3')
+    expect(names()).toEqual(['98×14 A3'])
   })
 })

@@ -98,6 +98,7 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
     ['thickness', 'Altura', (id) => nm(c.thicknesses, id)],
     ['reference', 'Referencia', (id) => referenceFull(s, id)],
   ]
+  const apiStock = USE_API && tab === 'disponible'
   const activeF = FDEF.filter(([key]) => f[key]).map(([key, label, name]) => [key, label, name(f[key] as string)] as const)
   const periodId = PRESETS.find((x) => (x.from() || undefined) === f.from && !f.to)?.id ?? 'todo'
   const stockOpts = stockFilterOptions(levels)
@@ -164,10 +165,11 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
                 <Select value={stockF} onChange={(v) => setStockF((v || 'todas') as StockFilter)} options={stockOpts} />
               </label>
             )}
-            <FiltersButton open={showFilters} onToggle={() => setShowFilters(!showFilters)} count={activeF.length} />
+            {/* Con el servidor, las existencias traen sus propios filtros (material, tamaño, color). */}
+            {!apiStock && <FiltersButton open={showFilters} onToggle={() => setShowFilters(!showFilters)} count={activeF.length} />}
           </div>
         </div>
-        {showFilters && (
+        {showFilters && !apiStock && (
           <div className="border-b border-line bg-canvas/40 p-3 sm:p-4 anim-in">
             <FilterBar
               s={s}
@@ -177,8 +179,10 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
             />
           </div>
         )}
-        <ActiveFilterChips items={activeF} onRemove={(key) => setF({ ...f, [key]: undefined })} onClear={() => setF({ from: f.from, to: f.to })} />
-        {tab === 'disponible' && USE_API && <StockFromApi onlyLow={stockF === 'reponer'} />}
+        {!apiStock && (
+          <ActiveFilterChips items={activeF} onRemove={(key) => setF({ ...f, [key]: undefined })} onClear={() => setF({ from: f.from, to: f.to })} />
+        )}
+        {apiStock && <StockFromApi onlyLow={stockF === 'reponer'} q={q} />}
         {tab === 'disponible' && !USE_API && (
           <StockTab
             levels={levels}
