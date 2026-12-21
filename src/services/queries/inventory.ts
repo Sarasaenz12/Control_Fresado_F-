@@ -34,6 +34,7 @@ export const inventoryKeys = {
   all: ['inventory'] as const,
   stock: (filter: StockFilter = {}) => [...inventoryKeys.all, 'stock', filter] as const,
   intakes: () => [...inventoryKeys.all, 'intakes'] as const,
+  intake: (id: string) => [...inventoryKeys.all, 'intakes', id] as const,
   references: () => [...inventoryKeys.all, 'references'] as const,
   suppliers: () => [...inventoryKeys.all, 'suppliers'] as const,
   movements: (period: MovementsPeriod) => [...inventoryKeys.all, 'movements', period] as const,
@@ -107,6 +108,42 @@ export const fetchSuppliers = (): Promise<CatalogOption[]> =>
 
 export const createIntake = (body: CreateIntakeBody): Promise<IntakeView> =>
   api.unwrap<IntakeView>(api.client.POST('/api/inventory/intakes', { body }) as never)
+
+export type IntakeAttachment = NonNullable<IntakeView['attachment']>
+
+const attachmentPath = (id: string) => `/api/inventory/intakes/${encodeURIComponent(id)}/attachment`
+
+export const fetchIntake = (id: string): Promise<IntakeView> =>
+  api.unwrap<IntakeView>(api.client.GET('/api/inventory/intakes/{id}' as never, { params: { path: { id } } } as never) as never)
+
+/** Sube o reemplaza el documento de la factura (campo «file»), informando el avance. */
+export function uploadIntakeAttachment(id: string, file: File, onProgress?: (percent: number) => void): Promise<IntakeAttachment> {
+  const form = new FormData()
+  form.append('file', file)
+  return api.upload<IntakeAttachment>('PUT', attachmentPath(id), form, onProgress)
+}
+
+export const downloadIntakeAttachment = (id: string): Promise<Blob> =>
+  api.unwrap<Blob>(api.client.GET('/api/inventory/intakes/{id}/attachment' as never, { params: { path: { id } }, parseAs: 'blob' } as never) as never)
+
+export const removeIntakeAttachment = (id: string): Promise<void> =>
+  api.unwrap<void>(api.client.DELETE('/api/inventory/intakes/{id}/attachment' as never, { params: { path: { id } } } as never) as never)
+
+/** Un ingreso con sus líneas y su documento; solo se pide cuando hay uno abierto. */
+export const useIntakeQuery = (id: string | null) => useQuery({ queryKey: inventoryKeys.intake(id ?? ''), queryFn: () => fetchIntake(id!), enabled: !!id })
+
+/** Subir y quitar el documento; al terminar se vuelve a leer el ingreso. */
+export function useIntakeAttachment(id: string) {
+  const client = useQueryClient()
+  const onSuccess = () => client.invalidateQueries({ queryKey: inventoryKeys.intake(id) })
+  return {
+    upload: useMutation({
+      mutationFn: ({ file, onProgress }: { file: File; onProgress?: (percent: number) => void }) => uploadIntakeAttachment(id, file, onProgress),
+      onSuccess,
+    }),
+    remove: useMutation({ mutationFn: () => removeIntakeAttachment(id), onSuccess }),
+  }
+}
 
 /** Ingresos, el más reciente primero (solo ADMIN). */
 export const useIntakesQuery = () => useQuery({ queryKey: inventoryKeys.intakes(), queryFn: fetchIntakes })

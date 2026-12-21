@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApi } from './client'
 import { ApiError } from './errors'
+import { installFakeXhr } from '../../test/fakeXhr'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const BASE = 'https://api.test'
@@ -116,5 +117,48 @@ describe('unwrap', () => {
     })
     const err = await api.unwrap(api.client.GET('/api/users') as never).catch((e: unknown) => e)
     expect(err).toMatchObject({ status: 0, code: 'NETWORK_ERROR' })
+  })
+})
+
+describe('upload', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const form = () => {
+    const f = new FormData()
+    f.append('file', new Blob(['x']), 'f.pdf')
+    return f
+  }
+
+  it('sube con el token y las cookies, informa el avance y devuelve la respuesta', async () => {
+    const sent = installFakeXhr(() => ({ status: 200, body: { name: 'f.pdf' }, progress: [0.5, 1] }))
+    const { api } = setup(() => json(200, {}))
+    api.setAccessToken('tok-1')
+    const seen: number[] = []
+    await expect(api.upload('PUT', '/api/x', form(), (p) => seen.push(p))).resolves.toEqual({ name: 'f.pdf' })
+    expect(seen).toEqual([50, 100])
+    expect(sent[0]).toMatchObject({ method: 'PUT', url: `${BASE}/api/x`, withCredentials: true, headers: { authorization: 'Bearer tok-1' } })
+  })
+
+  it('ante un 401 renueva la sesión y repite la subida una vez', async () => {
+    let n = 0
+    const sent = installFakeXhr(() => (n++ === 0 ? { status: 401, body: { status: 401, code: 'UNAUTHORIZED', message: 'x' } } : { status: 200, body: {} }))
+    const { api } = setup(() => json(200, { accessToken: 'tok-2' }))
+    await api.upload('PUT', '/api/x', form())
+    expect(sent).toHaveLength(2)
+    expect(sent[1].headers.authorization).toBe('Bearer tok-2')
+  })
+
+  it('si no se puede renovar avisa que la sesión venció', async () => {
+    installFakeXhr(() => ({ status: 401, body: { status: 401, code: 'UNAUTHORIZED', message: 'x' } }))
+    const { api, onSessionExpired } = setup(() => json(401, {}))
+    await expect(api.upload('PUT', '/api/x', form())).rejects.toBeInstanceOf(ApiError)
+    expect(onSessionExpired).toHaveBeenCalled()
+  })
+
+  it('traduce el error del servidor y el fallo de red a ApiError en español', async () => {
+    installFakeXhr(() => ({ status: 400, body: { status: 400, code: 'ATTACHMENT_TOO_LARGE', message: 'El archivo supera el máximo.' } }))
+    const { api } = setup(() => json(200, {}))
+    await expect(api.upload('PUT', '/api/x', form())).rejects.toMatchObject({ status: 400, code: 'ATTACHMENT_TOO_LARGE' })
+    installFakeXhr(() => ({ networkError: true }))
+    await expect(api.upload('PUT', '/api/x', form())).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
   })
 })
