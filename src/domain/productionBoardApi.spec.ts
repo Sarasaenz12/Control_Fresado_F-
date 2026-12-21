@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { PRODUCTION_STATES, STATE_LABEL, boardTotals, filterBoard, nextMove, type BoardApi, type BoardCardApi } from './productionBoardApi'
+import {
+  PRODUCTION_STATES,
+  STATE_LABEL,
+  boardTotals,
+  filterBoard,
+  moveOptions,
+  reopenReasonError,
+  type BoardApi,
+  type BoardCardApi,
+} from './productionBoardApi'
 
 const card = (over: Partial<BoardCardApi> = {}): BoardCardApi => ({
   orderId: 'o1',
@@ -24,16 +33,34 @@ describe('estados', () => {
   })
 })
 
-describe('nextMove', () => {
-  it('cada estado avanza al siguiente, con el texto de su botón', () => {
-    expect(nextMove('RECEIVED', card())).toEqual({ to: 'IN_PRODUCTION', label: 'Pasar a En producción' })
-    expect(nextMove('IN_PRODUCTION', card())).toEqual({ to: 'READY', label: 'Marcar Lista' })
-    expect(nextMove('READY', card())).toEqual({ to: 'DELIVERED', label: 'Entregar' })
+describe('moveOptions', () => {
+  it('cada estado avanza al siguiente y, desde En producción y Lista, se puede regresar al anterior', () => {
+    expect(moveOptions('RECEIVED', card(), 'TECHNICIAN')).toEqual([{ to: 'IN_PRODUCTION', label: 'Pasar a En producción', kind: 'advance' }])
+    expect(moveOptions('IN_PRODUCTION', card(), 'TECHNICIAN')).toEqual([
+      { to: 'READY', label: 'Marcar Lista', kind: 'advance' },
+      { to: 'RECEIVED', label: 'Regresar a Recibida', kind: 'back' },
+    ])
+    expect(moveOptions('READY', card(), 'TECHNICIAN')).toEqual([
+      { to: 'DELIVERED', label: 'Entregar', kind: 'advance' },
+      { to: 'IN_PRODUCTION', label: 'Regresar a En producción', kind: 'back' },
+    ])
   })
 
-  it('Entregada es el final y lo pendiente de cotización no se mueve', () => {
-    expect(nextMove('DELIVERED', card())).toBeNull()
-    expect(nextMove('RECEIVED', card({ blocked: true, authorization: 'PENDING_QUOTE' }))).toBeNull()
+  it('Entregada es final para Edgar; Camila la reabre a Lista con motivo', () => {
+    expect(moveOptions('DELIVERED', card(), 'TECHNICIAN')).toEqual([])
+    expect(moveOptions('DELIVERED', card(), 'ADMIN')).toEqual([{ to: 'READY', label: 'Reabrir', kind: 'reopen' }])
+  })
+
+  it('lo pendiente de cotización no se mueve, ni siquiera para Camila', () => {
+    expect(moveOptions('IN_PRODUCTION', card({ blocked: true, authorization: 'PENDING_QUOTE' }), 'ADMIN')).toEqual([])
+  })
+})
+
+describe('reopenReasonError', () => {
+  it('exige de 3 a 200 caracteres, sin contar espacios repetidos', () => {
+    expect(reopenReasonError('  a  ')).toBe('Escribe el motivo (3 a 200 caracteres).')
+    expect(reopenReasonError('x'.repeat(201))).toBe('Escribe el motivo (3 a 200 caracteres).')
+    expect(reopenReasonError('Faltó  pulir')).toBeNull()
   })
 })
 

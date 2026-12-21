@@ -1,10 +1,13 @@
 // ===== Tablero de producción, desde el servidor =====
 // Columnas Recibida → En producción → Lista → Entregada, una tarjeta por procedimiento, en el orden del servidor
-// (Prime primero, luego la orden más antigua). En el celular las columnas se desplazan de lado. Lo ven Camila y Edgar;
-// cada tarjeta tiene un solo botón: avanzar al siguiente estado.
+// (Prime primero, luego la orden más antigua). En el celular las columnas se desplazan de lado. Lo ven Camila y Edgar:
+// cada tarjeta avanza un paso o regresa uno (P6); una Entregada solo la reabre Camila, con motivo. Mover no toca los
+// fresados ni el pago: solo el estado de producción.
 import React, { useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { useApp } from '../../store/store'
-import { Badge, Button, PageHeader, SearchInput, Segmented, cx } from '../ui'
+import { useAuth } from '../../auth/AuthProvider'
+import { Alert, Badge, Button, Field, Modal, PageHeader, SearchInput, Segmented, cx } from '../ui'
 import { QueryState, errorMessage } from '../QueryState'
 import { fdate } from '../../domain/labels'
 import { AREA_LABEL } from '../../domain/orderListApi'
@@ -13,10 +16,12 @@ import {
   STATE_LABEL,
   boardTotals,
   filterBoard,
-  nextMove,
+  moveOptions,
+  reopenReasonError,
   type BoardApi,
   type BoardCardApi,
   type BoardFilter,
+  type MoveOption,
   type ProductionStateApi,
 } from '../../domain/productionBoardApi'
 import { useBoardQuery, useMoveProcedure } from '../../services/queries/production'
@@ -29,18 +34,9 @@ const AREA_OPTIONS: { value: BoardFilter['area']; label: string }[] = [
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-function BoardCard({
-  card,
-  state,
-  onMove,
-  moving,
-}: {
-  card: BoardCardApi
-  state: ProductionStateApi
-  onMove: (to: ProductionStateApi) => void
-  moving: boolean
-}) {
-  const move = nextMove(state, card)
+function BoardCard({ card, options, onMove, moving }: { card: BoardCardApi; options: MoveOption[]; onMove: (m: MoveOption) => void; moving: boolean }) {
+  const main = options.find((m) => m.kind !== 'back')
+  const back = options.find((m) => m.kind === 'back')
   return (
     <article data-card className={cx('rounded-xl border bg-surface p-3 shadow-sm', card.priority === 'PRIME' ? 'border-accent' : 'border-line')}>
       <div className="flex items-center justify-between gap-2">
@@ -58,10 +54,17 @@ function BoardCard({
           <Badge tone="mute">Pendiente de cotización</Badge>
         </div>
       )}
-      {move && (
-        <Button size="sm" variant={state === 'READY' ? 'primary' : 'secondary'} className="mt-2 w-full" onClick={() => onMove(move.to)} loading={moving}>
-          {move.label}
-        </Button>
+      {options.length > 0 && (
+        <div className="mt-2 flex gap-1.5">
+          {back && (
+            <Button size="sm" variant="ghost" icon={ArrowLeft} onClick={() => onMove(back)} disabled={moving} aria-label={back.label} title={back.label} />
+          )}
+          {main && (
+            <Button size="sm" variant={main.to === 'DELIVERED' ? 'primary' : 'secondary'} className="flex-1" onClick={() => onMove(main)} loading={moving}>
+              {main.label}
+            </Button>
+          )}
+        </div>
       )}
     </article>
   )
@@ -84,19 +87,65 @@ function Column({ state, cards, totals, children }: { state: ProductionStateApi;
   )
 }
 
+/** Reabrir una Entregada (solo Camila): pide el motivo, que queda en el historial, y la devuelve a Lista. */
+function ReopenModal({ card, to, onClose }: { card: BoardCardApi; to: ProductionStateApi; onClose: () => void }) {
+  const { toast } = useApp()
+  const move = useMoveProcedure()
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const save = () => {
+    const invalid = reopenReasonError(reason)
+    setError(invalid)
+    if (invalid) return
+    move.mutate(
+      { orderId: card.orderId, procedureId: card.procedureId, state: to, reason: reason.trim() },
+      { onSuccess: () => (toast({ tone: 'ok', title: `Orden ${card.orderNumber} · ${card.workType}: reabierta en ${STATE_LABEL[to]}` }), onClose()) },
+    )
+  }
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      size="sm"
+      title={`Reabrir orden ${card.orderNumber}`}
+      subtitle={`${card.workType} vuelve a ${STATE_LABEL[to]}. El motivo queda en el historial.`}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button variant="primary" onClick={save} loading={move.isPending}>
+            Reabrir orden
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {move.isError && <Alert tone="bad">{errorMessage(move.error)}</Alert>}
+        <Field label="Motivo" error={error ?? undefined} required>
+          <textarea aria-label="Motivo" className="input min-h-20" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      </div>
+    </Modal>
+  )
+}
+
 export function ProductionBoardFromApi() {
   const { toast } = useApp()
+  // Sin sesión conocida se asume el rol con menos permisos; el servidor decide de todos modos.
+  const role = useAuth().user?.role ?? 'TECHNICIAN'
   const query = useBoardQuery()
   const move = useMoveProcedure()
   const [f, setF] = useState<BoardFilter>({ q: '', area: '' })
-  const onMove = (card: BoardCardApi, to: ProductionStateApi) =>
+  const [reopening, setReopening] = useState<{ card: BoardCardApi; to: ProductionStateApi } | null>(null)
+  const onMove = (card: BoardCardApi, m: MoveOption) => {
+    if (m.kind === 'reopen') return setReopening({ card, to: m.to })
     move.mutate(
-      { orderId: card.orderId, procedureId: card.procedureId, state: to },
+      { orderId: card.orderId, procedureId: card.procedureId, state: m.to },
       {
-        onSuccess: () => toast({ tone: 'ok', title: `Orden ${card.orderNumber} · ${card.workType}: ${STATE_LABEL[to]}` }),
+        onSuccess: () => toast({ tone: 'ok', title: `Orden ${card.orderNumber} · ${card.workType}: ${STATE_LABEL[m.to]}` }),
         onError: (e) => toast({ tone: 'bad', title: 'No se pudo mover', body: errorMessage(e) }),
       },
     )
+  }
   const movingId = move.isPending ? move.variables?.procedureId : undefined
   return (
     <div className="anim-in">
@@ -120,7 +169,13 @@ export function ProductionBoardFromApi() {
               {PRODUCTION_STATES.map((s) => (
                 <Column key={s} state={s} cards={totals[s].cards} totals={totals[s]}>
                   {board[s].map((c) => (
-                    <BoardCard key={c.procedureId} card={c} state={s} onMove={(to) => onMove(c, to)} moving={movingId === c.procedureId} />
+                    <BoardCard
+                      key={c.procedureId}
+                      card={c}
+                      options={moveOptions(s, c, role)}
+                      onMove={(m) => onMove(c, m)}
+                      moving={movingId === c.procedureId}
+                    />
                   ))}
                 </Column>
               ))}
@@ -128,6 +183,7 @@ export function ProductionBoardFromApi() {
           )
         }}
       </QueryState>
+      {reopening && <ReopenModal card={reopening.card} to={reopening.to} onClose={() => setReopening(null)} />}
     </div>
   )
 }
