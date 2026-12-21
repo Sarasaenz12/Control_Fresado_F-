@@ -49,9 +49,27 @@ export const auditActor = (e: { actorName: string | null }) => e.actorName ?? 'S
 
 export interface AuditFilter {
   action?: string
+  /** Un registro concreto: tipo (`Order`, `OrderProcedure`…) e id. */
+  entity?: string
+  entityId?: string
   /** Días `AAAA-MM-DD` en la zona del laboratorio, inclusive. */
   from?: string
   to?: string
+}
+
+/**
+ * Qué pedir a la bitácora para el historial de una orden: la orden (creación, cambio de área, pago) y cada uno de sus
+ * procedimientos (autorización y estado de producción). La bitácora filtra un registro a la vez.
+ */
+export const orderAuditTargets = (o: { id: string; procedures: { id: string }[] }) => [
+  { entity: 'Order', entityId: o.id },
+  ...o.procedures.map((p) => ({ entity: 'OrderProcedure', entityId: p.id })),
+]
+
+/** Junta varias respuestas de la bitácora en una línea de tiempo: sin repetidos, lo más reciente primero. */
+export function mergeAuditEntries<T extends { id: string; occurredAt: string }>(lists: T[][]): T[] {
+  const byId = new Map(lists.flat().map((e) => [e.id, e]))
+  return [...byId.values()].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
 }
 
 /** Parámetros de `GET /api/audit`: la página pasa a límite y desplazamiento; los filtros vacíos no se envían. */

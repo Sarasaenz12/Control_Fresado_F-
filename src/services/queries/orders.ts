@@ -2,6 +2,7 @@
 // Los cuerpos de respuesta aún no están en el OpenAPI: los tipos reflejan `OrderView` y `OrderListView` del backend.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import { fetchOrderAudit } from './audit'
 import type { CreateOrderBody } from '../../domain/manualOrderApi'
 import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams } from '../../domain/orderListApi'
 import type { AuthorizationApi } from '../../domain/orderDetailApi'
@@ -47,6 +48,8 @@ export const orderKeys = {
   all: ['orders'] as const,
   list: (params: OrderListParams) => [...orderKeys.all, 'list', params] as const,
   detail: (id: string) => [...orderKeys.all, 'detail', id] as const,
+  /** Historial de la orden (bitácora): va bajo la orden para que se refresque con cada cambio que se le haga. */
+  history: (id: string) => [...orderKeys.all, 'history', id] as const,
 }
 
 export const fetchOrders = (params: OrderListParams): Promise<OrderList> =>
@@ -72,6 +75,9 @@ export const changeOrderArea = (id: string, area: OrderAreaApi): Promise<OrderAp
 
 export const useOrderQuery = (id: string) => useQuery({ queryKey: orderKeys.detail(id), queryFn: () => fetchOrder(id) })
 
+/** Historial de una orden: lo suyo y lo de sus procedimientos, de la bitácora del servidor. */
+export const useOrderHistoryQuery = (order: OrderApi) => useQuery({ queryKey: orderKeys.history(order.id), queryFn: () => fetchOrderAudit(order) })
+
 /** Tras un cambio, la ficha toma la orden que devuelve el servidor y las listas se refrescan. */
 function useOrderMutation<V>(mutationFn: (v: V) => Promise<OrderApi>) {
   const client = useQueryClient()
@@ -80,6 +86,7 @@ function useOrderMutation<V>(mutationFn: (v: V) => Promise<OrderApi>) {
     onSuccess: (order) => {
       client.setQueryData(orderKeys.detail(order.id), order)
       void client.invalidateQueries({ queryKey: [...orderKeys.all, 'list'] })
+      void client.invalidateQueries({ queryKey: orderKeys.history(order.id) })
     },
   })
 }

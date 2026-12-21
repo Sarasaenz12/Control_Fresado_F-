@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import { OrderDetailFromApi, OrdersFromApi } from '.'
+import type { AuditEntryApi } from '../../services/queries/audit'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const proc = (id: string, workType: string, pieces: number, authorization = 'AUTHORIZED', extra: object = {}) => ({
@@ -31,6 +32,21 @@ const base = () => ({
 function server(fail?: { status: number; code: string; message: string }) {
   const order = base()
   const puts: { path: string; body: unknown }[] = []
+  // Bitácora: lo que el servidor registra de la orden y de sus procedimientos.
+  const audit: AuditEntryApi[] = [
+    {
+      id: 'a1',
+      occurredAt: '2026-12-15T14:00:00.000Z',
+      actorId: null,
+      actorName: null,
+      action: 'ORDER_CREATED',
+      entity: 'Order',
+      entityId: 'o1',
+      before: null,
+      after: null,
+      reason: null,
+    },
+  ]
   vi.stubGlobal(
     'fetch',
     vi.fn(async (req: Request) => {
@@ -39,7 +55,19 @@ function server(fail?: { status: number; code: string; message: string }) {
         const body = (await req.json()) as { authorization?: string; area?: string }
         puts.push({ path, body })
         if (fail) return json(fail.status, { status: fail.status, code: fail.code, message: fail.message })
-        if (body.area) order.area = body.area
+        if (body.area) {
+          audit.push({
+            ...audit[0],
+            id: 'a2',
+            occurredAt: '2026-12-16T10:00:00.000Z',
+            actorId: 'u1',
+            actorName: 'Camila',
+            action: 'ORDER_AREA_CHANGED',
+            before: { area: order.area },
+            after: { area: body.area },
+          })
+          order.area = body.area
+        }
         const p = order.procedures.find((x) => path.includes(`/procedures/${x.id}/`))
         if (p && body.authorization) p.authorization = body.authorization
         return json(200, order)
@@ -51,6 +79,11 @@ function server(fail?: { status: number; code: string; message: string }) {
           progress: { requested: 0, valid: 0, physical: 0, verifiedLines: 0, totalLines: 0, pendingQuoteLines: 0, percent: 0 },
         })
       if (path.endsWith('/verifications') || path === '/api/discs') return json(200, [])
+      if (path === '/api/audit') {
+        const id = new URL(req.url).searchParams.get('entityId')
+        const items = audit.filter((e) => e.entityId === id)
+        return json(200, { items, total: items.length })
+      }
       if (path === '/api/orders/o1') return json(200, order)
       if (path === '/api/orders/zz') return json(404, { status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' })
       return json(200, { items: [order], total: 1 })
@@ -104,6 +137,20 @@ describe('OrderDetailFromApi', () => {
     expect(await screen.findByRole('button', { name: 'Cambiar a laboratorio' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(puts).toEqual([{ path: '/api/orders/o1/area', body: { area: 'CLINIC' } }])
+  })
+
+  it('el historial de la orden muestra el cambio de área: antes, después, quién y cuándo', async () => {
+    server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await screen.findByRole('region', { name: 'Historial de la orden' })
+    const history = () => screen.getByRole('region', { name: 'Historial de la orden' })
+    expect(await within(history()).findByText('Orden creada')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Cambiar a clínica' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar a clínica' }))
+    expect(await within(history()).findByText('Área de la orden cambiada')).toBeInTheDocument()
+    expect(within(history()).getByText('Camila')).toBeInTheDocument()
+    expect(within(history()).getByText('LAB')).toBeInTheDocument()
+    expect(within(history()).getByText('CLINIC')).toBeInTheDocument()
   })
 
   it('un error al cambiar el área se ve en el diálogo', async () => {

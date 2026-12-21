@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUDIT_ACTION_LABEL, auditActor, auditChanges, auditParams, auditRangeError, entityLabel } from './historyApi'
+import { AUDIT_ACTION_LABEL, auditActor, auditChanges, auditParams, auditRangeError, entityLabel, mergeAuditEntries, orderAuditTargets } from './historyApi'
 
 describe('auditParams', () => {
   it('pasa la página a límite y desplazamiento, y omite los filtros vacíos', () => {
@@ -56,5 +56,25 @@ describe('auditChanges', () => {
   it('compara objetos y listas por su contenido y los convierte en texto', () => {
     expect(auditChanges({ before: { tags: ['a'] }, after: { tags: ['a'] } })).toEqual([])
     expect(auditChanges({ before: { tags: ['a'] }, after: { tags: ['a', 'b'] } })).toEqual([{ field: 'tags', before: '["a"]', after: '["a","b"]' }])
+  })
+})
+
+describe('historial de una orden', () => {
+  it('pide lo de la orden (creación, área, pago) y lo de cada procedimiento (autorización, producción)', () => {
+    expect(orderAuditTargets({ id: 'o1', procedures: [{ id: 'p1' }, { id: 'p2' }] })).toEqual([
+      { entity: 'Order', entityId: 'o1' },
+      { entity: 'OrderProcedure', entityId: 'p1' },
+      { entity: 'OrderProcedure', entityId: 'p2' },
+    ])
+  })
+
+  it('junta las listas, sin repetidos, lo más reciente primero', () => {
+    const e = (id: string, occurredAt: string) => ({ id, occurredAt })
+    expect(
+      mergeAuditEntries([
+        [e('a', '2026-12-10T10:00:00Z'), e('c', '2026-12-12T10:00:00Z')],
+        [e('b', '2026-12-11T10:00:00Z'), e('a', '2026-12-10T10:00:00Z')],
+      ]).map((x) => x.id),
+    ).toEqual(['c', 'b', 'a'])
   })
 })
