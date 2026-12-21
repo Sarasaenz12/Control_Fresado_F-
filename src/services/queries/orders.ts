@@ -2,6 +2,7 @@
 // Los cuerpos de respuesta aún no están en el OpenAPI: los tipos reflejan `OrderView` y `OrderListView` del backend.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import type { CreateOrderBody } from '../../domain/manualOrderApi'
 import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams } from '../../domain/orderListApi'
 import type { AuthorizationApi } from '../../domain/orderDetailApi'
 
@@ -88,6 +89,11 @@ export const useSetAuthorization = () =>
   useOrderMutation(({ id, procedureId, authorization }: { id: string; procedureId: string; authorization: AuthorizationApi }) =>
     setProcedureAuthorization(id, procedureId, authorization),
   )
+
+export const createOrder = (body: CreateOrderBody): Promise<OrderApi> => api.unwrap<OrderApi>(api.client.POST('/api/orders', { body } as never) as never)
+
+/** Crear una orden a mano (solo Camila): queda en caché como ficha y refresca las listas. */
+export const useCreateOrder = () => useOrderMutation(createOrder)
 
 /** Cambiar el área de la orden (laboratorio ↔ clínica; queda en el rastro). */
 export const useChangeArea = () => useOrderMutation(({ id, area }: { id: string; area: OrderAreaApi }) => changeOrderArea(id, area))

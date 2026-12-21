@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { configure, screen } from '@testing-library/react'
+import { configure, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderScreen } from '../test/render'
 import { OrdersPage } from './Orders'
@@ -43,6 +43,21 @@ describe('OrdersPage con la API', () => {
     )
     expect(await screen.findByText('Aún no hay órdenes')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText(/paciente/)).not.toBeInTheDocument()
+  })
+
+  it('«Nueva orden» abre el formulario que crea la orden en el servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    const { user } = renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OrdersPage />
+      </QueryClientProvider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Nueva orden' }))
+    expect(screen.getByRole('button', { name: 'Crear orden' })).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByLabelText('Área')).toHaveValue('')
   })
 
   it('la ficha de la orden sale del servidor', async () => {
