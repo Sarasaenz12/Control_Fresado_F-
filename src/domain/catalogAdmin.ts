@@ -2,11 +2,12 @@
 import type { AppState, CatalogKey, Catalogs, Disc } from '../models/types'
 import { referenceFull } from './inventory'
 
-export type SettingsTab = 'catalogos' | 'general' | 'integraciones' | 'importaciones'
+export type SettingsTab = 'catalogos' | 'usuarios' | 'general' | 'integraciones' | 'importaciones'
 const TABS: SettingsTab[] = ['catalogos', 'general', 'integraciones', 'importaciones']
 
-/** Pestaña de configuración pedida por la ruta; si no existe, catálogos. */
-export const settingsTab = (x?: string): SettingsTab => (TABS.includes(x as SettingsTab) ? (x as SettingsTab) : 'catalogos')
+/** Pestaña de configuración pedida por la ruta; si no existe, catálogos. «Usuarios» solo con el servidor (`api`). */
+export const settingsTab = (x?: string, api = false): SettingsTab =>
+  [...TABS, ...(api ? (['usuarios'] as const) : [])].includes(x as SettingsTab) ? (x as SettingsTab) : 'catalogos'
 
 type Reference = Catalogs['references'][number]
 const REF_FIELDS = ['material', 'brand', 'type', 'diameter', 'thickness', 'color'] as const
