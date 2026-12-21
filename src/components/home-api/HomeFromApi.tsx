@@ -1,15 +1,18 @@
 // ===== Inicio, desde el servidor =====
-// Lo que necesita la atención de Camila hoy: órdenes por verificar, discrepancias, documentos por revisar y referencias
-// por reponer (estado de ahora), y las piezas válidas fresadas en el periodo elegido.
+// Lo que necesita la atención de Camila hoy: órdenes atrasadas, por verificar, discrepancias, documentos por revisar y
+// referencias por reponer (estado de ahora), y las piezas válidas fresadas en el periodo elegido. Edgar no llega aquí:
+// su inicio es el tablero de producción (P7).
 import type React from 'react'
 import { useState } from 'react'
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, FileQuestion, Layers, PackagePlus, RefreshCw, TrendingUp } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CalendarX, CheckCircle2, Clock, FileQuestion, Layers, PackagePlus, RefreshCw, TrendingUp } from 'lucide-react'
 import { go, useApp } from '../../store/store'
 import { Button, Card, Kpi, PageHeader, Segmented, Select } from '../ui'
 import { ChartCard, SimpleChart } from '../charts'
 import { errorMessage } from '../QueryState'
 import { greeting, restockSummary } from '../../domain/dashboard'
-import { today } from '../../domain/labels'
+import { fdate, today } from '../../domain/labels'
+import { lateOrders } from '../../domain/productionBoardApi'
+import { useBoardQuery } from '../../services/queries/production'
 import { HOME_PERIODS, discrepancyOrders, homePeriod, piecesSeries, syncSummaryText, type Granularity, type HomePeriodId } from '../../domain/homeApi'
 import { useStockQuery } from '../../services/queries/inventory'
 import { usePendingDocumentsQuery } from '../../services/queries/orderDocuments'
@@ -30,9 +33,11 @@ export function HomeFromApi({ name }: { name: string }) {
   const stock = useStockQuery()
   const consolidated = useConsolidatedQuery(homePeriod(period, today()))
   const sync = useSyncOrders()
+  const board = useBoardQuery()
 
   const counts = overview.data?.counts
   const discOrders = discrepancyOrders(discrepancies.data ?? [])
+  const late = board.data ? lateOrders(board.data, today()) : []
   const restock = (stock.data ?? []).filter((r) => r.lowStock)
   const rs = restockSummary(restock.length, restock.filter((r) => r.available === 0).length)
   const runSync = () =>
@@ -92,6 +97,18 @@ export function HomeFromApi({ name }: { name: string }) {
 
       <div className="mt-5 grid gap-4 xl:grid-cols-3">
         <Card title="Pendientes" pad={false}>
+          <Section title="Atrasadas" count={late.length} href="/produccion">
+            {late.slice(0, ROWS).map((o) => (
+              <Row
+                key={o.orderId}
+                href={`/ordenes/${o.orderId}`}
+                icon={CalendarX}
+                tone="bg-bad/10 text-bad"
+                title={`${o.orderNumber} · ${o.client}`}
+                sub={`Compromiso ${fdate(o.dueDate)} · ${o.procedures} procedimiento(s) sin entregar`}
+              />
+            ))}
+          </Section>
           <Section title="Discrepancias" count={discOrders.length} href="/discrepancias">
             {discOrders.slice(0, ROWS).map((d) => (
               <Row
@@ -141,6 +158,8 @@ export function HomeFromApi({ name }: { name: string }) {
             discrepancies.data &&
             docs.data &&
             stock.data &&
+            board.data &&
+            !late.length &&
             !discOrders.length &&
             !docs.data.length &&
             !overview.data.toVerify.length &&

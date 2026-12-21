@@ -71,6 +71,28 @@ export function moveOptions(state: ProductionStateApi, card: Pick<BoardCardApi, 
 /** Atrasada: la fecha comprometida ya pasó y el procedimiento no se ha entregado. */
 export const isLate = (state: ProductionStateApi, card: Pick<BoardCardApi, 'dueDate'>, today: string) => state !== 'DELIVERED' && card.dueDate < today
 
+export interface LateOrder {
+  orderId: string
+  orderNumber: string
+  client: string
+  dueDate: string
+  /** Procedimientos de la orden que siguen sin entregar con el compromiso vencido. */
+  procedures: number
+}
+
+/** Órdenes atrasadas para el Inicio: una por orden, la de compromiso más viejo primero. */
+export function lateOrders(board: BoardApi, today: string): LateOrder[] {
+  const byOrder = new Map<string, LateOrder>()
+  for (const state of PRODUCTION_STATES)
+    for (const c of board[state]) {
+      if (!isLate(state, c, today)) continue
+      const o = byOrder.get(c.orderId)
+      if (o) o.procedures += 1
+      else byOrder.set(c.orderId, { orderId: c.orderId, orderNumber: c.orderNumber, client: c.client, dueDate: c.dueDate, procedures: 1 })
+    }
+  return [...byOrder.values()].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.orderNumber.localeCompare(b.orderNumber))
+}
+
 export function reopenReasonError(reason: string): string | null {
   const r = reason.replace(/\s+/g, ' ').trim()
   return r.length >= 3 && r.length <= 200 ? null : 'Escribe el motivo (3 a 200 caracteres).'

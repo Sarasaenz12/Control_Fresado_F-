@@ -5,6 +5,7 @@ import {
   boardTotals,
   filterBoard,
   isLate,
+  lateOrders,
   moveOptions,
   reopenReasonError,
   type BoardApi,
@@ -101,5 +102,23 @@ describe('isLate', () => {
     expect(isLate('READY', card(), '2026-12-23')).toBe(false)
     expect(isLate('RECEIVED', card(), '2026-12-22')).toBe(false)
     expect(isLate('DELIVERED', card(), '2026-12-30')).toBe(false)
+  })
+})
+
+describe('lateOrders', () => {
+  it('una orden por fila, con los procedimientos vencidos sin entregar; la más vencida primero', () => {
+    const board: BoardApi = {
+      RECEIVED: [card({ procedureId: 'a1', orderId: 'A', orderNumber: '00010', dueDate: '2026-12-18' })],
+      IN_PRODUCTION: [
+        card({ procedureId: 'a2', orderId: 'A', orderNumber: '00010', dueDate: '2026-12-18' }),
+        card({ procedureId: 'b1', orderId: 'B', orderNumber: '00011', client: 'Otra', dueDate: '2026-12-15' }),
+      ],
+      READY: [card({ procedureId: 'c1', orderId: 'C', orderNumber: '00012', dueDate: '2026-12-20' })],
+      DELIVERED: [card({ procedureId: 'd1', orderId: 'D', orderNumber: '00013', dueDate: '2026-12-01' })],
+    }
+    expect(lateOrders(board, '2026-12-20')).toEqual([
+      { orderId: 'B', orderNumber: '00011', client: 'Otra', dueDate: '2026-12-15', procedures: 1 },
+      { orderId: 'A', orderNumber: '00010', client: 'Clínica Demo', dueDate: '2026-12-18', procedures: 2 },
+    ])
   })
 })
