@@ -52,6 +52,7 @@ test/        constructores de estado ficticio para pruebas
 - **Sesión vencida:** si no se puede renovar, el cliente avisa (`onSessionExpired`) y la app pasa a `anonymous` **sin tocar la ruta** (`#/…`): tras iniciar sesión la persona sigue donde estaba. Cerrar sesión a mano vuelve al inicio.
 - **Errores sin filtrar información:** credenciales malas, correo inexistente o usuario inactivo dan el mismo «Correo o contraseña incorrectos.»; el bloqueo temporal indica cuánto esperar.
 - **Recuperar contraseña:** el backend no tiene ese flujo (no hay correo saliente en V1); la pantalla indica pedirle a Camila que la restablezca desde Usuarios.
+- **Pantallas por rol (P7):** `domain/access.ts` (`canAccess`) dice qué ve cada rol. La administración (Camila) usa el marco completo (`Shell`); el laboratorio (Edgar) entra a `TechnicianShell`: logo, su nombre y cerrar sesión, y solo el tablero de producción, que también es su inicio. Cualquier otra ruta muestra «Sin acceso». La interfaz solo oculta: el servidor sigue siendo la autoridad.
 
 ## Operaciones de dominio (`src/domain/*Ops.ts`)
 

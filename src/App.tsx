@@ -1,6 +1,8 @@
 import React from 'react'
 import { StoreProvider, useStore, useRoute, go } from './store/store'
 import { Shell } from './layout/Shell'
+import { TechnicianShell } from './layout/TechnicianShell'
+import { canAccess } from './domain/access'
 import { Login } from './pages/Login'
 import { Dashboard } from './pages/Dashboard'
 import { OrdersPage } from './pages/Orders'
@@ -21,7 +23,7 @@ import { ConflictsPage } from './pages/Conflicts'
 import { Toasts, Spinner, Empty, Button } from './components/ui'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { Logo } from './components/domain'
-import { Compass } from 'lucide-react'
+import { Compass, Lock } from 'lucide-react'
 
 function Router() {
   const { parts, query } = useRoute()
@@ -74,9 +76,27 @@ function Router() {
   }
 }
 
+/** Laboratorio (Edgar): solo el tablero (P7). Otra ruta, escrita a mano o de un enlace viejo, dice «Sin acceso». */
+function TechnicianRouter() {
+  const { path } = useRoute()
+  if (canAccess('TECHNICIAN', path)) return <ProductionPage />
+  return (
+    <Empty
+      icon={Lock}
+      title="Sin acceso"
+      body="Con tu usuario solo se ve el tablero de producción."
+      action={
+        <Button variant="primary" onClick={() => go('/')}>
+          Ir al tablero
+        </Button>
+      }
+    />
+  )
+}
+
 function Root() {
   const store = useStore()
-  const { status, logout } = useAuth()
+  const { status, user, logout } = useAuth()
   if (!store.s || status === 'loading')
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4">
@@ -84,19 +104,23 @@ function Root() {
         <Spinner label="Cargando datos del dispositivo…" />
       </div>
     )
+  const onLogout = () => {
+    void logout().then(() => go('/'))
+  }
+  // Cada rol tiene su marco: la administración, el menú completo; el laboratorio, solo el tablero.
+  const app =
+    user?.role === 'TECHNICIAN' ? (
+      <TechnicianShell name={user.name} onLogout={onLogout}>
+        <TechnicianRouter />
+      </TechnicianShell>
+    ) : (
+      <Shell onLogout={onLogout}>
+        <Router />
+      </Shell>
+    )
   return (
     <>
-      {status === 'authenticated' ? (
-        <Shell
-          onLogout={() => {
-            void logout().then(() => go('/'))
-          }}
-        >
-          <Router />
-        </Shell>
-      ) : (
-        <Login />
-      )}
+      {status === 'authenticated' ? app : <Login />}
       <Toasts toasts={store.toasts} onDismiss={store.dismissToast} />
     </>
   )
