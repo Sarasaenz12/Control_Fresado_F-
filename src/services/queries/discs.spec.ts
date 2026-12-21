@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { assignDiscNumber, deliverDisc, discKeys, fetchDisc, fetchDiscHistory, fetchDiscs, fetchNextNumber, fetchUsers, returnDisc } from './discs'
+import { assignDiscNumber, deliverDisc, discKeys, fetchDisc, fetchDiscHistory, fetchDiscs, fetchNextNumber, returnDisc } from './discs'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const last = (m: ReturnType<typeof vi.fn>) => (m.mock.calls.at(-1) as unknown as [Request])[0]
@@ -37,13 +37,6 @@ describe('discos', () => {
     req = last(fetchMock)
     expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/discs/d1/delivery'])
     expect(await req.json()).toEqual({ recipientId: 'u1' })
-  })
-
-  it('lista los usuarios', async () => {
-    const fetchMock = vi.fn(async () => json(200, []))
-    vi.stubGlobal('fetch', fetchMock)
-    await fetchUsers()
-    expect(new URL(last(fetchMock).url).pathname).toBe('/api/users')
   })
 
   it('las claves de discos cuelgan de inventario, para refrescarse con las existencias', () => {

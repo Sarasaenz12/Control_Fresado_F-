@@ -1,5 +1,5 @@
-// ===== Discos y usuarios: consultas al servidor =====
-// Los cuerpos de respuesta aún no están en el OpenAPI: los tipos reflejan `DiscView`, `DeliveryView` y `UserView` del backend.
+// ===== Discos: consultas al servidor (los usuarios están en `users.ts`) =====
+// Los cuerpos de respuesta aún no están en el OpenAPI: los tipos reflejan `DiscView`, y `DeliveryView` del backend.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { DiscSeries } from '../../domain/deliveryDraft'
@@ -56,14 +56,6 @@ export interface DiscHistoryApi {
   uses: DiscUseApi[]
 }
 
-export interface UserApi {
-  id: string
-  email: string
-  name: string
-  role: 'ADMIN' | 'TECHNICIAN'
-  active: boolean
-}
-
 /** Los discos cuelgan de inventario: una entrega o un ingreso refresca existencias y discos juntos. */
 export const discKeys = {
   list: (filter: DiscFilter = {}) => [...inventoryKeys.all, 'discs', filter] as const,
@@ -71,7 +63,6 @@ export const discKeys = {
   detail: (id: string) => [...inventoryKeys.all, 'discs', 'detail', id] as const,
   history: (id: string) => [...inventoryKeys.all, 'discs', 'history', id] as const,
 }
-export const userKeys = { all: ['users'] as const }
 
 export const fetchDiscs = (filter: DiscFilter = {}): Promise<DiscApi[]> =>
   api.unwrap<DiscApi[]>(api.client.GET('/api/discs', { params: { query: filter } } as never) as never)
@@ -95,14 +86,10 @@ export const useDiscQuery = (id: string) => useQuery({ queryKey: discKeys.detail
 
 export const useDiscHistoryQuery = (id: string) => useQuery({ queryKey: discKeys.history(id), queryFn: () => fetchDiscHistory(id) })
 
-export const fetchUsers = (): Promise<UserApi[]> => api.unwrap<UserApi[]>(api.client.GET('/api/users') as never)
-
 export const useDiscsQuery = (filter: DiscFilter, enabled = true) => useQuery({ queryKey: discKeys.list(filter), queryFn: () => fetchDiscs(filter), enabled })
 
 export const useNextNumberQuery = (series: DiscSeries, enabled: boolean) =>
   useQuery({ queryKey: discKeys.next(series), queryFn: () => fetchNextNumber(series), enabled })
-
-export const useUsersQuery = () => useQuery({ queryKey: userKeys.all, queryFn: fetchUsers })
 
 export interface DeliverInput {
   discId: string

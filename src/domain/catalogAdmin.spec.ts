@@ -11,6 +11,11 @@ describe('settingsTab', () => {
     expect(settingsTab('otra')).toBe('catalogos')
     expect(settingsTab(undefined)).toBe('catalogos')
   })
+
+  it('usuarios solo existe con el servidor (en el prototipo no hay usuarios que administrar)', () => {
+    expect(settingsTab('usuarios')).toBe('catalogos')
+    expect(settingsTab('usuarios', true)).toBe('usuarios')
+  })
 })
 
 describe('catalogUsage', () => {

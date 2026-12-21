@@ -18,6 +18,8 @@ import { DiscDetail } from '../components/discs'
 
 // Órdenes con VITE_DATA_SOURCE=api: la lista sale del servidor (simulado con fetch).
 vi.mock('../services/dataSource', () => ({ USE_API: true }))
+// La pantalla de usuarios marca la cuenta con la sesión abierta; aquí no hay sesión.
+vi.mock('../auth/AuthProvider', async (original) => ({ ...(await original<typeof import('../auth/AuthProvider')>()), useAuth: () => ({ user: null }) }))
 vi.mock('../services/storage', () => ({
   loadState: async () => null,
   saveState: async () => undefined,
@@ -244,5 +246,18 @@ describe('OrdersPage con la API', () => {
     )
     expect(await screen.findByText('Sin opciones')).toBeInTheDocument()
     expect(screen.queryByText('Tipos de procedimiento')).not.toBeInTheDocument()
+  })
+
+  it('Configuración tiene la pestaña de usuarios, que sale del servidor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    renderScreen(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SettingsPage tab="usuarios" />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Sin usuarios')).toBeInTheDocument()
   })
 })

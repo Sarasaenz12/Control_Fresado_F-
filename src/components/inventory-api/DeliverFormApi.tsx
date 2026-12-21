@@ -8,7 +8,8 @@ import { errorMessage } from '../QueryState'
 import { focusOnMount } from '../focus'
 import { activeTechnicians, defaultSeries, deliveryErrors, discChoices, formatDiscNumber, SERIES_LABEL, type DiscSeries } from '../../domain/deliveryDraft'
 import { useStockQuery, type StockRow } from '../../services/queries/inventory'
-import { useDeliverDisc, useDiscsQuery, useNextNumberQuery, useUsersQuery, type DeliveryResult } from '../../services/queries/discs'
+import { useDeliverDisc, useDiscsQuery, useNextNumberQuery, type DeliveryResult } from '../../services/queries/discs'
+import { useUsersQuery } from '../../services/queries/users'
 
 interface Props {
   open: boolean
