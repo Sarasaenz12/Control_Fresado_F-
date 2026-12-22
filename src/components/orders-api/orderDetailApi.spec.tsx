@@ -208,6 +208,20 @@ describe('OrderDetailFromApi — estados de la orden', () => {
     ])
   })
 
+  // El tablero guarda sus datos 30 s: sin pedirlo de nuevo, las tarjetas mostrarían la orden como estaba antes.
+  it('marcar y quitar el aviso vuelven a pedir el tablero', async () => {
+    server()
+    const { user, client } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const boardRefreshes = () => invalidate.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === 'production').length
+    await user.click(await screen.findByRole('button', { name: 'Falta información' }))
+    await user.type(screen.getByLabelText('Qué falta'), 'falta el STL')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(await screen.findByRole('button', { name: 'Quitar aviso' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Quitar aviso' })).not.toBeInTheDocument())
+    expect(boardRefreshes()).toBe(2)
+  })
+
   it('un texto muy corto no se envía', async () => {
     const puts = server()
     const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
