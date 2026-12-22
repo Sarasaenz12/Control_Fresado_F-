@@ -34,18 +34,41 @@ const Notices = ({ o }: { o: OrderApi }) => (
   </>
 )
 
-export function OrdersFromApi() {
+const CLIENT_COLUMN = { key: 'c', label: 'Cliente', render: (o: OrderApi) => <span className="font-medium">{o.client}</span> }
+
+/** Lista con filtros. Con `clientId`, las órdenes de ese cliente (en su ficha). */
+export function OrdersFromApi({ clientId }: { clientId?: string }) {
   const [q, setQ] = useState<OrderListQuery>(EMPTY_ORDER_QUERY)
   /** Cambiar un filtro vuelve a la primera página. */
   const set = (p: Partial<OrderListQuery>) => setQ((x) => ({ ...x, page: 0, ...p }))
-  const query = useOrdersQuery(orderListParams(q))
+  const query = useOrdersQuery(orderListParams(q, clientId))
   const day = today()
-  const filtered = q.text.trim() !== '' || q.area !== '' || q.priority !== '' || q.pendingQuote || q.sort !== EMPTY_ORDER_QUERY.sort
+  const filtered =
+    q.text.trim() !== '' || q.area !== '' || q.priority !== '' || q.pendingQuote || q.from !== '' || q.to !== '' || q.sort !== EMPTY_ORDER_QUERY.sort
+
+  const dateInput = (field: 'from' | 'to', label: string) => (
+    <label className="flex flex-1 items-center gap-2 text-sm text-ink-2">
+      {label}
+      <input
+        type="date"
+        className="input"
+        value={q[field]}
+        min={field === 'to' ? q.from || undefined : undefined}
+        max={field === 'from' ? q.to || undefined : undefined}
+        onChange={(e) => set({ [field]: e.target.value })}
+      />
+    </label>
+  )
 
   return (
     <div className="card">
       <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
-        <SearchInput value={q.text} onChange={(text) => set({ text })} placeholder="N.º de orden o cliente…" className="flex-1" />
+        <SearchInput
+          value={q.text}
+          onChange={(text) => set({ text })}
+          placeholder={clientId ? 'N.º de orden…' : 'N.º de orden o cliente…'}
+          className="flex-1"
+        />
         <Select
           aria-label="Área"
           value={q.area}
@@ -73,6 +96,10 @@ export function OrdersFromApi() {
           options={ORDER_SORT_OPTIONS}
           className="sm:w-40"
         />
+        <div className="flex gap-2">
+          {dateInput('from', 'Desde')}
+          {dateInput('to', 'Hasta')}
+        </div>
         {filtered && (
           <Button variant="ghost" onClick={() => setQ(EMPTY_ORDER_QUERY)}>
             Limpiar
@@ -84,7 +111,13 @@ export function OrdersFromApi() {
         isEmpty={(r) => !r.items.length}
         loadingLabel="Cargando órdenes…"
         emptyTitle={filtered ? 'Ninguna orden coincide' : 'Aún no hay órdenes'}
-        emptyBody={filtered ? 'Prueba con otro número, cliente o filtro.' : 'Sincroniza el Sheet o crea una orden a mano.'}
+        emptyBody={
+          filtered
+            ? 'Prueba con otro número, cliente o filtro.'
+            : clientId
+              ? 'Las que se creen con este cliente, o se unan a él desde la orden, salen aquí.'
+              : 'Sincroniza el Sheet o crea una orden a mano.'
+        }
       >
         {(r) => {
           const p = pageInfo(r.total, q.page)
@@ -122,7 +155,7 @@ export function OrdersFromApi() {
                 onRow={(o) => go('/ordenes/' + o.id)}
                 columns={[
                   { key: 'n', label: 'Orden', render: (o) => <span className="font-bold text-brand">{o.number}</span> },
-                  { key: 'c', label: 'Cliente', render: (o) => <span className="font-medium">{o.client}</span> },
+                  ...(clientId ? [] : [CLIENT_COLUMN]),
                   { key: 'a', label: 'Área', render: (o) => AREA_LABEL[o.area] },
                   { key: 'p', label: 'Prioridad', render: (o) => (o.priority === 'PRIME' ? <Badge tone="brand">Prime</Badge> : 'Normal') },
                   { key: 'r', label: 'Recibida', render: (o) => <span className="text-ink-2">{fdate(o.receivedAt)}</span> },
@@ -148,7 +181,7 @@ export function OrdersFromApi() {
                         <Notices o={o} />
                       </span>
                     </div>
-                    <p className="font-medium">{o.client}</p>
+                    {!clientId && <p className="font-medium">{o.client}</p>}
                     <p className="text-xs text-ink-3">
                       {AREA_LABEL[o.area]} · {o.countablePieces} pieza(s) · compromiso{' '}
                       <span className={DUE_CLASS[dueTone(o.dueDate, day)]}>{fdate(o.dueDate)}</span>

@@ -18,6 +18,7 @@ const base = () => ({
   id: 'o1',
   number: '00027',
   client: 'Consultorio Demo',
+  clientId: null as string | null,
   area: 'LAB',
   priority: 'PRIME',
   paymentStatus: null,
@@ -66,9 +67,11 @@ function server(fail?: { status: number; code: string; message: string }) {
         }
         return json(200, order)
       }
+      if (path === '/api/clients') return json(200, [{ id: 'c1', name: 'Dra. Demo', type: 'DOCTOR', active: true }])
       if (req.method === 'PUT') {
-        const body = (await req.json()) as { authorization?: string; area?: string }
+        const body = (await req.json()) as { authorization?: string; area?: string; clientId?: string }
         puts.push({ path, body })
+        if (body.clientId && !fail) order.clientId = body.clientId
         if (fail) return json(fail.status, { status: fail.status, code: fail.code, message: fail.message })
         if (body.area) {
           audit.push({
@@ -174,6 +177,22 @@ describe('OrderDetailFromApi', () => {
     await user.click(await screen.findByRole('button', { name: 'Cambiar a clínica' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar a clínica' }))
     expect(await within(screen.getByRole('dialog')).findByText('La orden ya está en esa área.')).toBeInTheDocument()
+  })
+
+  it('une con su cliente una orden que solo trae el nombre, y desde ahí se abre su ficha', async () => {
+    const puts = server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Unir con un cliente' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('La orden 00027 dice «Consultorio Demo».')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    await user.type(within(dialog).getByLabelText('Cliente'), 'demo')
+    await user.click(await within(dialog).findByRole('option', { name: /Dra. Demo/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(puts.at(-1)).toEqual({ path: '/api/orders/o1/client', body: { clientId: 'c1' } })
+    await user.click(await screen.findByRole('button', { name: 'Consultorio Demo' }))
+    expect(window.location.hash).toBe('#/clientes/c1')
   })
 
   it('una orden que no existe lo dice', async () => {

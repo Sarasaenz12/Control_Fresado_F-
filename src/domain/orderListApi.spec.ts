@@ -10,8 +10,21 @@ describe('orderListParams', () => {
     expect(orderListParams({ ...EMPTY_ORDER_QUERY, text: ' Dra. Ruiz ' })).toMatchObject({ client: 'Dra. Ruiz' })
     expect(orderListParams({ ...EMPTY_ORDER_QUERY, text: '   ' })).not.toHaveProperty('client')
   })
+  it('un número con letra (D001) también busca por número', () => {
+    expect(orderListParams({ ...EMPTY_ORDER_QUERY, text: 'd001' })).toMatchObject({ number: 'd001' })
+  })
+  it('órdenes de un cliente entre dos fechas; ahí el texto es siempre un número', () => {
+    expect(orderListParams({ ...EMPTY_ORDER_QUERY, text: 'D0', from: '2026-12-01', to: '2026-12-31' }, 'c1')).toEqual({
+      clientId: 'c1',
+      number: 'D0',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      limit: PAGE_SIZE,
+      offset: 0,
+    })
+  })
   it('área, prioridad, cotización pendiente y página', () => {
-    expect(orderListParams({ text: '', area: 'CLINIC', priority: 'PRIME', pendingQuote: true, sort: 'recent', page: 2 })).toEqual({
+    expect(orderListParams({ ...EMPTY_ORDER_QUERY, area: 'CLINIC', priority: 'PRIME', pendingQuote: true, sort: 'recent', page: 2 })).toEqual({
       area: 'CLINIC',
       priority: 'PRIME',
       authorization: 'PENDING_QUOTE',

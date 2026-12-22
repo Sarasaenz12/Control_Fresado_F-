@@ -478,7 +478,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista órdenes, las más recientes primero o, con sort=urgency, Prime primero y luego las más antiguas (filtros: área, prioridad, autorización, número, cliente; paginada) */
+        /** Lista órdenes, las más recientes primero o, con sort=urgency, Prime primero y luego las más antiguas (filtros: área, prioridad, autorización, número, cliente, ficha del cliente, fechas de recepción; paginada) */
         get: operations["OrdersController_list"];
         put?: never;
         /** Crea una orden a mano (el área es obligatoria; los procedimientos nacen autorizados) */
@@ -516,6 +516,23 @@ export interface paths {
         get?: never;
         /** Autoriza, deja pendiente de cotización o rechaza un procedimiento (solo Camila, con rastro de quién y cuándo) */
         put: operations["OrdersController_setAuthorization"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Une la orden con la ficha de un cliente, o la corrige; solo Camila, con rastro */
+        put: operations["OrdersController_setClient"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2261,6 +2278,9 @@ export interface operations {
                 authorization?: "AUTHORIZED" | "PENDING_QUOTE" | "REJECTED";
                 number?: string;
                 client?: string;
+                clientId?: string;
+                from?: string;
+                to?: string;
                 sort?: "recent" | "urgency";
                 limit?: number;
                 offset?: number;
@@ -2349,6 +2369,32 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     authorization: "AUTHORIZED" | "PENDING_QUOTE" | "REJECTED";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_setClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    clientId: string;
                 };
             };
         };

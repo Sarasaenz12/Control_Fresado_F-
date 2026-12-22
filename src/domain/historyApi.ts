@@ -39,6 +39,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   DISCREPANCY_DETECTED: 'Discrepancia detectada',
   DISCREPANCY_RESOLVED: 'Discrepancia resuelta automáticamente',
   PRODUCTION_STATE_CHANGED: 'Estado de producción cambiado',
+  ORDER_CLIENT_CHANGED: 'Orden unida a un cliente',
   CLIENT_CREATED: 'Cliente agregado',
   CLIENT_UPDATED: 'Cliente editado',
   PRODUCT_CREATED: 'Producto creado',
@@ -181,6 +182,13 @@ function withProduct(s: Snapshot): Snapshot {
   return Object.fromEntries(Object.entries(rest).map(([f, v]) => [`${PRODUCT_FIELD_LABEL[f] ?? f} (${audienceLabel(audience)})`, read(f, v)]))
 }
 
+/** Cliente de una orden: su ficha se dice en palabras, no con el código interno. */
+function withOrderClient(s: Snapshot): Snapshot {
+  if (!s || !('clientId' in s)) return s
+  const { clientId, client, ...rest } = s
+  return { ...rest, cliente: client, ficha: clientId ? 'Unida' : 'Sin unir' }
+}
+
 const CLIENT_FIELD_LABEL: Record<string, string> = { name: 'nombre', type: 'tipo', rethus: 'ReTHUS', clinic: 'clínica', phone: 'celular', email: 'correo' }
 
 /** Ficha de cliente: campos y tipo en palabras. */
@@ -196,7 +204,8 @@ function withClient(s: Snapshot): Snapshot {
 
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
 export function auditChanges(entry: { entity?: string; before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
-  const read = (s: Snapshot) => (entry.entity === 'Client' ? withClient(s) : withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)))
+  const read = (s: Snapshot) =>
+    entry.entity === 'Client' ? withClient(s) : withOrderClient(withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)))
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]

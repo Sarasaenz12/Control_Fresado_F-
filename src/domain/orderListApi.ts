@@ -12,7 +12,7 @@ export const PAYMENT_LABEL: Record<PaymentStatusApi, string> = { PENDING: 'Pendi
 export const PAGE_SIZE = 50
 
 export interface OrderListQuery {
-  /** Número (solo dígitos) o cliente. */
+  /** Número (con o sin la letra `D`/`T`) o cliente. */
   text: string
   area: OrderAreaApi | ''
   priority: OrderPriorityApi | ''
@@ -20,6 +20,9 @@ export interface OrderListQuery {
   pendingQuote: boolean
   /** `recent` = recibidas más recientemente primero; `urgency` = Prime primero y luego la fecha comprometida más cercana. */
   sort: OrderSortApi
+  /** Días de recepción (`AAAA-MM-DD`), los dos incluidos; vacío = sin límite. */
+  from: string
+  to: string
   /** Página, desde 0. */
   page: number
 }
@@ -30,13 +33,20 @@ export const ORDER_SORT_OPTIONS: { value: OrderSortApi; label: string }[] = [
   { value: 'urgency', label: 'Más urgentes' },
 ]
 
-export const EMPTY_ORDER_QUERY: OrderListQuery = { text: '', area: '', priority: '', pendingQuote: false, sort: 'recent', page: 0 }
+export const EMPTY_ORDER_QUERY: OrderListQuery = { text: '', area: '', priority: '', pendingQuote: false, sort: 'recent', from: '', to: '', page: 0 }
 
-/** Parámetros de `GET /api/orders`: el servidor busca el número y el cliente por coincidencia parcial. */
-export function orderListParams(q: OrderListQuery) {
+/**
+ * Parámetros de `GET /api/orders`: el servidor busca el número y el cliente por coincidencia parcial. Con `clientId`
+ * son las órdenes de ese cliente, y el texto busca solo por número.
+ */
+export function orderListParams(q: OrderListQuery, clientId?: string) {
   const text = q.text.trim()
+  const byNumber = !!clientId || /^[dt]?\d+$/i.test(text)
   return {
-    ...(text && (/^\d+$/.test(text) ? { number: text } : { client: text })),
+    ...(clientId && { clientId }),
+    ...(text && (byNumber ? { number: text } : { client: text })),
+    ...(q.from && { from: q.from }),
+    ...(q.to && { to: q.to }),
     ...(q.area && { area: q.area }),
     ...(q.priority && { priority: q.priority }),
     ...(q.pendingQuote && { authorization: 'PENDING_QUOTE' as const }),

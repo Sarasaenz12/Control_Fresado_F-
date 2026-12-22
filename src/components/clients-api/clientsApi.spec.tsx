@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import type { ClientApi } from '../../domain/clientsApi'
 import { Modal } from '../ui'
-import { ClientPicker, ClientsFromApi } from '.'
+import { ClientDetailFromApi, ClientPicker, ClientsFromApi } from '.'
 
 const toast = vi.fn()
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
@@ -12,11 +12,30 @@ vi.mock('../../store/store', async (original) => ({ ...(await original<typeof im
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const base = { rethus: null, clinic: null, phone: null, email: null, active: true }
 
+const ORDER = {
+  id: 'o31',
+  number: '00031',
+  client: 'Dra. Ana Pérez',
+  clientId: 'c1',
+  area: 'LAB',
+  priority: 'NORMAL',
+  paymentStatus: null,
+  receivedAt: '2026-12-22T14:00:00.000Z',
+  dueDate: '2099-12-31',
+  procedures: [],
+  countablePieces: 2,
+  pendingQuote: false,
+  missingInfo: null,
+  cancellation: null,
+}
+
 let clients: ClientApi[]
+let orderQueries: Record<string, string>[]
 let writes: { method: string; path: string; body: unknown }[]
 
 beforeEach(() => {
   writes = []
+  orderQueries = []
   clients = [
     { ...base, id: 'c1', name: 'Dra. Ana Pérez', type: 'DOCTOR', clinic: 'Clínica Demo' },
     { ...base, id: 'c2', name: 'Luis Gómez', type: 'DENTAL_TECHNICIAN' },
@@ -25,7 +44,11 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (req: Request) => {
-      const { pathname: path } = new URL(req.url)
+      const { pathname: path, searchParams } = new URL(req.url)
+      if (path === '/api/orders') {
+        orderQueries.push(Object.fromEntries(searchParams))
+        return json(200, { items: [ORDER], total: 1 })
+      }
       if (req.method === 'GET') return json(200, clients)
       const body = await req.json()
       writes.push({ method: req.method, path, body })
@@ -71,9 +94,31 @@ describe('ClientsFromApi', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('edita y apaga un cliente; un correo repetido se avisa sin cerrar', async () => {
+  it('al tocar un cliente se abre su ficha', async () => {
     const { user } = renderWithQueries(<ClientsFromApi />)
     await user.click((await screen.findAllByText('Dra. Ana Pérez'))[0])
+    expect(window.location.hash).toBe('#/clientes/c1')
+  })
+})
+
+describe('ClientDetailFromApi', () => {
+  it('muestra sus datos y sus órdenes, y filtra por fecha', async () => {
+    const { user } = renderWithQueries(<ClientDetailFromApi id="c1" />)
+    expect(await screen.findByRole('heading', { name: 'Dra. Ana Pérez' })).toBeInTheDocument()
+    expect(screen.getByText('Clínica Demo')).toBeInTheDocument()
+    expect((await screen.findAllByText('00031')).length).toBeGreaterThan(0)
+    expect(orderQueries.at(-1)).toMatchObject({ clientId: 'c1' })
+    // Todas son del mismo cliente: la columna sobra.
+    expect(screen.queryByRole('columnheader', { name: 'Cliente' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-01' } })
+    await waitFor(() => expect(orderQueries.at(-1)).toMatchObject({ clientId: 'c1', from: '2026-12-01' }))
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }))
+    await waitFor(() => expect(screen.getByLabelText('Desde')).toHaveValue(''))
+  })
+
+  it('edita y apaga un cliente; un correo repetido se avisa sin cerrar', async () => {
+    const { user } = renderWithQueries(<ClientDetailFromApi id="c1" />)
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
     await user.type(screen.getByLabelText(/^Correo/), 'repetido@prueba.test')
     await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
     expect(await screen.findByText('Ya hay un cliente con ese correo.')).toBeInTheDocument()

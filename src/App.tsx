@@ -53,7 +53,7 @@ function Router() {
     case 'produccion':
       return <ProductionPage />
     case 'clientes':
-      return <ClientsPage />
+      return <ClientsPage id={b} />
     case 'productos':
       return <ProductsPage id={b} />
     case 'historial':

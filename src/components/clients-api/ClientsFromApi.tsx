@@ -1,7 +1,7 @@
 // ===== Clientes: quién pide a VANTIA =====
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { useApp } from '../../store/store'
+import { go, useApp } from '../../store/store'
 import { Badge, Button, Card, DataTable, Empty, Modal, PageHeader, SearchInput } from '../ui'
 import { QueryState } from '../QueryState'
 import { CLIENT_TYPE_LABEL, clientSummary, filterClients, type ClientApi } from '../../domain/clientsApi'
@@ -14,17 +14,16 @@ export function ClientsFromApi() {
   const { toast } = useApp()
   const query = useClientsQuery()
   const [q, setQ] = useState('')
-  /** Ficha abierta; `new` = agregar. */
-  const [editing, setEditing] = useState<ClientApi | 'new' | null>(null)
+  const [adding, setAdding] = useState(false)
   const rows = useMemo(() => filterClients(query.data ?? [], q), [query.data, q])
-  const close = () => setEditing(null)
+  const close = () => setAdding(false)
   return (
     <div className="anim-in space-y-4">
       <PageHeader
         title="Clientes"
         subtitle="Doctores y técnicos que piden a VANTIA, con o sin cuenta en el portal."
         actions={
-          <Button variant="primary" icon={Plus} onClick={() => setEditing('new')}>
+          <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
             Nuevo cliente
           </Button>
         }
@@ -43,7 +42,7 @@ export function ClientsFromApi() {
             <DataTable
               rows={rows}
               rowKey={(c) => c.id}
-              onRow={setEditing}
+              onRow={(c) => go('/clientes/' + c.id)}
               empty={<Empty title="Ningún cliente coincide" body="Cambia la búsqueda." />}
               columns={[
                 {
@@ -73,10 +72,9 @@ export function ClientsFromApi() {
           )}
         </QueryState>
       </Card>
-      {editing && (
-        <Modal open onClose={close} title={editing === 'new' ? 'Nuevo cliente' : editing.name}>
+      {adding && (
+        <Modal open onClose={close} title="Nuevo cliente">
           <ClientForm
-            client={editing === 'new' ? null : editing}
             submitLabel="Guardar cliente"
             onCancel={close}
             onSaved={() => {
