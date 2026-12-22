@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
+import { installFakeXhr } from '../../test/fakeXhr'
 import { IntakeFormApi, IntakesFromApi } from '.'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -91,6 +92,45 @@ describe('IntakeFormApi', () => {
     await vi.waitFor(() => expect(onDone).toHaveBeenCalled())
     const post = fetchMock.mock.calls.map(([r]) => r as Request).find((r) => r.method === 'POST')!
     expect(new URL(post.url).pathname).toBe('/api/inventory/intakes')
+  })
+
+  describe('con el archivo de la factura', () => {
+    const pdf = new File(['%PDF'], 'F-121.pdf', { type: 'application/pdf' })
+    async function fill(file: File) {
+      const onDone = vi.fn()
+      const { user } = renderWithQueries(<IntakeFormApi open onClose={vi.fn()} onDone={onDone} initialRef="r1" />)
+      const dialog = await screen.findByRole('dialog')
+      await within(dialog).findByRole('option', { name: /98×18 A2/ })
+      await user.type(within(dialog).getByLabelText(/^Proveedor/), 'Dental Sur')
+      await user.type(within(dialog).getByLabelText(/^Número de factura/), 'F-121')
+      fireEvent.change(within(dialog).getByLabelText(/^Archivo de la factura/), { target: { files: [file] } })
+      await user.click(within(dialog).getByRole('button', { name: 'Registrar 1 disco' }))
+      return { onDone, dialog }
+    }
+
+    it('registra el ingreso y le sube el archivo', async () => {
+      server()
+      const sent = installFakeXhr(() => ({ status: 200, body: {} }))
+      const { onDone } = await fill(pdf)
+      await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), undefined))
+      expect(sent[0]).toMatchObject({ method: 'PUT', url: expect.stringContaining('/api/inventory/intakes/n1/attachment') })
+      expect((sent[0].body as FormData).get('file')).toBeInstanceOf(File)
+    })
+
+    it('si el archivo no sube, el ingreso queda y se avisa', async () => {
+      server()
+      installFakeXhr(() => ({ networkError: true }))
+      const { onDone } = await fill(pdf)
+      await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), expect.any(String)))
+    })
+
+    it('un archivo de otro tipo no deja registrar', async () => {
+      const fetchMock = server()
+      const { onDone, dialog } = await fill(new File(['x'], 'f.xlsx', { type: 'application/vnd.ms-excel' }))
+      expect(within(dialog).getByText('Solo se aceptan PDF, PNG o JPG.')).toBeInTheDocument()
+      expect(onDone).not.toHaveBeenCalled()
+      expect(fetchMock.mock.calls.some(([r]) => r.method === 'POST')).toBe(false)
+    })
   })
 
   it('arranca con la referencia sugerida y muestra el error del servidor', async () => {
