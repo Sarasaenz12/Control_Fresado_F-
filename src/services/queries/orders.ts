@@ -83,7 +83,7 @@ export const useOrderQuery = (id: string) => useQuery({ queryKey: orderKeys.deta
 /** Historial de una orden: lo suyo y lo de sus procedimientos, de la bitácora del servidor. */
 export const useOrderHistoryQuery = (order: OrderApi) => useQuery({ queryKey: orderKeys.history(order.id), queryFn: () => fetchOrderAudit(order) })
 
-/** Tras un cambio, la ficha toma la orden que devuelve el servidor y las listas se refrescan. */
+/** Tras un cambio, la ficha toma la orden que devuelve el servidor; las listas y el tablero (área, autorización, avisos) se refrescan. */
 function useOrderMutation<V>(mutationFn: (v: V) => Promise<OrderApi>) {
   const client = useQueryClient()
   return useMutation({
@@ -92,6 +92,7 @@ function useOrderMutation<V>(mutationFn: (v: V) => Promise<OrderApi>) {
       client.setQueryData(orderKeys.detail(order.id), order)
       void client.invalidateQueries({ queryKey: [...orderKeys.all, 'list'] })
       void client.invalidateQueries({ queryKey: orderKeys.history(order.id) })
+      void client.invalidateQueries({ queryKey: productionKeys.all })
     },
   })
 }
