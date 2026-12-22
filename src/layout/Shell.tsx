@@ -2,7 +2,8 @@ import React from 'react'
 import { GitCompareArrows } from 'lucide-react'
 import { useApp, useRoute } from '../store/store'
 import { cx } from '../components/ui'
-import { navCounts, openConflictCount } from '../domain/shell'
+import { openConflictCount } from '../domain/shell'
+import { useNavCounts } from './useNavCounts'
 import { MobileNav } from './MobileNav'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
@@ -12,7 +13,7 @@ export function Shell({ children, onLogout }: { children: React.ReactNode; onLog
   const { s } = useApp()
   const { path } = useRoute()
   const collapsed = s.settings.sidebarCollapsed
-  const counts = navCounts(s)
+  const counts = useNavCounts()
   const openConflicts = openConflictCount(s)
 
   return (

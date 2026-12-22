@@ -7,7 +7,7 @@ import React, { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useApp } from '../../store/store'
 import { useAuth } from '../../auth/AuthProvider'
-import { Alert, Badge, Button, Field, Modal, PageHeader, SearchInput, Segmented, cx } from '../ui'
+import { Badge, Button, PageHeader, SearchInput, Segmented, cx } from '../ui'
 import { QueryState, errorMessage } from '../QueryState'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL } from '../../domain/orderListApi'
@@ -18,13 +18,13 @@ import {
   filterBoard,
   isLate,
   moveOptions,
-  reopenReasonError,
   type BoardApi,
   type BoardCardApi,
   type BoardFilter,
   type MoveOption,
   type ProductionStateApi,
 } from '../../domain/productionBoardApi'
+import { ReopenWorkModal } from './ReopenWorkModal'
 import { useBoardQuery, useMoveProcedure } from '../../services/queries/production'
 
 const AREA_OPTIONS: { value: BoardFilter['area']; label: string }[] = [
@@ -105,47 +105,6 @@ function Column({ state, cards, totals, children }: { state: ProductionStateApi;
   )
 }
 
-/** Reabrir una Entregada (solo Camila): pide el motivo, que queda en el historial, y la devuelve a Lista. */
-function ReopenModal({ card, to, onClose }: { card: BoardCardApi; to: ProductionStateApi; onClose: () => void }) {
-  const { toast } = useApp()
-  const move = useMoveProcedure()
-  const [reason, setReason] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const save = () => {
-    const invalid = reopenReasonError(reason)
-    setError(invalid)
-    if (invalid) return
-    move.mutate(
-      { orderId: card.orderId, procedureId: card.procedureId, state: to, reason: reason.trim() },
-      { onSuccess: () => (toast({ tone: 'ok', title: `Orden ${card.orderNumber} · ${card.workType}: reabierta en ${STATE_LABEL[to]}` }), onClose()) },
-    )
-  }
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      size="sm"
-      title={`Reabrir orden ${card.orderNumber}`}
-      subtitle={`${card.workType} vuelve a ${STATE_LABEL[to]}. El motivo queda en el historial.`}
-      footer={
-        <>
-          <Button onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" onClick={save} loading={move.isPending}>
-            Reabrir orden
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-3">
-        {move.isError && <Alert tone="bad">{errorMessage(move.error)}</Alert>}
-        <Field label="Motivo" error={error ?? undefined} required>
-          <textarea aria-label="Motivo" className="input min-h-20" value={reason} onChange={(e) => setReason(e.target.value)} />
-        </Field>
-      </div>
-    </Modal>
-  )
-}
-
 export function ProductionBoardFromApi() {
   const { toast } = useApp()
   // Sin sesión conocida se asume el rol con menos permisos; el servidor decide de todos modos.
@@ -203,7 +162,7 @@ export function ProductionBoardFromApi() {
           )
         }}
       </QueryState>
-      {reopening && <ReopenModal card={reopening.card} to={reopening.to} onClose={() => setReopening(null)} />}
+      {reopening && <ReopenWorkModal card={reopening.card} to={reopening.to} onClose={() => setReopening(null)} />}
     </div>
   )
 }

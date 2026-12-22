@@ -9,17 +9,26 @@ import { EMPTY_FILTERS, activeFilterCount, filterOrders, millingTone, type Order
 import { NewOrderModal } from '../components/orders/NewOrderModal'
 import { OrderActions, OrderCard } from '../components/orders/OrderRows'
 import { OrderFilterPanel } from '../components/orders/OrderFilterPanel'
-import { NewOrderFromApi, OrdersApiTabs, OrdersFromApi } from '../components/orders-api'
+import { NewOrderFromApi, OrdersApiTabs, OrdersFromApi, type OrdersApiTab } from '../components/orders-api'
+import type { OpenStageApi } from '../services/queries/orders'
 import { USE_API } from '../services/dataSource'
 
 const TONE = { ok: 'text-ok', bad: 'text-bad', none: '' } as const
 
 /** En modo API la lista sale del servidor; en local, del almacén del prototipo. */
-export function OrdersPage() {
-  return USE_API ? <OrdersApiPage /> : <OrdersLocalPage />
+export function OrdersPage({ tab = 'pendientes' }: { tab?: OrderListTab }) {
+  return USE_API ? <OrdersApiPage key={tab} tab={tab} /> : <OrdersLocalPage />
 }
 
-function OrdersApiPage() {
+type OrderListTab = Exclude<OrdersApiTab, 'revision'>
+/** Qué muestra cada pestaña; el historial son todas, sin etapa. */
+const TAB: Record<OrderListTab, { stage?: OpenStageApi; subtitle: string }> = {
+  pendientes: { stage: 'PENDING', subtitle: 'Las que tienen algún trabajo sin entregar.' },
+  'por-revisar': { stage: 'REVIEW', subtitle: 'Ya entregadas: ábrelas y asocia el disco con que se fresó cada trabajo.' },
+  historial: { subtitle: 'Todas las órdenes, también las entregadas y las canceladas.' },
+}
+
+function OrdersApiPage({ tab }: { tab: OrderListTab }) {
   const { query } = useRoute()
   // `?nueva=1` (desde el Inicio o el menú) abre el formulario al entrar.
   const [newOpen, setNewOpen] = useState(query.nueva === '1')
@@ -30,15 +39,15 @@ function OrdersApiPage() {
     <div className="anim-in">
       <PageHeader
         title="Órdenes"
-        subtitle="Consulta y filtra las órdenes de trabajo del laboratorio."
+        subtitle={TAB[tab].subtitle}
         actions={
           <Button variant="primary" icon={Plus} onClick={() => setNewOpen(true)}>
             Nueva orden
           </Button>
         }
       />
-      <OrdersApiTabs value="lista" />
-      <OrdersFromApi />
+      <OrdersApiTabs value={tab} />
+      <OrdersFromApi stage={TAB[tab].stage} />
       {newOpen && <NewOrderFromApi onClose={() => setNewOpen(false)} />}
     </div>
   )

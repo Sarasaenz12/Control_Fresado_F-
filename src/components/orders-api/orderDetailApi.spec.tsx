@@ -4,6 +4,8 @@ import { renderWithQueries } from '../../test/render'
 import { OrderDetailFromApi, OrdersFromApi } from '.'
 import type { AuditEntryApi } from '../../services/queries/audit'
 
+vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast: vi.fn() }) }))
+
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const proc = (id: string, workType: string, pieces: number, authorization = 'AUTHORIZED', extra: object = {}) => ({
   id,
@@ -32,7 +34,7 @@ const base = () => ({
 })
 
 /** Servidor simulado con una orden que cambia con cada PUT; `fail` hace fallar los PUT con ese error. */
-function server(fail?: { status: number; code: string; message: string }) {
+function server(fail?: { status: number; code: string; message: string }, tracking: object = { stage: 'PENDING', procedures: [] }) {
   const order = base()
   const puts: { path: string; body: unknown; method?: string }[] = []
   // Bitácora: lo que el servidor registra de la orden y de sus procedimientos.
@@ -67,6 +69,7 @@ function server(fail?: { status: number; code: string; message: string }) {
         }
         return json(200, order)
       }
+      if (path === '/api/order-stages/orders/o1') return json(200, tracking)
       if (path === '/api/clients') return json(200, [{ id: 'c1', name: 'Dra. Demo', type: 'DOCTOR', active: true }])
       if (req.method === 'PUT') {
         const body = (await req.json()) as { authorization?: string; area?: string; clientId?: string }
@@ -177,6 +180,36 @@ describe('OrderDetailFromApi', () => {
     await user.click(await screen.findByRole('button', { name: 'Cambiar a clínica' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar a clínica' }))
     expect(await within(screen.getByRole('dialog')).findByText('La orden ya está en esa área.')).toBeInTheDocument()
+  })
+
+  it('una orden por revisar lo avisa, y un trabajo entregado se devuelve a producción con motivo', async () => {
+    const puts = server(undefined, {
+      stage: 'REVIEW',
+      procedures: [
+        { procedureId: 'p1', delivered: true, withDisc: 0 },
+        { procedureId: 'p2', delivered: false, withDisc: 0 },
+      ],
+    })
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    expect(await screen.findByText('Por revisar:')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Devolver a producción: Carilla' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Devolver a producción: Puente' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Motivo'), 'Se entregó por error')
+    await user.click(within(dialog).getByRole('button', { name: 'Reabrir orden' }))
+    await waitFor(() =>
+      expect(puts.at(-1)).toEqual({
+        path: '/api/production/orders/o1/procedures/p1/state',
+        body: { state: 'READY', reason: 'Se entregó por error' },
+      }),
+    )
+  })
+
+  it('una orden pendiente no muestra el aviso', async () => {
+    server()
+    renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await screen.findByText('Orden 00027')
+    expect(screen.queryByText('Por revisar:')).not.toBeInTheDocument()
   })
 
   it('une con su cliente una orden que solo trae el nombre, y desde ahí se abre su ficha', async () => {

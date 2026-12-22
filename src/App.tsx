@@ -34,6 +34,7 @@ function Router() {
     case undefined:
       return <Dashboard />
     case 'ordenes':
+      if (b === 'por-revisar' || b === 'historial') return <OrdersPage tab={b} />
       if (b === 'revision') return c ? <ReviewDetail id={c} /> : <ReviewInbox />
       if (b && c === 'verificar') return <VerifyFlow orderId={b} lineId={query.linea} />
       if (b) return <OrderDetail id={b} tab={query.tab} />

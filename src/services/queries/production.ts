@@ -53,5 +53,9 @@ export const useBoardQuery = () => useQuery({ queryKey: productionKeys.board(), 
 /** Mover una tarjeta; bien o mal, el tablero se vuelve a pedir para mostrar lo que el servidor tiene. */
 export function useMoveProcedure() {
   const client = useQueryClient()
-  return useMutation({ mutationFn: moveProcedure, onSettled: () => client.invalidateQueries({ queryKey: productionKeys.all }) })
+  return useMutation({
+    mutationFn: moveProcedure,
+    // Entregar o devolver cambia la etapa de la orden: también se refrescan las listas de órdenes (`orderKeys`).
+    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: productionKeys.all }), client.invalidateQueries({ queryKey: ['orders'] })]),
+  })
 }
