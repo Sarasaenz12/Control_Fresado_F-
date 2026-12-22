@@ -23,10 +23,15 @@ vi.mock('./auth/AuthProvider', () => ({
 }))
 
 const emptyBoard = { RECEIVED: [], IN_PRODUCTION: [], READY: [], DELIVERED: [] }
+/** Servidor sin datos: el tablero vacío, los contadores en cero y listas vacías para el menú y la campana. */
+const EMPTY: Record<string, unknown> = { '/api/production/board': emptyBoard, '/api/order-stages': { PENDING: 0, REVIEW: 0 } }
 const stubBoard = () =>
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify(emptyBoard), { status: 200, headers: { 'content-type': 'application/json' } })),
+    vi.fn(
+      async (req: Request) =>
+        new Response(JSON.stringify(EMPTY[new URL(req.url).pathname] ?? []), { status: 200, headers: { 'content-type': 'application/json' } }),
+    ),
   )
 
 const openAt = (hash: string) => {
