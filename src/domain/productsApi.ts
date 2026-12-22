@@ -37,9 +37,14 @@ export interface ProductApi {
   id: string
   category: ProductCategoryApi
   material: string | null
+  /** Estrellas del catálogo, de 1 a 5; nulo = no aplica. */
+  aestheticLevel: number | null
   hasPhoto: boolean
   versions: Record<AudienceApi, VersionApi | null>
 }
+
+/** `★★★★`; vacío si el producto no lleva estrellas. */
+export const starsLabel = (level: number | null) => '★'.repeat(level ?? 0)
 
 export type VersionBody = Omit<VersionApi, 'quoteOnly'>
 
@@ -76,6 +81,8 @@ export interface VersionDraft {
 export interface ProductDraft {
   category: ProductCategoryApi
   material: string
+  /** Valor del selector: vacío = no aplica. */
+  aestheticLevel: string
   versions: Record<AudienceApi, VersionDraft>
 }
 
@@ -92,6 +99,7 @@ const versionDraft = (v: VersionApi | null): VersionDraft => ({
 export const toDraft = (p: ProductApi | null): ProductDraft => ({
   category: p?.category ?? 'CROWN',
   material: p?.material ?? '',
+  aestheticLevel: String(p?.aestheticLevel ?? ''),
   versions: {
     DOCTOR: versionDraft(p?.versions.DOCTOR ?? null),
     DENTAL_TECHNICIAN: versionDraft(p?.versions.DENTAL_TECHNICIAN ?? null),
@@ -145,7 +153,7 @@ const versionBody = (v: VersionDraft, priced: boolean): VersionBody => ({
   ...(priced ? { price: v.quoteOnly ? null : parsePrice(v.price) } : {}),
 })
 
-const productBody = (d: ProductDraft) => ({ category: d.category, material: d.material.trim() || null })
+const productBody = (d: ProductDraft) => ({ category: d.category, material: d.material.trim() || null, aestheticLevel: Number(d.aestheticLevel) || null })
 
 export const createBody = (d: ProductDraft) => ({
   ...productBody(d),
@@ -158,7 +166,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function pendingChanges(d: ProductDraft, p: ProductApi) {
   const product = productBody(d)
   return {
-    product: same(product, { category: p.category, material: p.material }) ? null : product,
+    product: same(product, { category: p.category, material: p.material, aestheticLevel: p.aestheticLevel }) ? null : product,
     versions: relevant(d, p)
       .filter(({ key, priced }) => !p.versions[key] || !same(versionBody(d.versions[key], priced), versionBody(versionDraft(p.versions[key]), priced)))
       .map(({ key, priced }) => ({ audience: key, body: versionBody(d.versions[key], priced) })),

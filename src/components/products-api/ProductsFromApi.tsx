@@ -4,7 +4,16 @@ import { Plus } from 'lucide-react'
 import { go } from '../../store/store'
 import { Badge, Button, Card, DataTable, Empty, PageHeader, SearchInput, Select, cx } from '../ui'
 import { QueryState } from '../QueryState'
-import { AUDIENCES, PRODUCT_CATEGORY_LABEL, filterProducts, priceLabel, productTitle, type ProductApi, type VersionApi } from '../../domain/productsApi'
+import {
+  AUDIENCES,
+  PRODUCT_CATEGORY_LABEL,
+  filterProducts,
+  priceLabel,
+  productTitle,
+  starsLabel,
+  type ProductApi,
+  type VersionApi,
+} from '../../domain/productsApi'
 import { useProductsQuery } from '../../services/queries/products'
 import { NotChargedNotice } from './NotChargedNotice'
 
@@ -23,8 +32,7 @@ function Price({ version }: { version: VersionApi | null }) {
   )
 }
 
-const PublicBadge = ({ version }: { version: VersionApi | null }) =>
-  version?.active ? <Badge tone="ok">En el público</Badge> : <Badge tone="mute">Fuera del público</Badge>
+const PublicBadge = ({ version }: { version: VersionApi | null }) => (version?.active ? <Badge tone="ok">Sí</Badge> : <Badge tone="mute">No</Badge>)
 
 export function ProductsFromApi() {
   const query = useProductsQuery()
@@ -59,10 +67,14 @@ export function ProductsFromApi() {
                 {
                   key: 'name',
                   label: 'Producto',
+                  // Hay nombres de 90 letras: bajan de línea en vez de empujar los precios fuera de la tabla.
+                  className: 'min-w-56 whitespace-normal',
                   render: (p) => (
                     <span>
                       <span className="block font-semibold">{productTitle(p)}</span>
-                      <span className="text-xs text-ink-3">{[p.material, !p.hasPhoto && 'Sin foto'].filter(Boolean).join(' · ')}</span>
+                      <span className="text-xs text-ink-3">
+                        {[starsLabel(p.aestheticLevel), p.material, !p.hasPhoto && 'Sin foto'].filter(Boolean).join(' · ')}
+                      </span>
                     </span>
                   ),
                 },
@@ -78,7 +90,9 @@ export function ProductsFromApi() {
               mobileCard={(p) => (
                 <div>
                   <p className="font-semibold">{productTitle(p)}</p>
-                  <p className="text-xs text-ink-3">{[PRODUCT_CATEGORY_LABEL[p.category], p.material].filter(Boolean).join(' · ')}</p>
+                  <p className="text-xs text-ink-3">
+                    {[PRODUCT_CATEGORY_LABEL[p.category], p.material, starsLabel(p.aestheticLevel)].filter(Boolean).join(' · ')}
+                  </p>
                   <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
                     {AUDIENCES.filter((a) => a.priced).map((a) => (
                       <div key={a.key}>
