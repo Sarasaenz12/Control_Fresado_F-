@@ -2,10 +2,16 @@ import { useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { IconButton } from '../components/ui'
 import { Logo } from '../components/domain'
+import { USE_API } from '../services/dataSource'
 import { AlertsBell } from './AlertsBell'
+import { AlertsBellFromApi } from './AlertsBellFromApi'
 import { ConnectionIndicator } from './ConnectionIndicator'
 import { GlobalSearch } from './GlobalSearch'
+import { GlobalSearchFromApi } from './GlobalSearchFromApi'
 import { UserMenu } from './UserMenu'
+
+const SearchField = USE_API ? GlobalSearchFromApi : GlobalSearch
+const Alerts = USE_API ? AlertsBellFromApi : AlertsBell
 
 /** Barra superior: búsqueda global, estado de conexión, avisos y menú del usuario. */
 export function Topbar({ onLogout }: { onLogout: () => void }) {
@@ -17,19 +23,19 @@ export function Topbar({ onLogout }: { onLogout: () => void }) {
           <Logo compact />
         </div>
         <div className="hidden min-w-0 flex-1 md:block">
-          <GlobalSearch />
+          <SearchField />
         </div>
         <div className="flex-1 md:hidden" />
         <IconButton icon={Search} label="Buscar" className="md:hidden" onClick={() => setSearchOpen(true)} />
         <ConnectionIndicator />
-        <AlertsBell />
+        <Alerts />
         <UserMenu onLogout={onLogout} />
       </div>
       {searchOpen && (
         <div className="fixed inset-0 z-50 bg-canvas p-4 anim-in md:hidden">
           <div className="flex items-center gap-2">
             <div className="flex-1">
-              <GlobalSearch autoFocus onPick={() => setSearchOpen(false)} />
+              <SearchField autoFocus onPick={() => setSearchOpen(false)} />
             </div>
             <IconButton icon={X} label="Cerrar búsqueda" onClick={() => setSearchOpen(false)} />
           </div>
