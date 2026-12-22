@@ -34,6 +34,7 @@ export default defineConfig({
         'src/components/settings-api/**/*.{ts,tsx}',
         'src/components/production-api/**/*.{ts,tsx}',
         'src/components/clients-api/**/*.{ts,tsx}',
+        'src/components/combobox/**/*.{ts,tsx}',
         'src/pages/VerifyFlow.tsx',
         'src/components/inventory/**/*.{ts,tsx}',
         'src/components/disc-picker/**/*.{ts,tsx}',

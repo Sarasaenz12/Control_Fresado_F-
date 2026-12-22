@@ -52,7 +52,6 @@ export function ClientForm({
         <Field label="Tipo" error={errors.type} required hint="Técnico es el que compra, no el del laboratorio.">
           <Select value={draft.type} onChange={(v) => setDraft({ ...draft, type: v as ClientTypeApi })} options={TYPES} placeholder="Elegir…" />
         </Field>
-        {draft.type === 'DOCTOR' && input('rethus', 'ReTHUS', { hint: 'Si no lo tienes a la mano, déjalo vacío.' })}
         {input('clinic', 'Clínica')}
         {input('phone', 'Celular', { type: 'tel' })}
         {input('email', 'Correo', { type: 'email', hint: 'Opcional.' })}

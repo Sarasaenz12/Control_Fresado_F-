@@ -2,6 +2,7 @@
 // Una sola ficha por producto (categoría, material y foto) y una versión para doctor, técnico-cliente y público. El
 // servidor vuelve a validar todo; aquí se avisa antes de enviar y se calcula qué cambió.
 import { fileSize } from './reviewDocsApi'
+import { plain } from './search'
 
 /** Público del catálogo. `DENTAL_TECHNICIAN` es el técnico que compra, no el del laboratorio (Edgar). */
 export type AudienceApi = 'DOCTOR' | 'DENTAL_TECHNICIAN' | 'PUBLIC'
@@ -178,8 +179,6 @@ export type PendingChanges = ReturnType<typeof pendingChanges>
 
 /** Nombre con el que se reconoce la ficha: el del doctor; si no lo tiene, el del técnico; si no, el público. */
 export const productTitle = (p: ProductApi) => AUDIENCES.map((a) => p.versions[a.key]?.name).find(Boolean) ?? 'Producto sin nombre'
-
-const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export function filterProducts(products: ProductApi[], q: string, category: string) {
   const text = plain(q.trim())

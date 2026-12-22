@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import { NewOrderFromApi } from '.'
 
@@ -13,13 +13,34 @@ vi.mock('../../store/store', async (original) => ({
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
+const CLIENTS = [
+  { id: 'c1', name: 'Dra. Demo', type: 'DOCTOR', active: true },
+  { id: 'c2', name: 'Técnico Demo', type: 'DENTAL_TECHNICIAN', active: true },
+]
+const COLORS = [
+  { id: 'k1', name: 'A2', active: true },
+  { id: 'k2', name: 'A1', active: true },
+  { id: 'k3', name: 'A9 viejo', active: false },
+]
+const PRODUCTS = [
+  {
+    id: 'p1',
+    category: 'CROWN',
+    material: 'Zirconia',
+    aestheticLevel: 3,
+    hasPhoto: false,
+    versions: { DOCTOR: { name: 'Corona Zirconio', active: true }, DENTAL_TECHNICIAN: { name: 'Corona base* Zirconio', active: true }, PUBLIC: null },
+  },
+]
+
 /** Servidor simulado: rechaza el número 00026 por repetido y crea cualquier otro; guarda la última petición. */
 function server() {
   const sent: unknown[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (req: Request) => {
-      if (req.method === 'GET') return json(200, [{ id: 'c1', name: 'Dra. Demo', type: 'DOCTOR', active: true }])
+      const { pathname } = new URL(req.url)
+      if (req.method === 'GET') return json(200, pathname.endsWith('/colors') ? COLORS : pathname.endsWith('/products') ? PRODUCTS : CLIENTS)
       const body = await req.json()
       sent.push(body)
       if (body.number === '26') return json(409, { status: 409, code: 'ORDER_NUMBER_TAKEN', message: 'Ya existe una orden con ese número.' })
@@ -83,6 +104,54 @@ describe('NewOrderFromApi', () => {
     })
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Orden 00027 creada' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('ofrece los procedimientos del catálogo del cliente elegido', async () => {
+    const sent = server()
+    const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    const procedure = () => screen.getByLabelText('Procedimiento 1')
+    await user.click(procedure())
+    expect(screen.getByText('Elige primero el cliente para ver su catálogo.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Cliente'), 'tecnico')
+    await user.click(await screen.findByRole('option', { name: /Técnico Demo/ }))
+    await user.type(procedure(), 'zirconio')
+    expect(await screen.findByRole('option', { name: /Corona base\* Zirconio/ })).toBeInTheDocument()
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(procedure()).toHaveValue('Corona base* Zirconio')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Número de orden'), '28')
+    await user.selectOptions(screen.getByLabelText('Área'), 'LAB')
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({ clientId: 'c2', procedures: [{ workType: 'Corona base* Zirconio', pieces: 1 }] })
+  })
+
+  it('ofrece los colores del inventario, sin los apagados, y deja escribir otro', async () => {
+    server()
+    const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    const color = () => screen.getByLabelText('Color 1')
+    await user.click(color())
+    const list = await screen.findByRole('listbox', { name: 'Colores' })
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['A1', 'A2'])
+    await user.click(screen.getByRole('option', { name: 'A2' }))
+    expect(color()).toHaveValue('A2')
+    await user.clear(color())
+    await user.type(color(), 'VITA B3')
+    expect(screen.getByText('No está en la lista: se guarda como lo escribas.')).toBeInTheDocument()
+    expect(color()).toHaveValue('VITA B3')
+  })
+
+  it('avisa si lo escrito no está en el catálogo, sin impedirlo', async () => {
+    server()
+    const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    await user.type(screen.getByLabelText('Cliente'), 'demo')
+    await user.click(await screen.findByRole('option', { name: /Dra. Demo/ }))
+    await user.type(screen.getByLabelText('Procedimiento 1'), 'Placa')
+    expect(await screen.findByText('No está en el catálogo de doctores: se guarda como lo escribas.')).toBeInTheDocument()
   })
 
   it('quita un procedimiento, pero siempre deja uno', async () => {

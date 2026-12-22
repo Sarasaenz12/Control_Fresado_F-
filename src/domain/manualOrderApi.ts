@@ -57,7 +57,7 @@ export function createOrderBody(d: OrderDraft): { ok: true; body: CreateOrderBod
   if (d.procedures.length > 50) errors.procedures = 'Máximo 50 procedimientos.'
   const procedures = d.procedures.map((p, i) => {
     const key = (f: string) => `procedures.${i}.${f}`
-    const workType = text(p.workType, 60, errors, key('workType'), 'Escribe el procedimiento.')
+    const workType = text(p.workType, 120, errors, key('workType'), 'Escribe el procedimiento.')
     const n = pieces(p.pieces)
     if (n === null) errors[key('pieces')] = 'Un número entero de 1 a 999.'
     const teeth = text(p.teeth, 40, errors, key('teeth'))
