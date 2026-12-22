@@ -7,6 +7,7 @@ import { go, useApp } from '../../store/store'
 import { Alert, Button, Field, Modal, Select } from '../ui'
 import { errorMessage } from '../QueryState'
 import { focusOnMount } from '../focus'
+import { ClientPicker } from '../clients-api'
 import { AREA_LABEL, PRIORITY_LABEL, type OrderAreaApi, type OrderPriorityApi } from '../../domain/orderListApi'
 import {
   createOrderBody,
@@ -73,7 +74,7 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
   const set =
     <K extends keyof OrderDraft>(k: K) =>
     (v: OrderDraft[K]) =>
-      setD({ ...d, [k]: v })
+      setD((current) => ({ ...current, [k]: v }))
   const setProcedure = (i: number, p: ProcedureDraft) => set('procedures')(d.procedures.map((x, j) => (j === i ? p : x)))
   const total = totalPieces(d.procedures)
   const save = () => {
@@ -106,7 +107,7 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
     >
       <div className="space-y-4">
         {create.isError && <Alert tone="bad">{errorMessage(create.error)}</Alert>}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Número de orden" error={errors.number} required>
             <input
               ref={focusOnMount}
@@ -117,9 +118,6 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
               placeholder="00026"
             />
           </Field>
-          <Field label="Cliente" error={errors.client} required>
-            <input aria-label="Cliente" className="input" value={d.client} onChange={(e) => set('client')(e.target.value)} />
-          </Field>
           <Field label="Área" error={errors.area} required hint="Laboratorio o clínica: decide en qué área cuenta la orden.">
             <Select aria-label="Área" value={d.area} onChange={(v) => set('area')(v as OrderAreaApi)} placeholder="Elegir…" options={AREA_OPTIONS} />
           </Field>
@@ -127,6 +125,7 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
             <Select aria-label="Prioridad" value={d.priority} onChange={(v) => set('priority')(v as OrderPriorityApi)} options={PRIORITY_OPTIONS} />
           </Field>
         </div>
+        <ClientPicker value={d.clientId} onChange={set('clientId')} error={errors.clientId} />
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold">Procedimientos</p>

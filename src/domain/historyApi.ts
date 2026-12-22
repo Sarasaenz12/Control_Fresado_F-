@@ -1,6 +1,7 @@
 // ===== Historial y auditoría leídos del servidor (puro) =====
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
+import { CLIENT_TYPE_LABEL, type ClientTypeApi } from './clientsApi'
 import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, type ProductCategoryApi } from './productsApi'
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
@@ -38,6 +39,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   DISCREPANCY_DETECTED: 'Discrepancia detectada',
   DISCREPANCY_RESOLVED: 'Discrepancia resuelta automáticamente',
   PRODUCTION_STATE_CHANGED: 'Estado de producción cambiado',
+  CLIENT_CREATED: 'Cliente agregado',
+  CLIENT_UPDATED: 'Cliente editado',
   PRODUCT_CREATED: 'Producto creado',
   PRODUCT_UPDATED: 'Producto editado',
   PRODUCT_VERSION_SAVED: 'Textos del producto cambiados',
@@ -58,6 +61,7 @@ const ENTITY_LABEL: Record<string, string> = {
   Reprocess: 'Reproceso',
   User: 'Usuario',
   Product: 'Producto',
+  Client: 'Cliente',
 }
 
 /** Nombre del tipo de registro; uno que el frontend aún no conoce se muestra tal cual en vez de esconderse. */
@@ -177,9 +181,22 @@ function withProduct(s: Snapshot): Snapshot {
   return Object.fromEntries(Object.entries(rest).map(([f, v]) => [`${PRODUCT_FIELD_LABEL[f] ?? f} (${audienceLabel(audience)})`, read(f, v)]))
 }
 
+const CLIENT_FIELD_LABEL: Record<string, string> = { name: 'nombre', type: 'tipo', rethus: 'ReTHUS', clinic: 'clínica', phone: 'celular', email: 'correo' }
+
+/** Ficha de cliente: campos y tipo en palabras. */
+function withClient(s: Snapshot): Snapshot {
+  if (!s) return s
+  const { type, active, ...rest } = s
+  return {
+    ...Object.fromEntries(Object.entries(rest).map(([f, v]) => [CLIENT_FIELD_LABEL[f] ?? f, v])),
+    ...(type === undefined ? {} : { tipo: CLIENT_TYPE_LABEL[type as ClientTypeApi] ?? type }),
+    ...(active === undefined ? {} : { activo: active ? 'Sí' : 'No' }),
+  }
+}
+
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
-export function auditChanges(entry: { before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
-  const read = (s: Snapshot) => withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names))
+export function auditChanges(entry: { entity?: string; before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
+  const read = (s: Snapshot) => (entry.entity === 'Client' ? withClient(s) : withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)))
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]

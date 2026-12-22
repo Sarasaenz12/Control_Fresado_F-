@@ -660,6 +660,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista los clientes por nombre, también apagados */
+        get: operations["ClientsController_list"];
+        put?: never;
+        /** Agrega un cliente (no necesita cuenta ni correo) */
+        post: operations["ClientsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta un cliente */
+        get: operations["ClientsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambia los datos de un cliente, o lo apaga */
+        patch: operations["ClientsController_update"];
+        trace?: never;
+    };
     "/api/orders/{orderId}/procedures/{procedureId}/verifications": {
         parameters: {
             query?: never;
@@ -2169,7 +2205,9 @@ export interface operations {
             content: {
                 "application/json": {
                     number: string;
-                    client: string;
+                    /** Format: uuid */
+                    clientId?: string;
+                    client?: string;
                     /** @enum {string} */
                     area: "LAB" | "CLINIC";
                     /** @enum {string} */
@@ -2430,6 +2468,111 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @enum {string} */
+                    type: "DOCTOR" | "DENTAL_TECHNICIAN";
+                    /** @default null */
+                    rethus?: string | null;
+                    /** @default null */
+                    clinic?: string | null;
+                    /** @default null */
+                    phone?: string | null;
+                    /**
+                     * Format: email
+                     * @default null
+                     */
+                    email?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    /** @enum {string} */
+                    type?: "DOCTOR" | "DENTAL_TECHNICIAN";
+                    rethus?: string | null;
+                    clinic?: string | null;
+                    phone?: string | null;
+                    /** Format: email */
+                    email?: string | null;
+                    active?: boolean;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {

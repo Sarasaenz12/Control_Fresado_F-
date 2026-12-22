@@ -1,0 +1,77 @@
+// ===== Lista de clientes contra el servidor (puro) =====
+// Quién pide a VANTIA: un doctor o un técnico que compra (no el técnico del laboratorio). Una ficha por persona; puede no
+// tener cuenta en el portal y el correo es opcional. Quien tiene ReTHUS es doctor (Sara, 22-dic-2026).
+
+export type ClientTypeApi = 'DOCTOR' | 'DENTAL_TECHNICIAN'
+export const CLIENT_TYPE_LABEL: Record<ClientTypeApi, string> = { DOCTOR: 'Doctor', DENTAL_TECHNICIAN: 'Técnico' }
+
+export interface ClientApi {
+  id: string
+  name: string
+  type: ClientTypeApi
+  /** Solo dígitos; nulo = no se sabe. */
+  rethus: string | null
+  clinic: string | null
+  phone: string | null
+  email: string | null
+  /** Apagado: no se puede elegir en órdenes nuevas. */
+  active: boolean
+}
+
+export interface ClientDraft {
+  name: string
+  type: ClientTypeApi | ''
+  rethus: string
+  clinic: string
+  phone: string
+  email: string
+}
+
+export const toClientDraft = (c: ClientApi | null, name = ''): ClientDraft => ({
+  name: c?.name ?? name,
+  type: c?.type ?? '',
+  rethus: c?.rethus ?? '',
+  clinic: c?.clinic ?? '',
+  phone: c?.phone ?? '',
+  email: c?.email ?? '',
+})
+
+const MAX = { name: 100, clinic: 100, phone: 40, rethus: 20, email: 254 }
+
+/** Lo mismo que revisa el servidor, para avisar en el campo. El correo repetido lo decide él. */
+export function clientErrors(d: ClientDraft): Partial<Record<keyof ClientDraft, string>> {
+  const errors: Partial<Record<keyof ClientDraft, string>> = {}
+  if (!d.name.trim()) errors.name = 'Escribe el nombre.'
+  if (!d.type) errors.type = 'Elige doctor o técnico.'
+  if (d.type === 'DOCTOR' && d.rethus.trim() && d.rethus.replace(/\D/g, '').length < 7) errors.rethus = 'El ReTHUS tiene al menos 7 dígitos.'
+  if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) errors.email = 'Revisa el correo.'
+  for (const field of Object.keys(MAX) as (keyof typeof MAX)[]) {
+    if (d[field].trim().length > MAX[field]) errors[field] = `Máximo ${MAX[field]} caracteres.`
+  }
+  return errors
+}
+
+export const clientBody = (d: ClientDraft) => ({
+  name: d.name.trim(),
+  type: d.type as ClientTypeApi,
+  rethus: (d.type === 'DOCTOR' && d.rethus.trim()) || null,
+  clinic: d.clinic.trim() || null,
+  phone: d.phone.trim() || null,
+  email: d.email.trim() || null,
+})
+export type ClientBody = ReturnType<typeof clientBody>
+
+const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Clientes que tienen todas las palabras escritas, en cualquier orden: «perez ana» encuentra «Dra. Ana Pérez». */
+export function filterClients(clients: ClientApi[], q: string, onlyActive = false) {
+  const words = plain(q).split(/\s+/).filter(Boolean)
+  return clients.filter((c) => {
+    if (onlyActive && !c.active) return false
+    const text = plain([c.name, c.clinic, c.phone, c.email].filter(Boolean).join(' '))
+    return words.every((w) => text.includes(w))
+  })
+}
+
+/** Lo que distingue a dos clientes con el mismo nombre. */
+export const clientSummary = (c: ClientApi) => [CLIENT_TYPE_LABEL[c.type], c.clinic, c.phone].filter(Boolean).join(' · ')

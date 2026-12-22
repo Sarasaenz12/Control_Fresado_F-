@@ -4,7 +4,7 @@ import { createOrderBody, emptyOrderDraft, emptyProcedureDraft, totalPieces } fr
 const valid = {
   ...emptyOrderDraft(),
   number: ' 26 ',
-  client: ' Clínica Demo ',
+  clientId: 'c1',
   area: 'CLINIC' as const,
   procedures: [{ workType: ' Corona ', pieces: '2', teeth: ' 22,23 ', color: '' }],
 }
@@ -13,7 +13,7 @@ describe('createOrderBody', () => {
   it('arma la orden con textos recortados, piezas numéricas y sin los opcionales vacíos', () => {
     expect(createOrderBody(valid)).toEqual({
       ok: true,
-      body: { number: '26', client: 'Clínica Demo', area: 'CLINIC', priority: 'NORMAL', procedures: [{ workType: 'Corona', pieces: 2, teeth: '22,23' }] },
+      body: { number: '26', clientId: 'c1', area: 'CLINIC', priority: 'NORMAL', procedures: [{ workType: 'Corona', pieces: 2, teeth: '22,23' }] },
     })
   })
 
@@ -27,7 +27,7 @@ describe('createOrderBody', () => {
     const r = createOrderBody({
       ...valid,
       number: '12345678901',
-      client: '',
+      clientId: '',
       procedures: [
         { ...emptyProcedureDraft(), pieces: '0' },
         { workType: 'Puente', pieces: '1.5', teeth: '', color: 'x'.repeat(41) },
@@ -37,7 +37,7 @@ describe('createOrderBody', () => {
       ok: false,
       errors: {
         number: 'De 1 a 10 caracteres.',
-        client: 'Escribe el cliente.',
+        clientId: 'Elige el cliente de la lista o agrégalo.',
         'procedures.0.workType': 'Escribe el procedimiento.',
         'procedures.0.pieces': 'Un número entero de 1 a 999.',
         'procedures.1.pieces': 'Un número entero de 1 a 999.',
