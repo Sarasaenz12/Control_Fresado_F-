@@ -15,7 +15,8 @@ export interface ProcedureDraft {
 
 export interface OrderDraft {
   number: string
-  client: string
+  /** Ficha elegida en la lista de clientes; vacío = aún no se elige. */
+  clientId: string
   area: OrderAreaApi | ''
   priority: OrderPriorityApi
   procedures: ProcedureDraft[]
@@ -23,7 +24,7 @@ export interface OrderDraft {
 
 export interface CreateOrderBody {
   number: string
-  client: string
+  clientId: string
   area: OrderAreaApi
   priority: OrderPriorityApi
   procedures: { workType: string; pieces: number; teeth?: string; color?: string }[]
@@ -33,7 +34,7 @@ export interface CreateOrderBody {
 export type OrderErrors = Record<string, string>
 
 export const emptyProcedureDraft = (): ProcedureDraft => ({ workType: '', pieces: '1', teeth: '', color: '' })
-export const emptyOrderDraft = (): OrderDraft => ({ number: '', client: '', area: '', priority: 'NORMAL', procedures: [emptyProcedureDraft()] })
+export const emptyOrderDraft = (): OrderDraft => ({ number: '', clientId: '', area: '', priority: 'NORMAL', procedures: [emptyProcedureDraft()] })
 
 // Entero de 1 a 999, o `null` si el texto no lo es.
 const pieces = (text: string) => (/^\d+$/.test(text.trim()) && +text >= 1 && +text <= 999 ? +text : null)
@@ -50,7 +51,7 @@ export function createOrderBody(d: OrderDraft): { ok: true; body: CreateOrderBod
   const errors: OrderErrors = {}
   const number = d.number.trim()
   if (!number || number.length > 10) errors.number = 'De 1 a 10 caracteres.'
-  const client = text(d.client, 100, errors, 'client', 'Escribe el cliente.')
+  if (!d.clientId) errors.clientId = 'Elige el cliente de la lista o agrégalo.'
   if (!d.area) errors.area = 'Elige laboratorio o clínica.'
   if (!d.procedures.length) errors.procedures = 'Agrega al menos un procedimiento.'
   if (d.procedures.length > 50) errors.procedures = 'Máximo 50 procedimientos.'
@@ -65,7 +66,7 @@ export function createOrderBody(d: OrderDraft): { ok: true; body: CreateOrderBod
     return { workType, pieces: n!, ...(teeth && { teeth }), ...(color && { color }) }
   })
   if (Object.keys(errors).length) return { ok: false, errors }
-  return { ok: true, body: { number, client, area: d.area as OrderAreaApi, priority: d.priority, procedures } }
+  return { ok: true, body: { number, clientId: d.clientId, area: d.area as OrderAreaApi, priority: d.priority, procedures } }
 }
 
 /** Total de piezas pedidas mientras se llena el formulario (las que aún no son número no cuentan). */

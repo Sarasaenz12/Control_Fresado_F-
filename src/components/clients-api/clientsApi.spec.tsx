@@ -1,0 +1,157 @@
+import { useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import { renderWithQueries } from '../../test/render'
+import type { ClientApi } from '../../domain/clientsApi'
+import { Modal } from '../ui'
+import { ClientPicker, ClientsFromApi } from '.'
+
+const toast = vi.fn()
+vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+const base = { rethus: null, clinic: null, phone: null, email: null, active: true }
+
+let clients: ClientApi[]
+let writes: { method: string; path: string; body: unknown }[]
+
+beforeEach(() => {
+  writes = []
+  clients = [
+    { ...base, id: 'c1', name: 'Dra. Ana Pérez', type: 'DOCTOR', clinic: 'Clínica Demo' },
+    { ...base, id: 'c2', name: 'Luis Gómez', type: 'DENTAL_TECHNICIAN' },
+    { ...base, id: 'c3', name: 'Pérez Apagado', type: 'DOCTOR', active: false },
+  ]
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (req: Request) => {
+      const { pathname: path } = new URL(req.url)
+      if (req.method === 'GET') return json(200, clients)
+      const body = await req.json()
+      writes.push({ method: req.method, path, body })
+      if (body.email === 'repetido@prueba.test') return json(409, { status: 409, code: 'CLIENT_EMAIL_EXISTS', message: 'Ya hay un cliente con ese correo.' })
+      if (req.method === 'POST') {
+        const created = { ...base, ...body, id: 'c9' }
+        clients = [...clients, created]
+        return json(201, created)
+      }
+      clients = clients.map((c) => (path.endsWith(c.id) ? { ...c, ...body } : c))
+      return json(200, clients[0])
+    }),
+  )
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  toast.mockReset()
+})
+
+describe('ClientsFromApi', () => {
+  it('busca mientras se escribe', async () => {
+    const { user } = renderWithQueries(<ClientsFromApi />)
+    expect((await screen.findAllByText('Luis Gómez')).length).toBeGreaterThan(0)
+    await user.type(screen.getByPlaceholderText('Buscar por nombre, clínica, celular o correo'), 'perez')
+    expect(screen.queryByText('Luis Gómez')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Dra. Ana Pérez').length).toBeGreaterThan(0)
+  })
+
+  it('agrega un técnico: el ReTHUS solo se pide al doctor', async () => {
+    const { user } = renderWithQueries(<ClientsFromApi />)
+    await user.click(screen.getByRole('button', { name: 'Nuevo cliente' }))
+    await user.type(screen.getByLabelText(/^Nombre/), 'Marta Sol')
+    await user.selectOptions(screen.getByLabelText(/^Tipo/), 'DOCTOR')
+    expect(screen.getByLabelText(/^ReTHUS/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText(/^Tipo/), 'DENTAL_TECHNICIAN')
+    expect(screen.queryByLabelText(/^ReTHUS/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toEqual({
+      method: 'POST',
+      path: '/api/clients',
+      body: { name: 'Marta Sol', type: 'DENTAL_TECHNICIAN', rethus: null, clinic: null, phone: null, email: null },
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('edita y apaga un cliente; un correo repetido se avisa sin cerrar', async () => {
+    const { user } = renderWithQueries(<ClientsFromApi />)
+    await user.click((await screen.findAllByText('Dra. Ana Pérez'))[0])
+    await user.type(screen.getByLabelText(/^Correo/), 'repetido@prueba.test')
+    await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
+    expect(await screen.findByText('Ya hay un cliente con ese correo.')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText(/^Correo/))
+    await user.click(screen.getByRole('switch', { name: 'Cliente activo' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes[1]).toMatchObject({ method: 'PATCH', path: '/api/clients/c1', body: { active: false, email: null } })
+  })
+})
+
+describe('ClientPicker', () => {
+  const picked = vi.fn()
+  function Host() {
+    const [id, setId] = useState('')
+    return (
+      <ClientPicker
+        value={id}
+        onChange={(v) => {
+          picked(v)
+          setId(v)
+        }}
+      />
+    )
+  }
+  afterEach(() => void picked.mockReset())
+  const input = () => screen.getByRole('combobox', { name: 'Cliente' })
+
+  it('va mostrando opciones al escribir, sin los apagados, y se elige con el mouse', async () => {
+    const { user } = renderWithQueries(<Host />)
+    await user.type(input(), 'perez')
+    expect(await screen.findByRole('option', { name: /Dra. Ana Pérez/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Apagado/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: /Dra. Ana Pérez/ }))
+    expect(picked).toHaveBeenLastCalledWith('c1')
+    expect(input()).toHaveValue('Dra. Ana Pérez')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('se elige con el teclado, y cambiar el texto quita lo elegido', async () => {
+    const { user } = renderWithQueries(<Host />)
+    await user.click(input())
+    await screen.findAllByRole('option')
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    expect(picked).toHaveBeenLastCalledWith('c2')
+    await user.type(input(), 'x')
+    expect(picked).toHaveBeenLastCalledWith('')
+  })
+
+  it('Esc cierra solo la lista, no el diálogo de la orden', async () => {
+    const onClose = vi.fn()
+    const { user } = renderWithQueries(
+      <Modal open onClose={onClose} title="Orden">
+        <Host />
+      </Modal>,
+    )
+    await user.click(input())
+    await screen.findByRole('listbox')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('si no existe se agrega ahí mismo, con el nombre ya escrito, y queda elegido', async () => {
+    const { user } = renderWithQueries(<Host />)
+    await user.type(input(), 'Marta Sol')
+    await user.click(await screen.findByRole('option', { name: 'Agregar «Marta Sol» como cliente nuevo' }))
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Marta Sol')
+    // El foco pasa al formulario, y con Tab se sigue al tipo.
+    expect(screen.getByLabelText(/^Nombre/)).toHaveFocus()
+    await user.tab()
+    expect(screen.getByLabelText(/^Tipo/)).toHaveFocus()
+    await user.selectOptions(screen.getByLabelText(/^Tipo/), 'DENTAL_TECHNICIAN')
+    await user.click(screen.getByRole('button', { name: 'Agregar cliente' }))
+    await waitFor(() => expect(picked).toHaveBeenLastCalledWith('c9'))
+    await waitFor(() => expect(input()).toHaveValue('Marta Sol'))
+  })
+})

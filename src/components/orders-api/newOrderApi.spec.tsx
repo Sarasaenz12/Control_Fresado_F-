@@ -19,6 +19,7 @@ function server() {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (req: Request) => {
+      if (req.method === 'GET') return json(200, [{ id: 'c1', name: 'Dra. Demo', type: 'DOCTOR', active: true }])
       const body = await req.json()
       sent.push(body)
       if (body.number === '26') return json(409, { status: 409, code: 'ORDER_NUMBER_TAKEN', message: 'Ya existe una orden con ese número.' })
@@ -40,6 +41,7 @@ describe('NewOrderFromApi', () => {
     const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
     expect(screen.getByText('Elige laboratorio o clínica.')).toBeInTheDocument()
+    expect(screen.getByText('Elige el cliente de la lista o agrégalo.')).toBeInTheDocument()
     expect(screen.getByText('Escribe el procedimiento.')).toBeInTheDocument()
     expect(sent).toHaveLength(0)
   })
@@ -49,7 +51,8 @@ describe('NewOrderFromApi', () => {
     const onClose = vi.fn()
     const { user } = renderWithQueries(<NewOrderFromApi onClose={onClose} />)
     await user.type(screen.getByLabelText('Número de orden'), '26')
-    await user.type(screen.getByLabelText('Cliente'), 'Clínica Demo')
+    await user.type(screen.getByLabelText('Cliente'), 'demo')
+    await user.click(await screen.findByRole('option', { name: /Dra. Demo/ }))
     await user.selectOptions(screen.getByLabelText('Área'), 'CLINIC')
     await user.selectOptions(screen.getByLabelText('Prioridad'), 'PRIME')
     await user.type(screen.getByLabelText('Procedimiento 1'), 'Corona')
@@ -70,7 +73,7 @@ describe('NewOrderFromApi', () => {
     await vi.waitFor(() => expect(go).toHaveBeenCalledWith('/ordenes/o9'))
     expect(sent.at(-1)).toEqual({
       number: '27',
-      client: 'Clínica Demo',
+      clientId: 'c1',
       area: 'CLINIC',
       priority: 'PRIME',
       procedures: [

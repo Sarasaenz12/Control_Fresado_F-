@@ -49,7 +49,13 @@ describe('OrdersPage con la API', () => {
   it('«Nueva orden» abre el formulario que crea la orden en el servidor', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })),
+      vi.fn(
+        async (req: Request) =>
+          new Response(JSON.stringify(req.url.endsWith('/api/clients') ? [] : { items: [], total: 0 }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
     )
     const { user } = renderScreen(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

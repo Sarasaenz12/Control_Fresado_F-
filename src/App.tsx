@@ -18,6 +18,7 @@ import { ReportsPage } from './pages/Reports'
 import { MyChartsPage, ChartBuilder } from './pages/ChartBuilder'
 import { HistoryPage } from './pages/History'
 import { ProductionPage } from './pages/Production'
+import { ClientsPage } from './pages/Clients'
 import { ProductsPage } from './pages/Products'
 import { SettingsPage } from './pages/Settings'
 import { ConflictsPage } from './pages/Conflicts'
@@ -51,6 +52,8 @@ function Router() {
       return b ? <ChartBuilder id={b === 'nueva' ? undefined : b} /> : <MyChartsPage />
     case 'produccion':
       return <ProductionPage />
+    case 'clientes':
+      return <ClientsPage />
     case 'productos':
       return <ProductsPage id={b} />
     case 'historial':

@@ -59,6 +59,22 @@ describe('auditChanges', () => {
   })
 })
 
+describe('historial de un cliente', () => {
+  it('lee los campos y el tipo en palabras', () => {
+    expect(
+      auditChanges({
+        entity: 'Client',
+        before: { type: 'DOCTOR', active: true, phone: null },
+        after: { type: 'DENTAL_TECHNICIAN', active: false, phone: '300' },
+      }),
+    ).toEqual([
+      { field: 'celular', before: null, after: '300' },
+      { field: 'tipo', before: 'Doctor', after: 'Técnico' },
+      { field: 'activo', before: 'Sí', after: 'No' },
+    ])
+  })
+})
+
 describe('historial de una orden', () => {
   it('pide lo de la orden (creación, área, pago) y lo de cada procedimiento (autorización, producción)', () => {
     expect(orderAuditTargets({ id: 'o1', procedures: [{ id: 'p1' }, { id: 'p2' }] })).toEqual([

@@ -62,7 +62,7 @@ describe('crear una orden a mano', () => {
       async (_req: Request) => new Response(JSON.stringify({ id: 'o1' }), { status: 201, headers: { 'content-type': 'application/json' } }),
     )
     vi.stubGlobal('fetch', fetchMock)
-    const body = { number: '26', client: 'Clínica Demo', area: 'CLINIC' as const, priority: 'NORMAL' as const, procedures: [{ workType: 'Corona', pieces: 2 }] }
+    const body = { number: '26', clientId: 'c1', area: 'CLINIC' as const, priority: 'NORMAL' as const, procedures: [{ workType: 'Corona', pieces: 2 }] }
     await expect(createOrder(body)).resolves.toEqual({ id: 'o1' })
     const req = fetchMock.mock.calls[0][0]
     expect([req.method, new URL(req.url).pathname, await req.json()]).toEqual(['POST', '/api/orders', body])
