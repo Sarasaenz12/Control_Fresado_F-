@@ -67,7 +67,7 @@ function UploadCard() {
   return (
     <Card title="Subir un PDF" icon={Upload}>
       <div className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
-        <Field label="Archivo" error={tried ? (error ?? undefined) : undefined} hint="El número de la orden se toma del nombre (00026).">
+        <Field label="Archivo" error={tried ? (error ?? undefined) : undefined} hint="El número de la orden se toma del nombre (00026 o D001).">
           <input
             key={done?.id ?? 'nuevo'}
             type="file"
@@ -140,7 +140,7 @@ function PendingCard({ d, onLinked }: { d: OrderDocumentApi; onLinked?: () => vo
         </div>
       )}
       <Field label={`N.º de orden para ${d.name}`} error={tried ? (error ?? undefined) : undefined}>
-        <input className="input" inputMode="numeric" value={number} onChange={(e) => (setNumber(e.target.value), mutation.reset())} placeholder="00026" />
+        <input className="input" value={number} onChange={(e) => (setNumber(e.target.value), mutation.reset())} placeholder="00026 o D001" />
       </Field>
       {mutation.isError && <Alert tone="bad">{errorMessage(mutation.error)}</Alert>}
       {downloadFailed !== null && <Alert tone="bad">{errorMessage(downloadFailed)}</Alert>}

@@ -24,6 +24,7 @@ const card = (procedureId: string, over: object = {}) => ({
   pieces: 2,
   authorization: 'AUTHORIZED',
   blocked: false,
+  missingInfo: null as string | null,
   ...over,
 })
 
@@ -31,7 +32,7 @@ const card = (procedureId: string, over: object = {}) => ({
 function server() {
   const board: Record<string, ReturnType<typeof card>[]> = {
     RECEIVED: [card('p1', { priority: 'PRIME' }), card('p2', { workType: 'Puente', client: 'Otro', area: 'CLINIC', dueDate: '2000-01-03' })],
-    IN_PRODUCTION: [card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' }), card('p4')],
+    IN_PRODUCTION: [card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' }), card('p4', { missingInfo: 'falta el STL del 22' })],
     READY: [],
     DELIVERED: [card('p5', { workType: 'Puente', dueDate: '2000-01-03' })],
   }
@@ -93,6 +94,17 @@ describe('ProductionBoardFromApi', () => {
     const blocked = cardOf('Orden 00003')
     expect(within(blocked).getByText('Pendiente de cotización')).toBeInTheDocument()
     expect(within(blocked).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('la tarjeta de una orden con información pendiente lo avisa con el texto, y se mueve igual', async () => {
+    server()
+    renderWithQueries(<ProductionBoardFromApi />)
+    await screen.findByText('Orden 00004')
+    const missing = cardOf('Orden 00004')
+    expect(within(missing).getByText('Falta información')).toBeInTheDocument()
+    expect(within(missing).getByText('falta el STL del 22')).toBeInTheDocument()
+    expect(within(missing).getByRole('button', { name: 'Marcar Lista' })).toBeInTheDocument()
+    expect(within(cardOf('Orden 00001')).queryByText('Falta información')).not.toBeInTheDocument()
   })
 
   it('avanza una tarjeta a la columna siguiente', async () => {

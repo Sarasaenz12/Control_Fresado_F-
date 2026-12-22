@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { fetchOrderAudit } from './audit'
+import { productionKeys } from './production'
 import type { CreateOrderBody } from '../../domain/manualOrderApi'
 import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams } from '../../domain/orderListApi'
 import type { AuthorizationApi } from '../../domain/orderDetailApi'
@@ -20,7 +21,7 @@ export interface ProcedureApi {
 
 export interface OrderApi {
   id: string
-  /** Cinco dígitos: `00026`. */
+  /** `00026` (antiguas y manuales) o con la letra del tipo de cliente: `D001`, `T001`. */
   number: string
   client: string
   area: OrderAreaApi
@@ -35,6 +36,10 @@ export interface OrderApi {
   /** Piezas que cuentan (sin los procedimientos rechazados). */
   countablePieces: number
   pendingQuote: boolean
+  /** Qué le falta a la orden («Falta información»); null = nada. Solo avisa. */
+  missingInfo: string | null
+  /** Cancelación (instante ISO 8601 y motivo); null = no está cancelada. */
+  cancellation: { at: string; reason: string } | null
 }
 
 export interface OrderList {
@@ -104,6 +109,50 @@ export const useCreateOrder = () => useOrderMutation(createOrder)
 
 /** Cambiar el área de la orden (laboratorio ↔ clínica; queda en el rastro). */
 export const useChangeArea = () => useOrderMutation(({ id, area }: { id: string; area: OrderAreaApi }) => changeOrderArea(id, area))
+
+export const markMissingInfo = (id: string, note: string): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/missing-info', { params: { path: { id } }, body: { note } } as never) as never)
+
+export const clearMissingInfo = (id: string): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.DELETE('/api/orders/{id}/missing-info', { params: { path: { id } } } as never) as never)
+
+export const reopenOrder = (id: string, note: string): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.POST('/api/orders/{id}/reopen', { params: { path: { id } }, body: { note } } as never) as never)
+
+/** La cancelación la hace producción (revisa que nada esté entregado) y no devuelve la orden. */
+export const cancelOrder = (orderId: string, reason: string): Promise<unknown> =>
+  api.unwrap<unknown>(api.client.POST('/api/production/orders/{orderId}/cancel', { params: { path: { orderId } }, body: { reason } } as never) as never)
+
+/** Marcar o actualizar qué le falta a la orden (solo avisa; queda en el rastro). */
+export const useMarkMissingInfo = () => useOrderMutation(({ id, note }: { id: string; note: string }) => markMissingInfo(id, note))
+
+/** Quitar «Falta información» cuando llegó lo que faltaba. */
+export const useClearMissingInfo = () => useOrderMutation(({ id }: { id: string }) => clearMissingInfo(id))
+
+/** Reabrir una orden cancelada, con motivo: sus trabajos vuelven al tablero donde estaban. */
+export function useReopenOrder() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) => reopenOrder(id, note),
+    onSuccess: (order) => {
+      client.setQueryData(orderKeys.detail(order.id), order)
+      void client.invalidateQueries({ queryKey: orderKeys.all })
+      void client.invalidateQueries({ queryKey: productionKeys.all })
+    },
+  })
+}
+
+/** Cancelar la orden completa, con motivo: se vuelve a leer la ficha y se refrescan listas y tablero. */
+export function useCancelOrder() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => cancelOrder(id, reason),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: orderKeys.all })
+      void client.invalidateQueries({ queryKey: productionKeys.all })
+    },
+  })
+}
 
 /** Lo que trajo la sincronización con la hoja de órdenes (`SyncSummary`). */
 export interface SyncResultApi {

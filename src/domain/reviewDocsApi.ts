@@ -27,11 +27,18 @@ export interface DocumentReadingApi {
 
 export const MAX_PDF_BYTES = 50 * 1024 * 1024
 
-/** El servidor normaliza a 5 dígitos (`26` → `00026`). */
+/**
+ * Número de orden escrito por Camila: antiguo de 1 a 5 dígitos (`26`) o con la letra del tipo de cliente (`D001`,
+ * `d-1`, `N° T45`). Solo se revisa la forma; el servidor lo normaliza (`26` → `00026`, `d-1` → `D001`) y decide.
+ */
+const ORDER_NUMBER = /^(?:(?:n\s*[°º]|no\.?|#)\s*)?(?:[dt][\s-]*(\d{1,7})|(\d{1,5}))$/i
+
 export function assignNumberError(raw: string): string | null {
   const n = raw.trim()
   if (!n) return 'Escribe el número de la orden.'
-  return /^\d{1,5}$/.test(n) ? null : 'El número de orden tiene de 1 a 5 dígitos.'
+  const match = ORDER_NUMBER.exec(n)
+  const digits = match?.[1] ?? match?.[2]
+  return digits && Number(digits) > 0 ? null : 'Escribe el número como 00026 o con su letra, D001 o T001.'
 }
 
 export function uploadError(file: { name: string; type: string; size: number } | null): string | null {

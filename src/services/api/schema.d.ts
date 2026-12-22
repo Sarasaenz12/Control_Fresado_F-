@@ -318,6 +318,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discs/number-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dice si un número está libre, lo tiene otro disco (TAKEN) o quedó quemado (BURNED) */
+        get: operations["DiscsController_numberAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/discs/{id}": {
         parameters: {
             query?: never;
@@ -327,6 +344,23 @@ export interface paths {
         };
         /** Consulta un disco */
         get: operations["DiscsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discs/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ficha del disco: el ingreso del que salió (proveedor, factura, fecha) y sus periodos de uso, los más recientes primero */
+        get: operations["DiscsController_history"];
         put?: never;
         post?: never;
         delete?: never;
@@ -444,7 +478,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista órdenes, las más recientes primero (filtros: área, prioridad, autorización, número, cliente; paginada) */
+        /** Lista órdenes, las más recientes primero o, con sort=urgency, Prime primero y luego las más antiguas (filtros: área, prioridad, autorización, número, cliente; paginada) */
         get: operations["OrdersController_list"];
         put?: never;
         /** Crea una orden a mano (el área es obligatoria; los procedimientos nacen autorizados) */
@@ -500,6 +534,41 @@ export interface paths {
         /** Cambia el área de la orden (laboratorio ↔ clínica); solo Camila, con rastro de anterior, nueva, quién y cuándo */
         put: operations["OrdersController_changeArea"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/missing-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marca o actualiza qué le falta a la orden completa («Falta información»); solo avisa, no bloquea nada */
+        put: operations["OrdersController_markMissingInfo"];
+        post?: never;
+        /** Quita «Falta información» cuando llegó lo que faltaba */
+        delete: operations["OrdersController_clearMissingInfo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reabre una orden cancelada, con motivo */
+        post: operations["OrdersController_reopen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -710,6 +779,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Procedimientos con piezas válidas de menos o de más en todas las órdenes (se corrigen solos al confirmar lo que faltaba) */
+        get: operations["VerificationOverviewController_discrepancies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumen para el Inicio: órdenes por estado de verificación y las que faltan por verificar, la más reciente primero */
+        get: operations["VerificationOverviewController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reprocesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todos los reprocesos, vigentes y revertidos, los más recientes primero, con su orden y su procedimiento */
+        get: operations["VerificationOverviewController_reprocesses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discs/{id}/milling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ficha del disco: los fresados y los reprocesos hechos con él, vigentes y revertidos, los más recientes primero, con su orden */
+        get: operations["VerificationOverviewController_milling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/production/board": {
         parameters: {
             query?: never;
@@ -738,6 +875,23 @@ export interface paths {
         /** Mueve un procedimiento de estado. Edgar va y viene entre Recibida, En producción y Lista y entrega desde Lista; solo Camila reabre una Entregada, con motivo. Pendiente de cotización o rechazado no se mueven */
         put: operations["ProductionController_move"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/production/orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancela la orden completa con motivo (solo Camila). No se permite si algún trabajo ya se entregó: se rechazan los pendientes. Sus tarjetas salen del tablero; se reabre con POST /api/orders/:id/reopen */
+        post: operations["ProductionController_cancelOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1014,6 +1168,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis gráficas, la editada más recientemente primero */
+        get: operations["ChartsController_list"];
+        put?: never;
+        /** Guarda una gráfica (la agrupación tiene que ser de la métrica: CHART_INVALID_DIMENSION) */
+        post: operations["ChartsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/charts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borra una gráfica propia */
+        delete: operations["ChartsController_remove"];
+        options?: never;
+        head?: never;
+        /** Edita una gráfica propia */
+        patch: operations["ChartsController_update"];
         trace?: never;
     };
     "/api/health": {
@@ -1661,7 +1851,46 @@ export interface operations {
             };
         };
     };
+    DiscsController_numberAvailability: {
+        parameters: {
+            query: {
+                series: "NUMERIC" | "PM" | "J";
+                sequence: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DiscsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DiscsController_history: {
         parameters: {
             query?: never;
             header?: never;
@@ -1839,6 +2068,7 @@ export interface operations {
                 authorization?: "AUTHORIZED" | "PENDING_QUOTE" | "REJECTED";
                 number?: string;
                 client?: string;
+                sort?: "recent" | "urgency";
                 limit?: number;
                 offset?: number;
             };
@@ -1950,6 +2180,75 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     area: "LAB" | "CLINIC";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_markMissingInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_clearMissingInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
                 };
             };
         };
@@ -2236,6 +2535,76 @@ export interface operations {
             };
         };
     };
+    VerificationOverviewController_discrepancies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerificationOverviewController_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerificationOverviewController_reprocesses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerificationOverviewController_milling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ProductionController_board: {
         parameters: {
             query?: never;
@@ -2274,6 +2643,31 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductionController_cancelOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2604,6 +2998,102 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChartsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChartsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @enum {string} */
+                    metric: "VALID_PIECES" | "AVAILABLE_DISCS";
+                    /** @enum {string} */
+                    dimension: "DAY" | "WEEK" | "MONTH" | "AREA" | "MATERIAL" | "PROCEDURE" | "REFERENCE";
+                    /** @enum {string} */
+                    chartType: "BAR" | "HBAR" | "LINE" | "AREA" | "PIE" | "DONUT" | "TABLE";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChartsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChartsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    /** @enum {string} */
+                    metric?: "VALID_PIECES" | "AVAILABLE_DISCS";
+                    /** @enum {string} */
+                    dimension?: "DAY" | "WEEK" | "MONTH" | "AREA" | "MATERIAL" | "PROCEDURE" | "REFERENCE";
+                    /** @enum {string} */
+                    chartType?: "BAR" | "HBAR" | "LINE" | "AREA" | "PIE" | "DONUT" | "TABLE";
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
