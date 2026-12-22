@@ -54,14 +54,13 @@ describe('ClientsFromApi', () => {
     expect(screen.getAllByText('Dra. Ana Pérez').length).toBeGreaterThan(0)
   })
 
-  it('agrega un técnico: el ReTHUS solo se pide al doctor', async () => {
+  it('agrega un cliente sin pedir el ReTHUS: ese lo escribe el cliente en el catálogo', async () => {
     const { user } = renderWithQueries(<ClientsFromApi />)
     await user.click(screen.getByRole('button', { name: 'Nuevo cliente' }))
     await user.type(screen.getByLabelText(/^Nombre/), 'Marta Sol')
     await user.selectOptions(screen.getByLabelText(/^Tipo/), 'DOCTOR')
-    expect(screen.getByLabelText(/^ReTHUS/)).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText(/^Tipo/), 'DENTAL_TECHNICIAN')
     expect(screen.queryByLabelText(/^ReTHUS/)).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText(/^Tipo/), 'DENTAL_TECHNICIAN')
     await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0]).toEqual({

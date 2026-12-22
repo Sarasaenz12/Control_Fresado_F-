@@ -19,15 +19,16 @@ describe('formulario del cliente', () => {
     expect(clientErrors({ ...toClientDraft(null), name: 'Ana', type: 'DOCTOR' })).toEqual({})
   })
 
-  it('avisa un correo mal escrito y un ReTHUS corto', () => {
-    expect(clientErrors({ ...toClientDraft(client()), email: 'ana@', rethus: '12345' })).toEqual({
-      email: 'Revisa el correo.',
-      rethus: 'El ReTHUS tiene al menos 7 dígitos.',
-    })
+  it('avisa un correo mal escrito', () => {
+    expect(clientErrors({ ...toClientDraft(client()), email: 'ana@' })).toEqual({ email: 'Revisa el correo.' })
   })
 
-  it('envía lo vacío como nulo y nunca el ReTHUS de un técnico', () => {
-    expect(clientBody({ ...toClientDraft(client()), name: ' Ana ', type: 'DENTAL_TECHNICIAN', rethus: '1234567', phone: ' 300 ' })).toEqual({
+  it('no toca el ReTHUS que el cliente escribió en el catálogo', () => {
+    expect(clientBody(toClientDraft(client({ rethus: '1234567' })))).not.toHaveProperty('rethus')
+  })
+
+  it('envía lo vacío como nulo; al pasar a técnico quita el ReTHUS, que es solo de doctores', () => {
+    expect(clientBody({ ...toClientDraft(client()), name: ' Ana ', type: 'DENTAL_TECHNICIAN', phone: ' 300 ' })).toEqual({
       name: 'Ana',
       type: 'DENTAL_TECHNICIAN',
       rethus: null,
