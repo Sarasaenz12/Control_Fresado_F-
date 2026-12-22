@@ -981,7 +981,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Cambia la categoría o el material */
+        /** Cambia la categoría, el material o el nivel estético (estrellas) */
         patch: operations["ProductsController_update"];
         trace?: never;
     };
@@ -2832,6 +2832,8 @@ export interface operations {
                     category: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "SERVICE";
                     /** @default null */
                     material?: string | null;
+                    /** @default null */
+                    aestheticLevel?: number | null;
                     versions: {
                         DOCTOR?: {
                             name: string;
@@ -2916,6 +2918,7 @@ export interface operations {
                     /** @enum {string} */
                     category?: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "SERVICE";
                     material?: string | null;
+                    aestheticLevel?: number | null;
                 };
             };
         };

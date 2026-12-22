@@ -9,6 +9,7 @@ import {
   pendingChanges,
   priceHistory,
   priceLabel,
+  starsLabel,
   productTitle,
   toDraft,
   type ProductApi,
@@ -20,6 +21,7 @@ const crown: ProductApi = {
   id: 'p1',
   category: 'CROWN',
   material: 'Zirconio',
+  aestheticLevel: 4,
   hasPhoto: false,
   versions: {
     DOCTOR: { ...text, name: 'Corona en zirconio', facts: ['Alta resistencia', 'Un solo color'], price: 255000, quoteOnly: false },
@@ -107,7 +109,11 @@ describe('qué se guarda', () => {
   })
 
   it('la categoría y el material van aparte; un material vacío es «sin material»', () => {
-    expect(pendingChanges({ ...toDraft(crown), category: 'VENEER', material: ' ' }, crown).product).toEqual({ category: 'VENEER', material: null })
+    expect(pendingChanges({ ...toDraft(crown), category: 'VENEER', material: ' ' }, crown).product).toEqual({
+      category: 'VENEER',
+      material: null,
+      aestheticLevel: 4,
+    })
   })
 
   it('al crear envía solo las versiones encendidas, y la pública sin precio', () => {
@@ -117,11 +123,23 @@ describe('qué se guarda', () => {
     expect(createBody(d)).toEqual({
       category: 'CROWN',
       material: null,
+      aestheticLevel: null,
       versions: {
         DOCTOR: { name: 'Corona', description: '', note: null, facts: [], active: true, price: null },
         PUBLIC: { name: 'Corona', description: '', note: null, facts: [], active: true },
       },
     })
+  })
+})
+
+describe('estrellas', () => {
+  it('se leen como estrellas; sin nivel no hay nada que mostrar', () => {
+    expect([starsLabel(4), starsLabel(null)]).toEqual(['★★★★', ''])
+  })
+
+  it('cambiar o quitar el nivel se guarda con los datos comunes', () => {
+    expect(pendingChanges({ ...toDraft(crown), aestheticLevel: '5' }, crown).product).toMatchObject({ aestheticLevel: 5 })
+    expect(pendingChanges({ ...toDraft(crown), aestheticLevel: '' }, crown).product).toMatchObject({ aestheticLevel: null })
   })
 })
 

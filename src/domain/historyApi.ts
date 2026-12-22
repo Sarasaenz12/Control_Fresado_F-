@@ -157,9 +157,14 @@ const PRODUCT_FIELD_LABEL: Record<string, string> = {
 
 /** Una versión de producto: cada campo dice de qué público es («precio (Doctor)»), y un precio nulo es «A cotizar». */
 function withProduct(s: Snapshot): Snapshot {
-  if (typeof s?.category === 'string') {
-    const { category, ...rest } = s
-    return { categoría: PRODUCT_CATEGORY_LABEL[category as ProductCategoryApi] ?? category, ...rest }
+  // Datos comunes: la bitácora trae solo los que cambiaron.
+  if (typeof s?.category === 'string' || (s && 'aestheticLevel' in s)) {
+    const { category, aestheticLevel, ...rest } = s
+    return {
+      ...(category === undefined ? {} : { categoría: PRODUCT_CATEGORY_LABEL[category as ProductCategoryApi] ?? category }),
+      ...(aestheticLevel === undefined ? {} : { estrellas: aestheticLevel }),
+      ...rest,
+    }
   }
   if (typeof s?.hasPhoto === 'boolean') return { 'tiene foto': s.hasPhoto ? 'Sí' : 'No' }
   if (typeof s?.audience !== 'string') return s

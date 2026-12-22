@@ -11,6 +11,7 @@ import {
   draftErrors,
   pendingChanges,
   productTitle,
+  starsLabel,
   toDraft,
   type ProductApi,
   type ProductCategoryApi,
@@ -22,12 +23,13 @@ import { PriceHistory } from './PriceHistory'
 import { ProductPhoto } from './ProductPhoto'
 import { VersionFields } from './VersionFields'
 
+const STARS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: starsLabel(n) }))
 const CATEGORIES = Object.entries(PRODUCT_CATEGORY_LABEL).map(([value, label]) => ({ value, label }))
 
 /** Mensaje de un guardado que falló: dice en qué versión, porque las demás pudieron quedar guardadas. */
 function saveErrorMessage(error: unknown) {
   if (!(error instanceof SaveProductError)) return errorMessage(error)
-  const where = error.audience ? `Versión ${audienceLabel(error.audience).toLowerCase()}` : 'Categoría y material'
+  const where = error.audience ? `Versión ${audienceLabel(error.audience).toLowerCase()}` : 'Datos comunes'
   return `${where}: ${errorMessage(error.reason)}`
 }
 
@@ -112,12 +114,20 @@ function ProductForm({
       {errors.form && <Alert tone="bad">{errors.form}</Alert>}
       {Object.keys(errors).length > 0 && !errors.form && <Alert tone="bad">Revisa los campos marcados en rojo.</Alert>}
       <Card title="Datos comunes" subtitle="Valen para las tres versiones.">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Categoría" required>
             <Select value={draft.category} onChange={(v) => setDraft({ ...draft, category: v as ProductCategoryApi })} options={CATEGORIES} />
           </Field>
           <Field label="Material" error={errors.material}>
             <input className="input" value={draft.material} onChange={(e) => setDraft({ ...draft, material: e.target.value })} />
+          </Field>
+          <Field label="Nivel estético" hint="Las estrellas que ve el cliente.">
+            <Select
+              value={draft.aestheticLevel}
+              onChange={(aestheticLevel) => setDraft({ ...draft, aestheticLevel })}
+              options={STARS}
+              placeholder="No aplica"
+            />
           </Field>
         </div>
       </Card>

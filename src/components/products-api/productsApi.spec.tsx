@@ -64,6 +64,7 @@ beforeEach(() => {
     id: 'p1',
     category: 'CROWN',
     material: 'Zirconio',
+    aestheticLevel: 4,
     hasPhoto: false,
     versions: {
       DOCTOR: { ...text, name: 'Corona en zirconio', price: 255000, quoteOnly: false },
@@ -88,6 +89,7 @@ describe('ProductsFromApi', () => {
     expect((await screen.findAllByText('Corona en zirconio')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('$255.000').length).toBeGreaterThan(0)
     expect(screen.getAllByText('A cotizar').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/★★★★/).length).toBeGreaterThan(0)
     expect(screen.getByText(NOTICE)).toBeInTheDocument()
     await user.type(screen.getByPlaceholderText('Buscar por nombre o material'), 'carilla')
     expect(await screen.findByText('Ningún producto coincide')).toBeInTheDocument()
@@ -206,6 +208,7 @@ describe('NewProductFromApi', () => {
   it('pide al menos una versión y crea solo las encendidas', async () => {
     const { user } = renderWithQueries(<NewProductFromApi />)
     await user.type(screen.getByLabelText('Material'), 'PMMA')
+    await user.selectOptions(screen.getByLabelText(/Nivel estético/), '★★★')
     await user.click(screen.getByRole('button', { name: 'Crear producto' }))
     expect(screen.getByText(/Enciende al menos una versión/)).toBeInTheDocument()
     await user.click(section('Doctor').getByRole('switch'))
@@ -220,6 +223,7 @@ describe('NewProductFromApi', () => {
         body: {
           category: 'CROWN',
           material: 'PMMA',
+          aestheticLevel: 3,
           versions: { DOCTOR: { name: 'Provisional', description: '', note: null, facts: [], active: true, price: 45000 } },
         },
       },
