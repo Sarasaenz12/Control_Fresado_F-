@@ -1,4 +1,4 @@
-import { LayoutDashboard, ClipboardList, Disc3, AlertTriangle, RotateCcw, BarChart3, History, Settings, Boxes, Factory } from 'lucide-react'
+import { LayoutDashboard, ClipboardList, Disc3, AlertTriangle, RotateCcw, BarChart3, History, Settings, Boxes, Factory, Tags } from 'lucide-react'
 import { USE_API } from '../services/dataSource'
 
 /** Secciones del menú lateral y de «Más» en el celular. */
@@ -28,7 +28,14 @@ export const NAV = [
       { to: '/historial', label: 'Historial', icon: History },
     ],
   },
-  { section: 'Administración', items: [{ to: '/configuracion', label: 'Configuración', icon: Settings }] },
+  {
+    section: 'Administración',
+    items: [
+      // El catálogo de productos y precios también vive solo en el servidor.
+      ...(USE_API ? [{ to: '/productos', label: 'Productos', icon: Tags }] : []),
+      { to: '/configuracion', label: 'Configuración', icon: Settings },
+    ],
+  },
 ]
 
 /** Accesos fijos de la barra inferior en el celular; el resto queda en «Más». */

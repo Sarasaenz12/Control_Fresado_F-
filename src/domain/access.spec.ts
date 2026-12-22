@@ -9,7 +9,7 @@ describe('canAccess', () => {
   it('Edgar (laboratorio) solo ve el tablero de producción, que es también su inicio (P7)', () => {
     expect(canAccess('TECHNICIAN', '/')).toBe(true)
     expect(canAccess('TECHNICIAN', '/produccion')).toBe(true)
-    for (const path of ['/ordenes', '/ordenes/o1', '/discos', '/inventario', '/reportes', '/historial', '/configuracion', '/produccion-x']) {
+    for (const path of ['/ordenes', '/ordenes/o1', '/discos', '/inventario', '/reportes', '/historial', '/configuracion', '/productos', '/produccion-x']) {
       expect(canAccess('TECHNICIAN', path)).toBe(false)
     }
   })
