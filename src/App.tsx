@@ -1,8 +1,8 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { StoreProvider, useStore, useRoute, go } from './store/store'
 import { Shell } from './layout/Shell'
 import { TechnicianShell } from './layout/TechnicianShell'
-import { canAccess } from './domain/access'
+import { canAccess, homeOf } from './domain/access'
 import { Login } from './pages/Login'
 import { Dashboard } from './pages/Dashboard'
 import { OrdersPage } from './pages/Orders'
@@ -24,6 +24,7 @@ import { SettingsPage } from './pages/Settings'
 import { ConflictsPage } from './pages/Conflicts'
 import { Toasts, Spinner, Empty, Button } from './components/ui'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
+import { SessionContext, useRole } from './auth/role'
 import { Logo } from './components/domain'
 import { Compass, Lock } from 'lucide-react'
 
@@ -83,22 +84,36 @@ function Router() {
   }
 }
 
-/** Laboratorio (Edgar): solo el tablero (P7). Otra ruta, escrita a mano o de un enlace viejo, dice «Sin acceso». */
-function TechnicianRouter() {
+const NO_ACCESS = {
+  RECEPTION: { body: 'Con tu usuario se ven las órdenes, los clientes y la producción.', back: 'Ir a las órdenes' },
+  TECHNICIAN: { body: 'Con tu usuario solo se ve el tablero de producción.', back: 'Ir al tablero' },
+}
+
+/** Lo que cada rol puede abrir (`domain/access`). Otra ruta, escrita a mano o de un enlace viejo, dice «Sin acceso». */
+function RoleRouter() {
   const { path } = useRoute()
-  if (canAccess('TECHNICIAN', path)) return <ProductionPage />
-  return (
-    <Empty
-      icon={Lock}
-      title="Sin acceso"
-      body="Con tu usuario solo se ve el tablero de producción."
-      action={
-        <Button variant="primary" onClick={() => go('/')}>
-          Ir al tablero
-        </Button>
-      }
-    />
-  )
+  const role = useRole()
+  const home = homeOf(role)
+  const redirect = path === '/' && home !== '/'
+  useEffect(() => {
+    if (redirect) go(home)
+  }, [redirect, home])
+  // Mientras se va a su inicio no se dibuja el de Camila, que le pediría al servidor lo que no puede ver.
+  if (redirect) return null
+  if (role !== 'ADMIN' && !canAccess(role, path))
+    return (
+      <Empty
+        icon={Lock}
+        title="Sin acceso"
+        body={NO_ACCESS[role].body}
+        action={
+          <Button variant="primary" onClick={() => go(home)}>
+            {NO_ACCESS[role].back}
+          </Button>
+        }
+      />
+    )
+  return role === 'TECHNICIAN' ? <ProductionPage /> : <Router />
 }
 
 function Root() {
@@ -114,20 +129,20 @@ function Root() {
   const onLogout = () => {
     void logout().then(() => go('/'))
   }
-  // Cada rol tiene su marco: la administración, el menú completo; el laboratorio, solo el tablero.
+  // El laboratorio tiene su propio marco, sin menú; los demás ven en el menú solo lo suyo.
   const app =
     user?.role === 'TECHNICIAN' ? (
       <TechnicianShell name={user.name} onLogout={onLogout}>
-        <TechnicianRouter />
+        <RoleRouter />
       </TechnicianShell>
     ) : (
       <Shell onLogout={onLogout}>
-        <Router />
+        <RoleRouter />
       </Shell>
     )
   return (
     <>
-      {status === 'authenticated' ? app : <Login />}
+      {status === 'authenticated' && user ? <SessionContext.Provider value={user}>{app}</SessionContext.Provider> : <Login />}
       <Toasts toasts={store.toasts} onDismiss={store.dismissToast} />
     </>
   )

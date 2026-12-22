@@ -3,7 +3,7 @@
 // Aquí no hay React ni almacenamiento del navegador: solo el flujo de sesión, fácil de probar con un `fetch` simulado.
 import type { Api } from '../api/client'
 
-export type Role = 'ADMIN' | 'TECHNICIAN'
+export type Role = 'ADMIN' | 'RECEPTION' | 'TECHNICIAN'
 
 /** Lo mínimo que se sabe de quien inició sesión (lo que devuelve el backend). */
 export interface SessionUser {

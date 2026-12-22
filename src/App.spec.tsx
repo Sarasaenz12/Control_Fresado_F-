@@ -12,7 +12,7 @@ vi.mock('./services/storage', () => ({
   clearState: async () => undefined,
   storageEstimate: () => 0,
 }))
-const session = vi.hoisted(() => ({ role: 'TECHNICIAN' as 'ADMIN' | 'TECHNICIAN', logout: async () => undefined }))
+const session = vi.hoisted(() => ({ role: 'TECHNICIAN' as 'ADMIN' | 'RECEPTION' | 'TECHNICIAN', logout: async () => undefined }))
 vi.mock('./auth/AuthProvider', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
   useAuth: () => ({
@@ -24,7 +24,12 @@ vi.mock('./auth/AuthProvider', () => ({
 
 const emptyBoard = { RECEIVED: [], IN_PRODUCTION: [], READY: [], DELIVERED: [] }
 /** Servidor sin datos: el tablero vacío, los contadores en cero y listas vacías para el menú y la campana. */
-const EMPTY: Record<string, unknown> = { '/api/production/board': emptyBoard, '/api/order-stages': { PENDING: 0, REVIEW: 0 } }
+const EMPTY: Record<string, unknown> = {
+  '/api/order-stages/PENDING/orders': { items: [], total: 0 },
+  '/api/orders': { items: [], total: 0 },
+  '/api/production/board': emptyBoard,
+  '/api/order-stages': { PENDING: 0, REVIEW: 0 },
+}
 const stubBoard = () =>
   vi.stubGlobal(
     'fetch',
@@ -76,6 +81,33 @@ describe('App para el laboratorio (Edgar)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
     await act(async () => undefined)
     expect(logout).toHaveBeenCalled()
+  })
+})
+
+describe('App para la recepción (Leidy)', () => {
+  it('entra a las órdenes y su menú solo tiene lo suyo', async () => {
+    session.role = 'RECEPTION'
+    stubBoard()
+    openAt('#/')
+    expect(await screen.findByRole('heading', { name: 'Órdenes' }, { timeout: 5000 })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/ordenes')
+    const menu = [...document.querySelectorAll('aside a')].map((a) => a.textContent)
+    expect(menu).toEqual(['Órdenes', 'Producción', 'Clientes'])
+    expect(screen.getByRole('button', { name: 'Nueva orden' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Por revisar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Revisión documental/ })).not.toBeInTheDocument()
+    // A lo que no puede ver, ni se le pregunta al servidor.
+    const asked = vi.mocked(fetch).mock.calls.map(([r]) => new URL((r as Request).url).pathname)
+    expect(asked.filter((p) => /discrepancies|stock|order-documents|discs/.test(p))).toEqual([])
+  })
+
+  it('una pantalla de Camila dice «Sin acceso»', async () => {
+    session.role = 'RECEPTION'
+    stubBoard()
+    openAt('#/inventario')
+    expect(await screen.findByText('Sin acceso', {}, { timeout: 5000 })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ir a las órdenes' }))
+    expect(window.location.hash).toBe('#/ordenes')
   })
 })
 

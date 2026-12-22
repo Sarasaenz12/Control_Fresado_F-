@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
+import { SessionContext } from '../../auth/role'
 import { OrderDetailFromApi, OrdersFromApi } from '.'
 import type { AuditEntryApi } from '../../services/queries/audit'
 
@@ -226,6 +227,23 @@ describe('OrderDetailFromApi', () => {
     expect(puts.at(-1)).toEqual({ path: '/api/orders/o1/client', body: { clientId: 'c1' } })
     await user.click(await screen.findByRole('button', { name: 'Consultorio Demo' }))
     expect(window.location.hash).toBe('#/clientes/c1')
+  })
+
+  it('recepción ve la orden y puede avisar o cancelar, sin las decisiones de Camila', async () => {
+    server(undefined, { stage: 'REVIEW', procedures: [{ procedureId: 'p1', delivered: true, withDisc: 0 }] })
+    renderWithQueries(
+      <SessionContext.Provider value={{ id: 'u3', name: 'Leidy', email: 'l@lab.test', role: 'RECEPTION' }}>
+        <OrderDetailFromApi id="o1" />
+      </SessionContext.Provider>,
+    )
+    expect(await screen.findByRole('button', { name: 'Falta información' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancelar orden' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Cambiar a/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Devolver a producción/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /Autorización de/ })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Autorizado').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Verificación de fresado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Historial de la orden')).not.toBeInTheDocument()
   })
 
   it('una orden que no existe lo dice', async () => {

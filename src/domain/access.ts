@@ -1,10 +1,18 @@
 // ===== Qué pantallas ve cada rol (puro) =====
-// Camila (ADMIN) ve todo. Edgar (TECHNICIAN) solo ve el tablero de producción (P7, decidido el 11-dic-2026): ni
-// órdenes, ni discos, ni inventario, ni reportes, ni historial, ni configuración. La interfaz solo oculta; el servidor
-// sigue siendo la autoridad y rechaza lo que el rol no puede hacer.
+// Camila (ADMIN) ve todo. Leidy (RECEPTION) ve órdenes, clientes y producción (Sara, 22-dic-2026). Edgar (TECHNICIAN)
+// solo ve el tablero (P7). La interfaz solo oculta; el servidor es la autoridad y rechaza lo que el rol no puede hacer.
 import type { RoleApi } from './usersApi'
 
-/** Rutas del laboratorio: el inicio (`/`) también es el tablero. */
-const TECHNICIAN_PATHS = ['/', '/produccion']
+/** El inicio de cada rol. */
+export const homeOf = (role: RoleApi) => (role === 'RECEPTION' ? '/ordenes' : '/')
 
-export const canAccess = (role: RoleApi, path: string) => role === 'ADMIN' || TECHNICIAN_PATHS.includes(path)
+const under = (path: string, root: string) => path === root || path.startsWith(root + '/')
+/** Dentro de Órdenes, lo que es de Camila: asociar discos y los PDF sin orden. */
+const ADMIN_ORDER_PATHS = ['/ordenes/por-revisar', '/ordenes/revision']
+
+export function canAccess(role: RoleApi, path: string): boolean {
+  if (role === 'ADMIN') return true
+  if (role === 'TECHNICIAN') return path === '/' || path === '/produccion'
+  if (ADMIN_ORDER_PATHS.some((p) => under(path, p))) return false
+  return path === '/' || ['/ordenes', '/clientes', '/produccion'].some((p) => under(path, p))
+}

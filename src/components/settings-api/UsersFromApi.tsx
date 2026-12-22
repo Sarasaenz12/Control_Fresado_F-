@@ -47,7 +47,7 @@ export function UsersFromApi() {
   return (
     <Card
       title="Usuarios"
-      subtitle="Quienes pueden entrar a la app. Laboratorio solo ve el tablero de producción."
+      subtitle="Quienes pueden entrar a la app. Recepción ve órdenes, clientes y producción; Laboratorio, solo el tablero."
       action={
         <Button size="sm" variant="primary" icon={Plus} onClick={() => setDialog({ kind: 'new' })}>
           Agregar

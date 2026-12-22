@@ -19,7 +19,8 @@ export const useClientsQuery = () => useQuery({ queryKey: clientsKey, queryFn: f
 export function useSaveClient() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, active, ...body }: ClientBody & { id?: string; active: boolean }) => (id ? updateClient(id, { ...body, active }) : createClient(body)),
+    mutationFn: ({ id, active, ...body }: ClientBody & { id?: string; active?: boolean }) =>
+      id ? updateClient(id, { ...body, ...(active !== undefined && { active }) }) : createClient(body),
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: clientsKey }), client.invalidateQueries({ queryKey: ['audit'] })]),
   })
 }

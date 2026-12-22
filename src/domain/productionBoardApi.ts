@@ -4,6 +4,7 @@
 // paso según el rol. Lo pendiente de cotización se ve pero no se mueve (P9a); el rechazado ni llega. El servidor es la
 // autoridad.
 import type { OrderAreaApi, OrderPriorityApi } from './orderListApi'
+import type { RoleApi } from './usersApi'
 
 export const PRODUCTION_STATES = ['RECEIVED', 'IN_PRODUCTION', 'READY', 'DELIVERED'] as const
 export type ProductionStateApi = (typeof PRODUCTION_STATES)[number]
@@ -37,7 +38,7 @@ export interface BoardCardApi {
 
 export type BoardApi = Record<ProductionStateApi, BoardCardApi[]>
 
-export type RoleApi = 'ADMIN' | 'TECHNICIAN'
+export type { RoleApi }
 
 export interface MoveOption {
   to: ProductionStateApi

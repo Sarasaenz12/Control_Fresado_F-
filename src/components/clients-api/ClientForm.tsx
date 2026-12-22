@@ -1,5 +1,6 @@
 // ===== Datos de un cliente: el mismo formulario para agregar, editar y agregar desde una orden =====
 import { useState } from 'react'
+import { useIsAdmin } from '../../auth/role'
 import { Alert, Button, Field, Select, Toggle } from '../ui'
 import { errorMessage } from '../QueryState'
 import { focusOnMount } from '../focus'
@@ -27,10 +28,12 @@ export function ClientForm({
   const [active, setActive] = useState(client?.active ?? true)
   const [submitted, setSubmitted] = useState(false)
   const save = useSaveClient()
+  // Apagar o prender un cliente es de Camila.
+  const isAdmin = useIsAdmin()
   const errors = submitted ? clientErrors(draft) : {}
   const submit = () => {
     setSubmitted(true)
-    if (Object.keys(clientErrors(draft)).length === 0) save.mutate({ ...clientBody(draft), id: client?.id, active }, { onSuccess: onSaved })
+    if (Object.keys(clientErrors(draft)).length === 0) save.mutate({ ...clientBody(draft), id: client?.id, ...(isAdmin && { active }) }, { onSuccess: onSaved })
   }
   const input = (field: Exclude<keyof ClientDraft, 'type'>, label: string, extra: { type?: string; hint?: string; required?: boolean } = {}) => (
     <Field label={label} error={errors[field]} hint={extra.hint} required={extra.required}>
@@ -56,7 +59,7 @@ export function ClientForm({
         {input('phone', 'Celular', { type: 'tel' })}
         {input('email', 'Correo', { type: 'email', hint: 'Opcional.' })}
       </div>
-      {client && (
+      {client && isAdmin && (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-canvas px-3 py-2.5">
           <span>
             <span className="block text-sm font-semibold">Cliente activo</span>

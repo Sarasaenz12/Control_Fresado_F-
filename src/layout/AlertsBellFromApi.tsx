@@ -1,3 +1,4 @@
+import { useIsAdmin } from '../auth/role'
 import { cx } from '../components/ui'
 import { buildAlerts } from '../domain/alertsApi'
 import { discrepancyOrders } from '../domain/homeApi'
@@ -12,21 +13,23 @@ import { BellPopover } from './BellPopover'
 
 /** Avisos reales: atrasadas, discrepancias, por revisar, PDF sin asociar y discos por reponer. Cada uno lleva a resolverlo. */
 export function AlertsBellFromApi() {
+  // Leidy solo recibe el aviso de las atrasadas; lo demás lo resuelve Camila.
+  const isAdmin = useIsAdmin()
   const board = useBoardQuery()
   const stages = useStageCountsQuery()
-  const discrepancies = useDiscrepanciesQuery()
-  const documents = usePendingDocumentsQuery()
-  const stock = useStockQuery()
+  const discrepancies = useDiscrepanciesQuery(isAdmin)
+  const documents = usePendingDocumentsQuery(isAdmin)
+  const stock = useStockQuery({}, isAdmin)
   const sources = [board, stages, discrepancies, documents, stock]
   const alerts = buildAlerts({
     late: board.data ? lateOrders(board.data, today()) : [],
-    review: stages.data?.REVIEW ?? 0,
+    review: (isAdmin && stages.data?.REVIEW) || 0,
     discrepancies: discrepancyOrders(discrepancies.data ?? []),
     documents: documents.data?.length ?? 0,
     restock: (stock.data ?? []).filter((r) => r.lowStock),
   })
   const failed = sources.some((q) => q.isError)
-  const loading = sources.some((q) => q.isPending)
+  const loading = sources.some((q) => q.isLoading)
   return (
     <BellPopover count={alerts.length} urgent={alerts.some((a) => a.urgent)} label="Avisos">
       {(close) => (

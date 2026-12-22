@@ -3,17 +3,21 @@ import { LogOut, MoreHorizontal, X } from 'lucide-react'
 import { cx, IconButton } from '../components/ui'
 import { Logo } from '../components/domain'
 import { isActive } from '../domain/shell'
-import { MOBILE_TABS, NAV } from './nav'
+import { useRole } from '../auth/role'
+import { mobileTabsFor, navFor } from './nav'
 
 /** Navegación del celular: barra inferior y hoja «Más» con todas las secciones y cerrar sesión. */
 export function MobileNav({ path, counts, onLogout }: { path: string; counts: Record<string, number>; onLogout: () => void }) {
+  const role = useRole()
+  const tabs = mobileTabsFor(role)
   const [more, setMore] = useState(false)
   useEffect(() => setMore(false), [path])
   return (
     <>
       <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur pb-safe md:hidden">
-        <div className="grid grid-cols-5">
-          {MOBILE_TABS.map((it) => {
+        {/* Una columna por acceso y otra para «Más». */}
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+          {tabs.map((it) => {
             const active = isActive(path, it.to)
             return (
               <a
@@ -48,7 +52,7 @@ export function MobileNav({ path, counts, onLogout }: { path: string; counts: Re
               <Logo />
               <IconButton icon={X} label="Cerrar" onClick={() => setMore(false)} />
             </div>
-            {NAV.map((g) => (
+            {navFor(role).map((g) => (
               <div key={g.section} className="mb-3">
                 <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-3">{g.section}</p>
                 <div className="grid grid-cols-3 gap-2">

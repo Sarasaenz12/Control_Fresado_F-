@@ -47,8 +47,8 @@ export async function fetchStock(filter: StockFilter = {}): Promise<StockRow[]> 
 }
 
 /** Existencias por referencia (solo ADMIN en el servidor). */
-export function useStockQuery(filter: StockFilter = {}) {
-  return useQuery({ queryKey: inventoryKeys.stock(filter), queryFn: () => fetchStock(filter) })
+export function useStockQuery(filter: StockFilter = {}, enabled = true) {
+  return useQuery({ queryKey: inventoryKeys.stock(filter), queryFn: () => fetchStock(filter), enabled })
 }
 
 // ---------- Ingresos ----------

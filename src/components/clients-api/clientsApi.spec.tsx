@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import type { ClientApi } from '../../domain/clientsApi'
+import { SessionContext } from '../../auth/role'
 import { Modal } from '../ui'
 import { ClientDetailFromApi, ClientPicker, ClientsFromApi } from '.'
 
@@ -127,6 +128,20 @@ describe('ClientDetailFromApi', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
     await waitFor(() => expect(writes).toHaveLength(2))
     expect(writes[1]).toMatchObject({ method: 'PATCH', path: '/api/clients/c1', body: { active: false, email: null } })
+  })
+
+  it('recepción edita los datos, pero no apaga al cliente', async () => {
+    const { user } = renderWithQueries(
+      <SessionContext.Provider value={{ id: 'u3', name: 'Leidy', email: 'l@lab.test', role: 'RECEPTION' }}>
+        <ClientDetailFromApi id="c1" />
+      </SessionContext.Provider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
+    expect(screen.queryByRole('switch', { name: 'Cliente activo' })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText(/^Celular/), '300')
+    await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0].body).not.toHaveProperty('active')
   })
 })
 

@@ -177,7 +177,7 @@ export const fetchVerificationOverview = (): Promise<VerificationOverviewApi> =>
 
 export const useVerificationOverviewQuery = () => useQuery({ queryKey: verificationKeys.overview(), queryFn: fetchVerificationOverview })
 
-export const useDiscrepanciesQuery = () => useQuery({ queryKey: verificationKeys.discrepancies(), queryFn: fetchDiscrepancies })
+export const useDiscrepanciesQuery = (enabled = true) => useQuery({ queryKey: verificationKeys.discrepancies(), queryFn: fetchDiscrepancies, enabled })
 
 export const useAllReprocessesQuery = () => useQuery({ queryKey: verificationKeys.allReprocesses(), queryFn: fetchAllReprocesses })
 

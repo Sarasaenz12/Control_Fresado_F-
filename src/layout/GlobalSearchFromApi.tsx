@@ -1,5 +1,6 @@
 import { useEffect, useState, type ElementType } from 'react'
 import { ClipboardList, Disc3, User } from 'lucide-react'
+import { useIsAdmin } from '../auth/role'
 import { errorMessage } from '../components/QueryState'
 import { clientSummary, filterClients } from '../domain/clientsApi'
 import { discTitle, filterDiscList } from '../domain/discsApi'
@@ -16,9 +17,11 @@ const MAX = 6
 const DEBOUNCE_MS = 250
 
 /** Búsqueda global: clientes, órdenes (por número o cliente) y discos. */
-export const GlobalSearchFromApi = (props: SearchBoxProps) => (
-  <SearchBox {...props} placeholder="Buscar orden, cliente o disco…" results={(q, pick) => <Results q={q.trim()} pick={pick} />} />
-)
+export function GlobalSearchFromApi(props: SearchBoxProps) {
+  // Los discos son de Camila.
+  const placeholder = useIsAdmin() ? 'Buscar orden, cliente o disco…' : 'Buscar orden o cliente…'
+  return <SearchBox {...props} placeholder={placeholder} results={(q, pick) => <Results q={q.trim()} pick={pick} />} />
+}
 
 function useDebounced(value: string) {
   const [settled, setSettled] = useState(value)
@@ -33,11 +36,11 @@ function Results({ q, pick }: { q: string; pick: (to: string) => void }) {
   const settled = useDebounced(q)
   const orders = useOrdersQuery({ ...orderListParams({ ...EMPTY_ORDER_QUERY, text: settled }), limit: MAX })
   const clients = useClientsQuery()
-  const discs = useDiscsQuery({})
+  const discs = useDiscsQuery({}, useIsAdmin())
   const foundClients = filterClients(clients.data ?? [], q).slice(0, MAX)
   const foundDiscs = filterDiscList(discs.data ?? [], { status: 'ALL', q }).slice(0, MAX)
   // Mientras llega la respuesta del texto nuevo, la consulta conserva la anterior: esa no se muestra.
-  const searching = settled !== q || orders.isPending || orders.isPlaceholderData || clients.isPending || discs.isPending
+  const searching = settled !== q || orders.isPending || orders.isPlaceholderData || clients.isPending || discs.isLoading
   const foundOrders = settled === q && !orders.isPlaceholderData ? (orders.data?.items ?? []) : []
   const failed = [orders, clients, discs].find((r) => r.isError)
   const none = !foundClients.length && !foundOrders.length && !foundDiscs.length
