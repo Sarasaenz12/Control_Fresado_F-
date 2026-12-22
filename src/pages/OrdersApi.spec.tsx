@@ -42,7 +42,7 @@ describe('OrdersPage con la API', () => {
         <OrdersPage />
       </QueryClientProvider>,
     )
-    expect(await screen.findByText('Aún no hay órdenes')).toBeInTheDocument()
+    expect(await screen.findByText('No hay órdenes pendientes')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText(/paciente/)).not.toBeInTheDocument()
   })
 
@@ -51,7 +51,7 @@ describe('OrdersPage con la API', () => {
       'fetch',
       vi.fn(
         async (req: Request) =>
-          new Response(JSON.stringify(new URL(req.url).pathname === '/api/orders' ? { items: [], total: 0 } : []), {
+          new Response(JSON.stringify(new URL(req.url).pathname.endsWith('/orders') ? { items: [], total: 0 } : []), {
             status: 200,
             headers: { 'content-type': 'application/json' },
           }),

@@ -51,6 +51,20 @@ function server(total: number) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('OrdersFromApi', () => {
+  it('pide solo las de una etapa, y dice qué significa que esté vacía', async () => {
+    const urls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (req: Request) => {
+        urls.push(new URL(req.url).pathname)
+        return json(200, { items: [], total: 0 })
+      }),
+    )
+    renderWithQueries(<OrdersFromApi stage="REVIEW" />)
+    expect(await screen.findByText('Nada por revisar')).toBeInTheDocument()
+    expect(urls).toEqual(['/api/order-stages/REVIEW/orders'])
+  })
+
   it('lista la primera página con lo que da el servidor', async () => {
     server(3)
     renderWithQueries(<OrdersFromApi />)

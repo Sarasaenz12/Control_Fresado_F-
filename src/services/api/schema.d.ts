@@ -968,6 +968,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/order-stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cuántas órdenes hay pendientes y por revisar */
+        get: operations["OrderTrackingController_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/order-stages/{stage}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Órdenes de una etapa (`PENDING` o `REVIEW`), con los filtros y la paginación de GET /api/orders */
+        get: operations["OrderTrackingController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/order-stages/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Etapa de una orden, y qué trabajos se entregaron y tienen disco */
+        get: operations["OrderTrackingController_of"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/form-log/run": {
         parameters: {
             query?: never;
@@ -3029,6 +3080,73 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrderTrackingController_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrderTrackingController_list: {
+        parameters: {
+            query?: {
+                area?: "LAB" | "CLINIC";
+                priority?: "NORMAL" | "PRIME";
+                authorization?: "AUTHORIZED" | "PENDING_QUOTE" | "REJECTED";
+                number?: string;
+                client?: string;
+                clientId?: string;
+                from?: string;
+                to?: string;
+                sort?: "recent" | "urgency";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                stage: "PENDING" | "REVIEW";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrderTrackingController_of: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

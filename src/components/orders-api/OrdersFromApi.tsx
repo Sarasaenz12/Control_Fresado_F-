@@ -18,7 +18,7 @@ import {
   PRIORITY_LABEL,
   type OrderListQuery,
 } from '../../domain/orderListApi'
-import { useOrdersQuery, type OrderApi } from '../../services/queries/orders'
+import { useOrdersQuery, type OpenStageApi, type OrderApi } from '../../services/queries/orders'
 
 const DUE_CLASS = { bad: 'font-semibold text-bad', warn: 'font-semibold text-warn', none: 'text-ink-2' } as const
 const PAY_TONE = { PENDING: 'mute', PARTIAL: 'warn', PAID: 'ok' } as const
@@ -36,12 +36,17 @@ const Notices = ({ o }: { o: OrderApi }) => (
 
 const CLIENT_COLUMN = { key: 'c', label: 'Cliente', render: (o: OrderApi) => <span className="font-medium">{o.client}</span> }
 
-/** Lista con filtros. Con `clientId`, las órdenes de ese cliente (en su ficha). */
-export function OrdersFromApi({ clientId }: { clientId?: string }) {
+const EMPTY_STAGE = {
+  PENDING: { title: 'No hay órdenes pendientes', body: 'Las nuevas aparecen aquí hasta que se entregan todos sus trabajos.' },
+  REVIEW: { title: 'Nada por revisar', body: 'Cuando se entrega una orden completa llega aquí, para asociarle el disco con que se fresó.' },
+}
+
+/** Lista con filtros: todas, las de una etapa (`stage`) o las de un cliente (`clientId`, en su ficha). */
+export function OrdersFromApi({ clientId, stage }: { clientId?: string; stage?: OpenStageApi }) {
   const [q, setQ] = useState<OrderListQuery>(EMPTY_ORDER_QUERY)
   /** Cambiar un filtro vuelve a la primera página. */
   const set = (p: Partial<OrderListQuery>) => setQ((x) => ({ ...x, page: 0, ...p }))
-  const query = useOrdersQuery(orderListParams(q, clientId))
+  const query = useOrdersQuery(orderListParams(q, clientId), stage)
   const day = today()
   const filtered =
     q.text.trim() !== '' || q.area !== '' || q.priority !== '' || q.pendingQuote || q.from !== '' || q.to !== '' || q.sort !== EMPTY_ORDER_QUERY.sort
@@ -110,13 +115,15 @@ export function OrdersFromApi({ clientId }: { clientId?: string }) {
         query={query}
         isEmpty={(r) => !r.items.length}
         loadingLabel="Cargando órdenes…"
-        emptyTitle={filtered ? 'Ninguna orden coincide' : 'Aún no hay órdenes'}
+        emptyTitle={filtered ? 'Ninguna orden coincide' : stage ? EMPTY_STAGE[stage].title : 'Aún no hay órdenes'}
         emptyBody={
           filtered
             ? 'Prueba con otro número, cliente o filtro.'
-            : clientId
-              ? 'Las que se creen con este cliente, o se unan a él desde la orden, salen aquí.'
-              : 'Sincroniza el Sheet o crea una orden a mano.'
+            : stage
+              ? EMPTY_STAGE[stage].body
+              : clientId
+                ? 'Las que se creen con este cliente, o se unan a él desde la orden, salen aquí.'
+                : 'Sincroniza el Sheet o crea una orden a mano.'
         }
       >
         {(r) => {

@@ -53,7 +53,10 @@ export type OrderListParams = ReturnType<typeof orderListParams>
 
 export const orderKeys = {
   all: ['orders'] as const,
-  list: (params: OrderListParams) => [...orderKeys.all, 'list', params] as const,
+  list: (params: OrderListParams, stage?: string) => [...orderKeys.all, 'list', stage ?? 'all', params] as const,
+  // Las etapas cuelgan de `list`: todo cambio que refresca las listas también las refresca.
+  stageCounts: () => [...orderKeys.all, 'list', 'counts'] as const,
+  tracking: (id: string) => [...orderKeys.all, 'list', 'tracking', id] as const,
   detail: (id: string) => [...orderKeys.all, 'detail', id] as const,
   /** Historial de la orden (bitácora): va bajo la orden para que se refresque con cada cambio que se le haga. */
   history: (id: string) => [...orderKeys.all, 'history', id] as const,
@@ -62,9 +65,36 @@ export const orderKeys = {
 export const fetchOrders = (params: OrderListParams): Promise<OrderList> =>
   api.unwrap<OrderList>(api.client.GET('/api/orders', { params: { query: params } } as never) as never)
 
+/** Etapa de una orden: pendiente de entregar, por revisar (falta asociar el disco) o cerrada (solo en el historial). */
+export type OpenStageApi = 'PENDING' | 'REVIEW'
+export type OrderStageApi = OpenStageApi | 'CLOSED'
+
+export interface OrderTrackingApi {
+  stage: OrderStageApi
+  procedures: { procedureId: string; delivered: boolean; withDisc: number }[]
+}
+
+export const fetchStageOrders = (stage: OpenStageApi, params: OrderListParams): Promise<OrderList> =>
+  api.unwrap<OrderList>(api.client.GET('/api/order-stages/{stage}/orders', { params: { path: { stage }, query: params } } as never) as never)
+
+export const fetchStageCounts = (): Promise<Record<OpenStageApi, number>> =>
+  api.unwrap<Record<OpenStageApi, number>>(api.client.GET('/api/order-stages') as never)
+
+export const fetchOrderTracking = (id: string): Promise<OrderTrackingApi> =>
+  api.unwrap<OrderTrackingApi>(api.client.GET('/api/order-stages/orders/{id}', { params: { path: { id } } } as never) as never)
+
+/** Cuántas hay por etapa. Se refresca solo: Edgar entrega desde otro equipo. */
+export const useStageCountsQuery = () => useQuery({ queryKey: orderKeys.stageCounts(), queryFn: fetchStageCounts, refetchInterval: 30_000 })
+
+export const useOrderTrackingQuery = (id: string) => useQuery({ queryKey: orderKeys.tracking(id), queryFn: () => fetchOrderTracking(id) })
+
 /** Lista paginada; al cambiar de página o filtro se sigue viendo la anterior hasta que llega la nueva. */
-export const useOrdersQuery = (params: OrderListParams) =>
-  useQuery({ queryKey: orderKeys.list(params), queryFn: () => fetchOrders(params), placeholderData: keepPreviousData })
+export const useOrdersQuery = (params: OrderListParams, stage?: OpenStageApi) =>
+  useQuery({
+    queryKey: orderKeys.list(params, stage),
+    queryFn: () => (stage ? fetchStageOrders(stage, params) : fetchOrders(params)),
+    placeholderData: keepPreviousData,
+  })
 
 export const fetchOrder = (id: string): Promise<OrderApi> =>
   api.unwrap<OrderApi>(api.client.GET('/api/orders/{id}', { params: { path: { id } } } as never) as never)

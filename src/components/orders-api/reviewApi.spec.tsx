@@ -158,12 +158,23 @@ describe('ReviewFromApi', () => {
 })
 
 describe('OrdersApiTabs', () => {
-  it('lleva de la lista a la revisión y de vuelta', async () => {
-    const { user } = renderWithQueries(<OrdersApiTabs value="lista" />)
-    await user.click(screen.getByText('Revisión documental'))
-    expect(location.hash).toContain('/ordenes/revision')
-    await user.click(screen.getByText('Todas las órdenes'))
-    expect(location.hash).toMatch(/#\/ordenes$/)
+  it('lleva a cada lista y dice cuántas hay pendientes y por revisar', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(200, { PENDING: 4, REVIEW: 2 })),
+    )
+    const { user } = renderWithQueries(<OrdersApiTabs value="pendientes" />)
+    expect(await screen.findByRole('button', { name: /Por revisar\s*2/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Pendientes\s*4/ })).toBeInTheDocument()
+    for (const [label, path] of [
+      [/Por revisar/, '#/ordenes/por-revisar'],
+      [/Historial/, '#/ordenes/historial'],
+      [/Revisión documental/, '#/ordenes/revision'],
+      [/Pendientes/, '#/ordenes'],
+    ] as const) {
+      await user.click(screen.getByRole('button', { name: label }))
+      expect(location.hash).toBe(path)
+    }
   })
 })
 

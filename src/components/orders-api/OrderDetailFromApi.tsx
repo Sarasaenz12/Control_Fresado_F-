@@ -10,6 +10,7 @@ import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
 import { VerificationFromApi } from './VerificationFromApi'
+import { ReopenWorkModal } from '../production-api'
 import { ClientPicker } from '../clients-api'
 import { AuditEntry } from '../history-api'
 import {
@@ -19,6 +20,7 @@ import {
   useMarkMissingInfo,
   useOrderHistoryQuery,
   useOrderQuery,
+  useOrderTrackingQuery,
   useReopenOrder,
   useSetAuthorization,
   useSetOrderClient,
@@ -82,6 +84,7 @@ function OrderView({ o }: { o: OrderApi }) {
           </>
         }
       />
+      <StageNotice o={o} />
       <StatusNotices o={o} onEdit={() => setDialog('missing')} onReopen={() => setDialog('reopen')} />
       <div className="mb-4 flex flex-wrap gap-2">
         {o.priority === 'PRIME' && <Badge tone="brand">Prime</Badge>}
@@ -115,12 +118,47 @@ function OrderView({ o }: { o: OrderApi }) {
   )
 }
 
+/**
+ * Avisa que la orden está por revisar, y deja devolver a producción lo entregado por error: al entregarse completa, la
+ * orden ya no está en el tablero.
+ */
+function StageNotice({ o }: { o: OrderApi }) {
+  const tracking = useOrderTrackingQuery(o.id).data
+  const [reopening, setReopening] = useState<ProcedureApi | null>(null)
+  if (!tracking || tracking.stage === 'PENDING' || o.cancellation) return null
+  const delivered = o.procedures.filter((p) => tracking.procedures.some((t) => t.procedureId === p.id && t.delivered))
+  return (
+    <div className="mb-4 space-y-2">
+      {tracking.stage === 'REVIEW' && (
+        <Alert tone="info">
+          <b>Por revisar:</b> ya se entregó. Asocia el disco de cada trabajo en «Verificación de fresado»; cuando todas las piezas tengan disco, queda solo en
+          el historial.
+        </Alert>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {delivered.map((p) => (
+          <Button key={p.id} size="sm" variant="ghost" icon={RotateCcw} onClick={() => setReopening(p)}>
+            Devolver a producción: {p.workType}
+          </Button>
+        ))}
+      </div>
+      {reopening && (
+        <ReopenWorkModal
+          card={{ orderId: o.id, orderNumber: o.number, procedureId: reopening.id, workType: reopening.workType }}
+          to="READY"
+          onClose={() => setReopening(null)}
+        />
+      )}
+    </div>
+  )
+}
+
 /** El cliente, con su ficha si está unida. Las que llegan del Sheet sin un nombre claro se unen aquí. */
 function OrderClient({ o, onEdit }: { o: OrderApi; onEdit: () => void }) {
   return (
     <span className="flex flex-col items-end">
       {o.clientId ? (
-        <button type="button" className="font-medium text-brand hover:underline" onClick={() => go('/clientes/' + o.clientId)}>
+        <button type="button" className="text-right font-medium text-brand hover:underline" onClick={() => go('/clientes/' + o.clientId)}>
           {o.client}
         </button>
       ) : (
