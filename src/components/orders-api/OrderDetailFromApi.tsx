@@ -10,6 +10,7 @@ import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
 import { VerificationFromApi } from './VerificationFromApi'
+import { ClientPicker } from '../clients-api'
 import { AuditEntry } from '../history-api'
 import {
   useCancelOrder,
@@ -20,6 +21,7 @@ import {
   useOrderQuery,
   useReopenOrder,
   useSetAuthorization,
+  useSetOrderClient,
   type OrderApi,
   type ProcedureApi,
 } from '../../services/queries/orders'
@@ -42,7 +44,7 @@ export function OrderDetailFromApi({ id }: { id: string }) {
 }
 
 /** Diálogo abierto en la ficha: cambiar área, marcar qué falta, cancelar o reabrir. */
-type Dialog = 'area' | 'missing' | 'cancel' | 'reopen' | null
+type Dialog = 'client' | 'area' | 'missing' | 'cancel' | 'reopen' | null
 
 function OrderView({ o }: { o: OrderApi }) {
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -50,7 +52,7 @@ function OrderView({ o }: { o: OrderApi }) {
   const cancelled = o.cancellation !== null
   const sum = procedureSummary(o.procedures)
   const facts: [string, React.ReactNode][] = [
-    ['Cliente', o.client],
+    ['Cliente', <OrderClient o={o} onEdit={() => setDialog('client')} />],
     ['Área', AREA_LABEL[o.area]],
     ['Prioridad', PRIORITY_LABEL[o.priority]],
     ['Recibida', fdate(o.receivedAt)],
@@ -104,11 +106,57 @@ function OrderView({ o }: { o: OrderApi }) {
         <VerificationFromApi orderId={o.id} />
       </div>
       <OrderHistory o={o} />
+      {dialog === 'client' && <ClientModal o={o} onClose={close} />}
       <AreaModal o={o} open={dialog === 'area'} onClose={close} />
       <MissingInfoModal o={o} open={dialog === 'missing'} onClose={close} />
       <CancelModal o={o} open={dialog === 'cancel'} onClose={close} />
       <ReopenModal o={o} open={dialog === 'reopen'} onClose={close} />
     </>
+  )
+}
+
+/** El cliente, con su ficha si está unida. Las que llegan del Sheet sin un nombre claro se unen aquí. */
+function OrderClient({ o, onEdit }: { o: OrderApi; onEdit: () => void }) {
+  return (
+    <span className="flex flex-col items-end">
+      {o.clientId ? (
+        <button type="button" className="font-medium text-brand hover:underline" onClick={() => go('/clientes/' + o.clientId)}>
+          {o.client}
+        </button>
+      ) : (
+        <span>{o.client}</span>
+      )}
+      <button type="button" className="text-xs font-normal text-ink-3 underline hover:text-ink" onClick={onEdit}>
+        {o.clientId ? 'Cambiar cliente' : 'Unir con un cliente'}
+      </button>
+    </span>
+  )
+}
+
+function ClientModal({ o, onClose }: { o: OrderApi; onClose: () => void }) {
+  const [clientId, setClientId] = useState('')
+  const mutation = useSetOrderClient()
+  const save = () => mutation.mutate({ id: o.id, clientId }, { onSuccess: onClose })
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={o.clientId ? 'Cambiar el cliente de la orden' : 'Unir la orden con un cliente'}
+      subtitle={`La orden ${o.number} dice «${o.client}».`}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button variant="primary" onClick={save} disabled={!clientId} loading={mutation.isPending}>
+            Guardar
+          </Button>
+        </>
+      }
+    >
+      <div className="min-h-64 space-y-3">
+        {mutation.isError && <Alert tone="bad">{errorMessage(mutation.error)}</Alert>}
+        <ClientPicker value={clientId} onChange={setClientId} />
+      </div>
+    </Modal>
   )
 }
 

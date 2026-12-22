@@ -24,6 +24,8 @@ export interface OrderApi {
   /** `00026` (antiguas y manuales) o con la letra del tipo de cliente: `D001`, `T001`. */
   number: string
   client: string
+  /** Ficha del cliente; nulo = la orden solo trae el nombre. */
+  clientId: string | null
   area: OrderAreaApi
   priority: OrderPriorityApi
   /** Informativo; null = no informado. */
@@ -107,6 +109,12 @@ export const createOrder = (body: CreateOrderBody): Promise<OrderApi> => api.unw
 
 /** Crear una orden a mano (solo Camila): queda en caché como ficha y refresca las listas. */
 export const useCreateOrder = () => useOrderMutation(createOrder)
+
+export const setOrderClient = ({ id, clientId }: { id: string; clientId: string }): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/client', { params: { path: { id } }, body: { clientId } } as never) as never)
+
+/** Unir la orden con la ficha de su cliente, o corregirla. */
+export const useSetOrderClient = () => useOrderMutation(setOrderClient)
 
 /** Cambiar el área de la orden (laboratorio ↔ clínica; queda en el rastro). */
 export const useChangeArea = () => useOrderMutation(({ id, area }: { id: string; area: OrderAreaApi }) => changeOrderArea(id, area))

@@ -59,6 +59,14 @@ describe('auditChanges', () => {
   })
 })
 
+describe('cliente de una orden en el historial', () => {
+  it('dice que se unió a su ficha, sin el código interno', () => {
+    const change = (before: object, after: object) => auditChanges({ entity: 'Order', before: { ...before }, after: { ...after } })
+    expect(change({ clientId: null, client: 'Ana' }, { clientId: 'c1', client: 'Ana' })).toEqual([{ field: 'ficha', before: 'Sin unir', after: 'Unida' }])
+    expect(change({ clientId: 'c1', client: 'Ana' }, { clientId: 'c2', client: 'Luis' })).toEqual([{ field: 'cliente', before: 'Ana', after: 'Luis' }])
+  })
+})
+
 describe('historial de un cliente', () => {
   it('lee los campos y el tipo en palabras', () => {
     expect(
