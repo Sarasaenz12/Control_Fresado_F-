@@ -155,10 +155,31 @@ export const useReferencesQuery = () => useQuery({ queryKey: inventoryKeys.refer
 export const useSuppliersQuery = () => useQuery({ queryKey: inventoryKeys.suppliers(), queryFn: fetchSuppliers })
 
 /** Registra un ingreso; al terminar refresca todo inventario (existencias, ingresos y proveedores). */
+/** Ingreso registrado. `attachmentError`: el ingreso quedó, pero su factura no se pudo subir. */
+export interface CreatedIntake {
+  intake: IntakeView
+  attachmentError?: unknown
+}
+
+/**
+ * Registra el ingreso y luego sube su factura, si la hay. Un fallo al subirla no deshace el ingreso: repetirlo daría
+ * «factura duplicada», así que se avisa y se adjunta después desde el ingreso.
+ */
+export async function createIntakeWithInvoice({ body, file }: { body: Parameters<typeof createIntake>[0]; file: File | null }): Promise<CreatedIntake> {
+  const intake = await createIntake(body)
+  if (!file) return { intake }
+  try {
+    await uploadIntakeAttachment(intake.id, file)
+    return { intake }
+  } catch (attachmentError) {
+    return { intake, attachmentError }
+  }
+}
+
 export function useCreateIntake() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: createIntake,
+    mutationFn: createIntakeWithInvoice,
     onSuccess: () => client.invalidateQueries({ queryKey: inventoryKeys.all }),
   })
 }

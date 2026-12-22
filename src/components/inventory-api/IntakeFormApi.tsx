@@ -5,14 +5,15 @@ import { PackagePlus, Plus, Trash2 } from 'lucide-react'
 import { Alert, Button, Field, Modal, Select } from '../ui'
 import { errorMessage } from '../QueryState'
 import { emptyIntake, intakeErrors, intakeRequest, intakeUnits, MAX_QUANTITY_PER_LINE, type IntakeDraft, type IntakeLine } from '../../domain/intakeDraft'
+import { ATTACHMENT_ACCEPT, attachmentError } from '../../domain/intakeAttachmentApi'
 import { today } from '../../domain/labels'
 import { useCreateIntake, useReferencesQuery, useSuppliersQuery, type IntakeView } from '../../services/queries/inventory'
 
 interface Props {
   open: boolean
   onClose: () => void
-  /** Ingreso creado en el servidor. */
-  onDone: (intake: IntakeView) => void
+  /** Ingreso creado en el servidor; `attachmentProblem` si su factura no se pudo subir. */
+  onDone: (intake: IntakeView, attachmentProblem?: string) => void
   initialRef?: string
 }
 
@@ -24,6 +25,8 @@ export function IntakeFormApi(props: Props) {
 function IntakeForm({ onClose, onDone, initialRef }: Props) {
   const [d, setD] = useState<IntakeDraft>(() => emptyIntake(today(), initialRef))
   const [tried, setTried] = useState(false)
+  const [file, setFile] = useState<File | null>(null)
+  const fileError = file ? attachmentError(file) : null
   const references = useReferencesQuery()
   const suppliers = useSuppliersQuery()
   const create = useCreateIntake()
@@ -34,8 +37,11 @@ function IntakeForm({ onClose, onDone, initialRef }: Props) {
 
   const save = () => {
     setTried(true)
-    if (Object.keys(intakeErrors(d, today())).length) return
-    create.mutate(intakeRequest(d), { onSuccess: onDone })
+    if (Object.keys(intakeErrors(d, today())).length || fileError) return
+    create.mutate(
+      { body: intakeRequest(d), file },
+      { onSuccess: (r) => onDone(r.intake, r.attachmentError === undefined ? undefined : errorMessage(r.attachmentError)) },
+    )
   }
 
   return (
@@ -78,6 +84,14 @@ function IntakeForm({ onClose, onDone, initialRef }: Props) {
             </datalist>
           </Field>
         </div>
+        <Field label="Archivo de la factura" error={fileError ?? undefined} hint="Opcional. PDF, PNG o JPG de hasta 5 MB; también se puede adjuntar después.">
+          <input
+            type="file"
+            className="input py-2.5 file:mr-3 file:border-0 file:bg-transparent file:p-0 file:font-semibold"
+            accept={ATTACHMENT_ACCEPT}
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+        </Field>
         <div>
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-semibold">Referencias recibidas</p>

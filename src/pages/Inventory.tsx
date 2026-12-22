@@ -222,11 +222,13 @@ export function InventoryPage({ tab: initialTab, estado, ingreso, entrega }: { t
           open={!!intake}
           initialRef={intake?.ref}
           onClose={closeIntake}
-          onDone={(r) => {
+          onDone={(r, attachmentProblem) => {
             toast({
-              tone: 'ok',
+              tone: attachmentProblem ? 'warn' : 'ok',
               title: `Ingreso registrado: ${r.total} disco${r.total === 1 ? '' : 's'}`,
-              body: `Factura ${r.invoiceNumber} de ${r.supplier}.`,
+              body: attachmentProblem
+                ? `El archivo de la factura no se subió (${attachmentProblem}). Adjúntalo en «Facturas de compra», abriendo el ingreso.`
+                : `Factura ${r.invoiceNumber} de ${r.supplier}.`,
             })
             closeIntake()
             setTab('disponible')
