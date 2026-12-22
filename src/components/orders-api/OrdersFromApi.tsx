@@ -25,7 +25,14 @@ const PAY_TONE = { PENDING: 'mute', PARTIAL: 'warn', PAID: 'ok' } as const
 
 const Pay = ({ o }: { o: OrderApi }) =>
   o.paymentStatus ? <Badge tone={PAY_TONE[o.paymentStatus]}>{PAYMENT_LABEL[o.paymentStatus]}</Badge> : <span className="text-ink-3">—</span>
-const Quote = ({ o }: { o: OrderApi }) => (o.pendingQuote ? <Badge tone="warn">Cotización</Badge> : null)
+/** Avisos de la orden: cancelada, información pendiente y cotización pendiente. */
+const Notices = ({ o }: { o: OrderApi }) => (
+  <>
+    {o.cancellation && <Badge tone="bad">Cancelada</Badge>}
+    {o.missingInfo && <Badge tone="warn">Falta información</Badge>}
+    {o.pendingQuote && <Badge tone="warn">Cotización</Badge>}
+  </>
+)
 
 export function OrdersFromApi() {
   const [q, setQ] = useState<OrderListQuery>(EMPTY_ORDER_QUERY)
@@ -121,7 +128,15 @@ export function OrdersFromApi() {
                   { key: 'r', label: 'Recibida', render: (o) => <span className="text-ink-2">{fdate(o.receivedAt)}</span> },
                   { key: 'd', label: 'Compromiso', render: (o) => <span className={DUE_CLASS[dueTone(o.dueDate, day)]}>{fdate(o.dueDate)}</span> },
                   { key: 'u', label: 'Piezas', align: 'right', render: (o) => <b>{o.countablePieces}</b> },
-                  { key: 'q', label: 'Cotiz.', render: (o) => <Quote o={o} /> },
+                  {
+                    key: 'q',
+                    label: 'Avisos',
+                    render: (o) => (
+                      <span className="flex flex-wrap gap-1">
+                        <Notices o={o} />
+                      </span>
+                    ),
+                  },
                   { key: 'pay', label: 'Pago', render: (o) => <Pay o={o} /> },
                 ]}
                 mobileCard={(o) => (
@@ -130,7 +145,7 @@ export function OrdersFromApi() {
                       <span className="font-bold text-brand">{o.number}</span>
                       <span className="flex gap-1">
                         {o.priority === 'PRIME' && <Badge tone="brand">Prime</Badge>}
-                        <Quote o={o} />
+                        <Notices o={o} />
                       </span>
                     </div>
                     <p className="font-medium">{o.client}</p>

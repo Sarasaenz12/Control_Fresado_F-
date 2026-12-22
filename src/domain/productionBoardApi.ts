@@ -31,6 +31,8 @@ export interface BoardCardApi {
   authorization: 'AUTHORIZED' | 'PENDING_QUOTE' | 'REJECTED'
   /** Pendiente de cotización: se ve en el tablero pero no se mueve. */
   blocked: boolean
+  /** Qué le falta a la orden («Falta información»); null = nada. Solo avisa: la tarjeta se mueve igual. */
+  missingInfo: string | null
 }
 
 export type BoardApi = Record<ProductionStateApi, BoardCardApi[]>

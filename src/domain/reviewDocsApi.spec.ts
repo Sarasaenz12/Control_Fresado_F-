@@ -2,12 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { assignNumberError, DOCUMENT_KIND_LABEL, fileSize, MAX_PDF_BYTES, readingLines, REVIEW_REASON_LABEL, uploadError } from './reviewDocsApi'
 
 describe('assignNumberError', () => {
-  it('pide de 1 a 5 dígitos', () => {
+  const INVALID = 'Escribe el número como 00026 o con su letra, D001 o T001.'
+
+  it('acepta los antiguos de 1 a 5 dígitos', () => {
     expect(assignNumberError('')).toBe('Escribe el número de la orden.')
     expect(assignNumberError(' 26 ')).toBeNull()
     expect(assignNumberError('00026')).toBeNull()
-    expect(assignNumberError('123456')).toBe('El número de orden tiene de 1 a 5 dígitos.')
-    expect(assignNumberError('26a')).toBe('El número de orden tiene de 1 a 5 dígitos.')
+    expect(assignNumberError('123456')).toBe(INVALID)
+    expect(assignNumberError('26a')).toBe(INVALID)
+    expect(assignNumberError('0')).toBe(INVALID)
+  })
+
+  it('acepta los de letra del tipo de cliente, como se escriban (el servidor los normaliza)', () => {
+    for (const n of ['D001', 'd1', 'D-001', 'T 45', 'N° D1']) expect(assignNumberError(n)).toBeNull()
+    for (const n of ['X001', 'D', 'D000', 'DD1']) expect(assignNumberError(n)).toBe(INVALID)
   })
 })
 

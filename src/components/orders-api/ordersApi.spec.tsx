@@ -16,6 +16,8 @@ const order = (n: number, extra: object = {}) => ({
   procedures: [],
   countablePieces: 2,
   pendingQuote: false,
+  missingInfo: null,
+  cancellation: null,
   ...extra,
 })
 
@@ -31,7 +33,13 @@ function server(total: number) {
       const items = Array.from({ length: Math.max(0, Math.min(50, total - offset)) }, (_, i) =>
         order(
           offset + i + 1,
-          offset + i === 0 ? { priority: 'PRIME', pendingQuote: true, paymentStatus: 'PARTIAL', dueDate: '2000-01-01', area: 'CLINIC' } : {},
+          offset + i === 0
+            ? { priority: 'PRIME', pendingQuote: true, paymentStatus: 'PARTIAL', dueDate: '2000-01-01', area: 'CLINIC' }
+            : offset + i === 1
+              ? { cancellation: { at: '2026-12-22T15:00:00.000Z', reason: 'El doctor desistió' } }
+              : offset + i === 2
+                ? { missingInfo: 'falta el STL' }
+                : {},
         ),
       )
       return json(200, { items, total })
@@ -51,6 +59,8 @@ describe('OrdersFromApi', () => {
     expect(screen.getAllByText('00001').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Clínica').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Cotización').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Cancelada').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Falta información').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Parcialmente pagada').length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('Página siguiente')).not.toBeInTheDocument()
   })

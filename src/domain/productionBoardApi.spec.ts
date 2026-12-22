@@ -25,6 +25,7 @@ const card = (over: Partial<BoardCardApi> = {}): BoardCardApi => ({
   pieces: 2,
   authorization: 'AUTHORIZED',
   blocked: false,
+  missingInfo: null,
   ...over,
 })
 

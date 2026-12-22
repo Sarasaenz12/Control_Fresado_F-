@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import { OrderDetailFromApi, OrdersFromApi } from '.'
 import type { AuditEntryApi } from '../../services/queries/audit'
@@ -26,12 +26,14 @@ const base = () => ({
   procedures: [proc('p1', 'Puente', 3, 'AUTHORIZED', { teeth: '11,21', color: 'A2' }), proc('p2', 'Carilla', 1, 'PENDING_QUOTE')],
   countablePieces: 4,
   pendingQuote: true,
+  missingInfo: null as string | null,
+  cancellation: null as { at: string; reason: string } | null,
 })
 
 /** Servidor simulado con una orden que cambia con cada PUT; `fail` hace fallar los PUT con ese error. */
 function server(fail?: { status: number; code: string; message: string }) {
   const order = base()
-  const puts: { path: string; body: unknown }[] = []
+  const puts: { path: string; body: unknown; method?: string }[] = []
   // Bitácora: lo que el servidor registra de la orden y de sus procedimientos.
   const audit: AuditEntryApi[] = [
     {
@@ -51,6 +53,19 @@ function server(fail?: { status: number; code: string; message: string }) {
     'fetch',
     vi.fn(async (req: Request) => {
       const path = new URL(req.url).pathname
+      // Estados de la orden: «Falta información», cancelar (desde producción) y reabrir.
+      if (path.endsWith('/missing-info') || path.endsWith('/cancel') || path.endsWith('/reopen')) {
+        const body = req.method === 'DELETE' ? null : ((await req.json()) as { note?: string; reason?: string })
+        puts.push({ method: req.method, path, body })
+        if (fail) return json(fail.status, { status: fail.status, code: fail.code, message: fail.message })
+        if (path.endsWith('/missing-info')) order.missingInfo = req.method === 'DELETE' ? null : body!.note!
+        if (path.endsWith('/reopen')) order.cancellation = null
+        if (path.endsWith('/cancel')) {
+          order.cancellation = { at: '2026-12-22T15:00:00.000Z', reason: body!.reason! }
+          return new Response(null, { status: 204 })
+        }
+        return json(200, order)
+      }
       if (req.method === 'PUT') {
         const body = (await req.json()) as { authorization?: string; area?: string }
         puts.push({ path, body })
@@ -172,5 +187,67 @@ describe('OrderDetailFromApi', () => {
     const { user } = renderWithQueries(<OrdersFromApi />)
     await user.click((await screen.findAllByText('00027'))[0])
     expect(location.hash).toContain('/ordenes/o1')
+  })
+})
+
+describe('OrderDetailFromApi — estados de la orden', () => {
+  it('Camila marca qué falta: se ve el aviso y lo puede quitar', async () => {
+    const puts = server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Falta información' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Qué falta'), 'falta el STL del 22')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('falta el STL del 22')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Quitar aviso' }))
+    await waitFor(() => expect(screen.queryByText('falta el STL del 22')).not.toBeInTheDocument())
+    expect(puts).toEqual([
+      { method: 'PUT', path: '/api/orders/o1/missing-info', body: { note: 'falta el STL del 22' } },
+      { method: 'DELETE', path: '/api/orders/o1/missing-info', body: null },
+    ])
+  })
+
+  it('un texto muy corto no se envía', async () => {
+    const puts = server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Falta información' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Qué falta'), 'x')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    expect(within(dialog).getByText('Escribe de 3 a 200 caracteres.')).toBeInTheDocument()
+    expect(puts).toEqual([])
+  })
+
+  it('cancelar pide motivo; la orden queda cancelada y se puede reabrir con motivo', async () => {
+    const puts = server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Cancelar orden' }))
+    let dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/sus trabajos salen del tablero/)).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Motivo'), 'El doctor desistió')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }))
+    expect(await screen.findByText(/Orden cancelada/)).toBeInTheDocument()
+    expect(screen.getByText('El doctor desistió')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Falta información' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reabrir orden' }))
+    dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Motivo'), 'Fue un error')
+    await user.click(within(dialog).getByRole('button', { name: 'Reabrir orden' }))
+    await waitFor(() => expect(screen.queryByText(/Orden cancelada/)).not.toBeInTheDocument())
+    expect(puts).toEqual([
+      { method: 'POST', path: '/api/production/orders/o1/cancel', body: { reason: 'El doctor desistió' } },
+      { method: 'POST', path: '/api/orders/o1/reopen', body: { note: 'Fue un error' } },
+    ])
+  })
+
+  it('si ya hay algo entregado, el servidor no deja cancelar y el diálogo lo dice', async () => {
+    server({ status: 422, code: 'ORDER_HAS_DELIVERIES', message: 'La orden ya tiene trabajos entregados: rechaza los pendientes en lugar de cancelarla.' })
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Cancelar orden' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Motivo'), 'El doctor desistió')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }))
+    expect(await within(dialog).findByText(/rechaza los pendientes/)).toBeInTheDocument()
   })
 })

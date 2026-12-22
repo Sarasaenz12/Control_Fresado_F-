@@ -92,6 +92,11 @@ describe('discrepancias en la bitácora', () => {
   it('tienen nombre en español', () => {
     expect(AUDIT_ACTION_LABEL.DISCREPANCY_DETECTED).toBe('Discrepancia detectada')
     expect(AUDIT_ACTION_LABEL.DISCREPANCY_RESOLVED).toBe('Discrepancia resuelta automáticamente')
+    // Estados de la orden completa (el texto o motivo viaja en `reason`).
+    expect(AUDIT_ACTION_LABEL.ORDER_MISSING_INFO_MARKED).toBe('Falta información marcada')
+    expect(AUDIT_ACTION_LABEL.ORDER_MISSING_INFO_CLEARED).toBe('Falta información quitada')
+    expect(AUDIT_ACTION_LABEL.ORDER_CANCELLED).toBe('Orden cancelada')
+    expect(AUDIT_ACTION_LABEL.ORDER_REOPENED).toBe('Orden reabierta')
     expect(entityLabel('OrderProcedure')).toBe('Procedimiento')
   })
 

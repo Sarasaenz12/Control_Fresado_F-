@@ -23,3 +23,12 @@ export function procedureSummary(procs: { pieces: number; authorization: Authori
 
 /** Solo hay dos áreas: cambiar es pasar a la otra. */
 export const otherArea = (a: OrderAreaApi): OrderAreaApi => (a === 'LAB' ? 'CLINIC' : 'LAB')
+
+/**
+ * Texto de «Falta información» o motivo de cancelar/reabrir: de 3 a 200 caracteres sin contar espacios repetidos,
+ * como lo valida el servidor.
+ */
+export function statusNoteError(raw: string): string | null {
+  const note = raw.replace(/\s+/g, ' ').trim()
+  return note.length >= 3 && note.length <= 200 ? null : 'Escribe de 3 a 200 caracteres.'
+}

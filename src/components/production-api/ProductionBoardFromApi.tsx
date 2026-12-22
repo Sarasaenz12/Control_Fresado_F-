@@ -64,12 +64,14 @@ function BoardCard({
         {card.client} · {AREA_LABEL[card.area]} · recibida {fdate(card.receivedAt)}
       </p>
       <p className={cx('text-xs', late ? 'font-semibold text-bad' : 'text-ink-2')}>Compromiso {fdate(card.dueDate)}</p>
-      {(card.blocked || late) && (
+      {(card.blocked || late || card.missingInfo) && (
         <div className="mt-2 flex flex-wrap gap-1">
           {late && <Badge tone="bad">Atrasada</Badge>}
           {card.blocked && <Badge tone="mute">Pendiente de cotización</Badge>}
+          {card.missingInfo && <Badge tone="warn">Falta información</Badge>}
         </div>
       )}
+      {card.missingInfo && <p className="mt-1 text-xs text-warn">{card.missingInfo}</p>}
       {options.length > 0 && (
         <div className="mt-2 flex gap-1.5">
           {back && (

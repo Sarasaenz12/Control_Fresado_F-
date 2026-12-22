@@ -1,16 +1,28 @@
 // ===== Ficha de una orden leída del servidor =====
 // Cabecera (cliente, área, prioridad, fechas, pago) y procedimientos con su autorización, que Camila cambia aquí.
+// También los estados de la orden completa: «Falta información» (solo avisa) y «Cancelada» (con motivo; se reabre).
 import { useState } from 'react'
-import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, Ban, CircleAlert, RotateCcw } from 'lucide-react'
 import { go } from '../../store/store'
-import { Alert, Badge, Button, Card, DataTable, Modal, PageHeader, Select, Spinner } from '../ui'
+import { Alert, Badge, Button, Card, DataTable, Field, Modal, PageHeader, Select, Spinner } from '../ui'
 import { QueryState, errorMessage } from '../QueryState'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
-import { AUTHORIZATION_LABEL, otherArea, procedureSummary, type AuthorizationApi } from '../../domain/orderDetailApi'
+import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
 import { VerificationFromApi } from './VerificationFromApi'
 import { AuditEntry } from '../history-api'
-import { useChangeArea, useOrderHistoryQuery, useOrderQuery, useSetAuthorization, type OrderApi, type ProcedureApi } from '../../services/queries/orders'
+import {
+  useCancelOrder,
+  useChangeArea,
+  useClearMissingInfo,
+  useMarkMissingInfo,
+  useOrderHistoryQuery,
+  useOrderQuery,
+  useReopenOrder,
+  useSetAuthorization,
+  type OrderApi,
+  type ProcedureApi,
+} from '../../services/queries/orders'
 
 const DUE_CLASS = { bad: 'text-bad', warn: 'text-warn', none: '' } as const
 const AUTH_OPTIONS = Object.entries(AUTHORIZATION_LABEL).map(([value, label]) => ({ value, label }))
@@ -29,8 +41,13 @@ export function OrderDetailFromApi({ id }: { id: string }) {
   )
 }
 
+/** Diálogo abierto en la ficha: cambiar área, marcar qué falta, cancelar o reabrir. */
+type Dialog = 'area' | 'missing' | 'cancel' | 'reopen' | null
+
 function OrderView({ o }: { o: OrderApi }) {
-  const [areaOpen, setAreaOpen] = useState(false)
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const close = () => setDialog(null)
+  const cancelled = o.cancellation !== null
   const sum = procedureSummary(o.procedures)
   const facts: [string, React.ReactNode][] = [
     ['Cliente', o.client],
@@ -46,11 +63,24 @@ function OrderView({ o }: { o: OrderApi }) {
         title={`Orden ${o.number}`}
         subtitle={`${sum.countable} pieza(s) cuentan de ${sum.requested} pedidas${sum.quoting ? ` · ${sum.quoting} en cotización` : ''}${sum.rejected ? ` · ${sum.rejected} rechazada(s)` : ''}`}
         actions={
-          <Button icon={ArrowLeftRight} onClick={() => setAreaOpen(true)}>
-            Cambiar a {AREA_LABEL[otherArea(o.area)].toLowerCase()}
-          </Button>
+          <>
+            {!cancelled && (
+              <>
+                <Button icon={CircleAlert} onClick={() => setDialog('missing')}>
+                  Falta información
+                </Button>
+                <Button icon={Ban} onClick={() => setDialog('cancel')}>
+                  Cancelar orden
+                </Button>
+              </>
+            )}
+            <Button icon={ArrowLeftRight} onClick={() => setDialog('area')}>
+              Cambiar a {AREA_LABEL[otherArea(o.area)].toLowerCase()}
+            </Button>
+          </>
         }
       />
+      <StatusNotices o={o} onEdit={() => setDialog('missing')} onReopen={() => setDialog('reopen')} />
       <div className="mb-4 flex flex-wrap gap-2">
         {o.priority === 'PRIME' && <Badge tone="brand">Prime</Badge>}
         {o.pendingQuote && <Badge tone="warn">Cotización pendiente</Badge>}
@@ -74,7 +104,10 @@ function OrderView({ o }: { o: OrderApi }) {
         <VerificationFromApi orderId={o.id} />
       </div>
       <OrderHistory o={o} />
-      <AreaModal o={o} open={areaOpen} onClose={() => setAreaOpen(false)} />
+      <AreaModal o={o} open={dialog === 'area'} onClose={close} />
+      <MissingInfoModal o={o} open={dialog === 'missing'} onClose={close} />
+      <CancelModal o={o} open={dialog === 'cancel'} onClose={close} />
+      <ReopenModal o={o} open={dialog === 'reopen'} onClose={close} />
     </>
   )
 }
@@ -179,5 +212,166 @@ function OrderHistory({ o }: { o: OrderApi }) {
         </QueryState>
       </Card>
     </div>
+  )
+}
+
+/** Avisos del estado de la orden completa: cancelada (con motivo y botón para reabrir) y qué le falta. */
+function StatusNotices({ o, onEdit, onReopen }: { o: OrderApi; onEdit: () => void; onReopen: () => void }) {
+  const clear = useClearMissingInfo()
+  if (!o.cancellation && !o.missingInfo) return null
+  return (
+    <div className="mb-4 space-y-2">
+      {o.cancellation && (
+        <Alert tone="bad">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              <b>Orden cancelada</b> el {fdate(o.cancellation.at)}: <span>{o.cancellation.reason}</span>. Sus trabajos no están en el tablero ni cuentan en la
+              producción.
+            </p>
+            <Button size="sm" icon={RotateCcw} onClick={onReopen}>
+              Reabrir orden
+            </Button>
+          </div>
+        </Alert>
+      )}
+      {o.missingInfo && (
+        <Alert tone="warn">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              <b>Falta información:</b> <span>{o.missingInfo}</span>
+            </p>
+            <div className="flex gap-1.5">
+              {!o.cancellation && (
+                <Button size="sm" variant="ghost" onClick={onEdit}>
+                  Editar
+                </Button>
+              )}
+              <Button size="sm" loading={clear.isPending} disabled={clear.isPending} onClick={() => clear.mutate({ id: o.id })}>
+                Quitar aviso
+              </Button>
+            </div>
+          </div>
+          {clear.isError && <p className="mt-1 text-sm">{errorMessage(clear.error)}</p>}
+        </Alert>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Diálogo con un texto obligatorio (qué falta o el motivo): valida de 3 a 200 caracteres antes de enviar y muestra
+ * el error del servidor dentro del mismo diálogo.
+ */
+function NoteModal({
+  open,
+  onClose,
+  title,
+  label,
+  confirm,
+  initial = '',
+  children,
+  mutation,
+  onSubmit,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  label: string
+  confirm: string
+  initial?: string
+  children?: React.ReactNode
+  mutation: { isPending: boolean; isError: boolean; error: unknown; reset: () => void }
+  onSubmit: (note: string, done: () => void) => void
+}) {
+  const [note, setNote] = useState(initial)
+  const [error, setError] = useState<string | null>(null)
+  const finish = () => (setNote(''), setError(null), mutation.reset(), onClose())
+  const submit = () => {
+    const invalid = statusNoteError(note)
+    setError(invalid)
+    if (!invalid) onSubmit(note.trim(), finish)
+  }
+  return (
+    <Modal
+      open={open}
+      onClose={finish}
+      title={title}
+      footer={
+        <>
+          <Button onClick={finish}>Volver</Button>
+          <Button variant="primary" loading={mutation.isPending} disabled={mutation.isPending} onClick={submit}>
+            {confirm}
+          </Button>
+        </>
+      }
+    >
+      {children}
+      <div className="mt-3">
+        <Field label={label} error={error ?? undefined} required>
+          <textarea aria-label={label} className="input min-h-20" value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </div>
+      {mutation.isError && (
+        <div className="mt-3">
+          <Alert tone="bad">{errorMessage(mutation.error)}</Alert>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function MissingInfoModal({ o, open, onClose }: { o: OrderApi; open: boolean; onClose: () => void }) {
+  const mutation = useMarkMissingInfo()
+  return (
+    <NoteModal
+      key={`${open}-${o.missingInfo ?? ''}`}
+      open={open}
+      onClose={onClose}
+      title={`Falta información en la orden ${o.number}`}
+      label="Qué falta"
+      confirm="Guardar"
+      initial={o.missingInfo ?? ''}
+      mutation={mutation}
+      onSubmit={(note, done) => mutation.mutate({ id: o.id, note }, { onSuccess: done })}
+    >
+      <p className="text-sm">El aviso se ve en la orden y en sus tarjetas del tablero. No bloquea nada: los trabajos se pueden seguir moviendo.</p>
+    </NoteModal>
+  )
+}
+
+function CancelModal({ o, open, onClose }: { o: OrderApi; open: boolean; onClose: () => void }) {
+  const mutation = useCancelOrder()
+  return (
+    <NoteModal
+      open={open}
+      onClose={onClose}
+      title={`Cancelar la orden ${o.number}`}
+      label="Motivo"
+      confirm="Cancelar orden"
+      mutation={mutation}
+      onSubmit={(reason, done) => mutation.mutate({ id: o.id, reason }, { onSuccess: done })}
+    >
+      <p className="text-sm">
+        La orden conserva su número; sus trabajos salen del tablero y no cuentan en la producción. Si ya hay algo entregado no se puede cancelar: rechaza los
+        trabajos pendientes. Se puede reabrir después.
+      </p>
+    </NoteModal>
+  )
+}
+
+function ReopenModal({ o, open, onClose }: { o: OrderApi; open: boolean; onClose: () => void }) {
+  const mutation = useReopenOrder()
+  return (
+    <NoteModal
+      open={open}
+      onClose={onClose}
+      title={`Reabrir la orden ${o.number}`}
+      label="Motivo"
+      confirm="Reabrir orden"
+      mutation={mutation}
+      onSubmit={(note, done) => mutation.mutate({ id: o.id, note }, { onSuccess: done })}
+    >
+      <p className="text-sm">Sus trabajos vuelven al tablero en el estado donde estaban.</p>
+    </NoteModal>
   )
 }
