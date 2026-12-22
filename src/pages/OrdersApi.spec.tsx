@@ -51,7 +51,7 @@ describe('OrdersPage con la API', () => {
       'fetch',
       vi.fn(
         async (req: Request) =>
-          new Response(JSON.stringify(req.url.endsWith('/api/clients') ? [] : { items: [], total: 0 }), {
+          new Response(JSON.stringify(new URL(req.url).pathname === '/api/orders' ? { items: [], total: 0 } : []), {
             status: 200,
             headers: { 'content-type': 'application/json' },
           }),

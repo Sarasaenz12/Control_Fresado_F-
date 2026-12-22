@@ -8,6 +8,7 @@ import { Alert, Button, Field, Modal, Select } from '../ui'
 import { errorMessage } from '../QueryState'
 import { focusOnMount } from '../focus'
 import { ClientPicker } from '../clients-api'
+import { ColorPicker } from './ColorPicker'
 import { ProcedurePicker } from './ProcedurePicker'
 import type { ClientTypeApi } from '../../domain/clientsApi'
 import { AREA_LABEL, PRIORITY_LABEL, type OrderAreaApi, type OrderPriorityApi } from '../../domain/orderListApi'
@@ -70,7 +71,10 @@ function ProcedureRow({
       </div>
       {input('pieces', 'Piezas', 'col-span-2 sm:col-span-3', 'number')}
       {input('teeth', 'Dientes', 'col-span-2 sm:col-span-4')}
-      {input('color', 'Color', 'col-span-2 sm:col-span-4')}
+      <div className="col-span-2 sm:col-span-4">
+        <span className="label">Color</span>
+        <ColorPicker label={`Color ${n}`} value={p.color} onChange={(color) => onChange({ ...p, color })} error={errors[`procedures.${i}.color`]} />
+      </div>
       {onRemove && (
         <div className="col-span-6 flex justify-end sm:col-span-1 sm:pt-6">
           <Button size="sm" variant="ghost" icon={Trash2} onClick={onRemove} aria-label={`Quitar procedimiento ${n}`} />

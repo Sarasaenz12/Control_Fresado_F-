@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import { NewOrderFromApi } from '.'
 
@@ -16,6 +16,11 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 const CLIENTS = [
   { id: 'c1', name: 'Dra. Demo', type: 'DOCTOR', active: true },
   { id: 'c2', name: 'Técnico Demo', type: 'DENTAL_TECHNICIAN', active: true },
+]
+const COLORS = [
+  { id: 'k1', name: 'A2', active: true },
+  { id: 'k2', name: 'A1', active: true },
+  { id: 'k3', name: 'A9 viejo', active: false },
 ]
 const PRODUCTS = [
   {
@@ -34,7 +39,8 @@ function server() {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (req: Request) => {
-      if (req.method === 'GET') return json(200, req.url.endsWith('/api/products') ? PRODUCTS : CLIENTS)
+      const { pathname } = new URL(req.url)
+      if (req.method === 'GET') return json(200, pathname.endsWith('/colors') ? COLORS : pathname.endsWith('/products') ? PRODUCTS : CLIENTS)
       const body = await req.json()
       sent.push(body)
       if (body.number === '26') return json(409, { status: 409, code: 'ORDER_NUMBER_TAKEN', message: 'Ya existe una orden con ese número.' })
@@ -118,6 +124,25 @@ describe('NewOrderFromApi', () => {
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ clientId: 'c2', procedures: [{ workType: 'Corona base* Zirconio', pieces: 1 }] })
+  })
+
+  it('ofrece los colores del inventario, sin los apagados, y deja escribir otro', async () => {
+    server()
+    const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    const color = () => screen.getByLabelText('Color 1')
+    await user.click(color())
+    const list = await screen.findByRole('listbox', { name: 'Colores' })
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['A1', 'A2'])
+    await user.click(screen.getByRole('option', { name: 'A2' }))
+    expect(color()).toHaveValue('A2')
+    await user.clear(color())
+    await user.type(color(), 'VITA B3')
+    expect(screen.getByText('No está en la lista: se guarda como lo escribas.')).toBeInTheDocument()
+    expect(color()).toHaveValue('VITA B3')
   })
 
   it('avisa si lo escrito no está en el catálogo, sin impedirlo', async () => {
