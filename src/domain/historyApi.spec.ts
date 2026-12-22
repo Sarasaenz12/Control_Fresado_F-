@@ -141,3 +141,21 @@ describe('entrega y devolución de un disco en la bitácora', () => {
     ])
   })
 })
+
+describe('auditChanges · productos', () => {
+  it('dice de qué público es cada cambio y lee los precios en pesos', () => {
+    expect(auditChanges({ before: { audience: 'DOCTOR', price: 255000 }, after: { audience: 'DOCTOR', price: null } })).toEqual([
+      { field: 'precio (Doctor)', before: '$255.000', after: 'A cotizar' },
+    ])
+    expect(auditChanges({ before: { audience: 'PUBLIC', active: true }, after: { audience: 'PUBLIC', active: false } })).toEqual([
+      { field: 'se ofrece (Público)', before: 'Sí', after: 'No' },
+    ])
+    expect(auditChanges({ before: { audience: 'DOCTOR', facts: [] }, after: { audience: 'DOCTOR', facts: ['Uno', 'Dos'] } })).toEqual([
+      { field: 'detalles (Doctor)', before: '', after: 'Uno, Dos' },
+    ])
+    expect(auditChanges({ before: { category: 'CROWN' }, after: { category: 'VENEER' } })).toEqual([
+      { field: 'categoría', before: 'Coronas', after: 'Carillas' },
+    ])
+    expect(auditChanges({ before: { hasPhoto: false }, after: { hasPhoto: true } })).toEqual([{ field: 'tiene foto', before: 'No', after: 'Sí' }])
+  })
+})

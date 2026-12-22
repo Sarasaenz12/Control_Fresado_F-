@@ -1,6 +1,7 @@
 // ===== Historial y auditoría leídos del servidor (puro) =====
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
+import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, type ProductCategoryApi } from './productsApi'
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
 import { DISC_STATUS_API_LABEL } from './discsApi'
@@ -37,6 +38,11 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   DISCREPANCY_DETECTED: 'Discrepancia detectada',
   DISCREPANCY_RESOLVED: 'Discrepancia resuelta automáticamente',
   PRODUCTION_STATE_CHANGED: 'Estado de producción cambiado',
+  PRODUCT_CREATED: 'Producto creado',
+  PRODUCT_UPDATED: 'Producto editado',
+  PRODUCT_VERSION_SAVED: 'Textos del producto cambiados',
+  PRODUCT_PRICE_CHANGED: 'Precio cambiado',
+  PRODUCT_PHOTO_CHANGED: 'Foto del producto cambiada',
   USER_CREATED: 'Usuario creado',
   USER_UPDATED: 'Usuario editado',
 }
@@ -51,6 +57,7 @@ const ENTITY_LABEL: Record<string, string> = {
   Verification: 'Verificación',
   Reprocess: 'Reproceso',
   User: 'Usuario',
+  Product: 'Producto',
 }
 
 /** Nombre del tipo de registro; uno que el frontend aún no conoce se muestra tal cual en vez de esconderse. */
@@ -139,9 +146,35 @@ function withDiscMovement(s: Snapshot, names: UserNames): Snapshot {
   return out
 }
 
+const PRODUCT_FIELD_LABEL: Record<string, string> = {
+  name: 'nombre',
+  description: 'descripción',
+  note: 'nota',
+  facts: 'detalles',
+  active: 'se ofrece',
+  price: 'precio',
+}
+
+/** Una versión de producto: cada campo dice de qué público es («precio (Doctor)»), y un precio nulo es «A cotizar». */
+function withProduct(s: Snapshot): Snapshot {
+  if (typeof s?.category === 'string') {
+    const { category, ...rest } = s
+    return { categoría: PRODUCT_CATEGORY_LABEL[category as ProductCategoryApi] ?? category, ...rest }
+  }
+  if (typeof s?.hasPhoto === 'boolean') return { 'tiene foto': s.hasPhoto ? 'Sí' : 'No' }
+  if (typeof s?.audience !== 'string') return s
+  const { audience, ...rest } = s
+  const read = (field: string, v: unknown) => {
+    if (field === 'price') return auditedPrice(v)
+    if (Array.isArray(v)) return v.join(', ')
+    return typeof v === 'boolean' ? (v ? 'Sí' : 'No') : v
+  }
+  return Object.fromEntries(Object.entries(rest).map(([f, v]) => [`${PRODUCT_FIELD_LABEL[f] ?? f} (${audienceLabel(audience)})`, read(f, v)]))
+}
+
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
 export function auditChanges(entry: { before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
-  const read = (s: Snapshot) => withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)
+  const read = (s: Snapshot) => withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names))
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
