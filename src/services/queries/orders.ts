@@ -26,6 +26,8 @@ export interface OrderApi {
   client: string
   /** Ficha del cliente; nulo = la orden solo trae el nombre. */
   clientId: string | null
+  /** Técnico del laboratorio; nulo = sin asignar. Puede ser uno ya desactivado. */
+  technicianId: string | null
   area: OrderAreaApi
   priority: OrderPriorityApi
   /** Informativo; null = no informado. */

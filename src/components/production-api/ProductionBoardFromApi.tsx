@@ -7,17 +7,19 @@ import React, { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useApp } from '../../store/store'
 import { useAuth } from '../../auth/AuthProvider'
-import { Badge, Button, PageHeader, SearchInput, Segmented, cx } from '../ui'
+import { Badge, Button, PageHeader, SearchInput, Segmented, Select, cx } from '../ui'
 import { QueryState, errorMessage } from '../QueryState'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL } from '../../domain/orderListApi'
 import {
   PRODUCTION_STATES,
   STATE_LABEL,
+  UNASSIGNED,
   boardTotals,
   filterBoard,
   isLate,
   moveOptions,
+  unassignedOrders,
   type BoardApi,
   type BoardCardApi,
   type BoardFilter,
@@ -25,7 +27,8 @@ import {
   type ProductionStateApi,
 } from '../../domain/productionBoardApi'
 import { ReopenWorkModal } from './ReopenWorkModal'
-import { useBoardQuery, useMoveProcedure } from '../../services/queries/production'
+import { TechnicianSelect } from './TechnicianSelect'
+import { useBoardQuery, useMoveProcedure, useTechniciansQuery } from '../../services/queries/production'
 
 const AREA_OPTIONS: { value: BoardFilter['area']; label: string }[] = [
   { value: '', label: 'Todas' },
@@ -41,6 +44,7 @@ function BoardCard({
   options,
   onMove,
   moving,
+  assignable,
 }: {
   card: BoardCardApi
   /** Compromiso vencido y sin entregar. */
@@ -48,6 +52,8 @@ function BoardCard({
   options: MoveOption[]
   onMove: (m: MoveOption) => void
   moving: boolean
+  /** Quien la ve puede cambiar su técnico. */
+  assignable: boolean
 }) {
   const main = options.find((m) => m.kind !== 'back')
   const back = options.find((m) => m.kind === 'back')
@@ -72,6 +78,11 @@ function BoardCard({
         </div>
       )}
       {card.missingInfo && <p className="mt-1 text-xs text-warn">{card.missingInfo}</p>}
+      {assignable && (
+        <div className="mt-2">
+          <TechnicianSelect orderId={card.orderId} orderNumber={card.orderNumber} technicianId={card.technician?.id ?? null} />
+        </div>
+      )}
       {options.length > 0 && (
         <div className="mt-2 flex gap-1.5">
           {back && (
@@ -105,14 +116,19 @@ function Column({ state, cards, totals, children }: { state: ProductionStateApi;
   )
 }
 
-export function ProductionBoardFromApi() {
+/** `technician`: filtro inicial, el de la dirección. */
+export function ProductionBoardFromApi({ technician = '' }: { technician?: string }) {
   const { toast } = useApp()
   // Sin sesión conocida se asume el rol con menos permisos; el servidor decide de todos modos.
   const role = useAuth().user?.role ?? 'TECHNICIAN'
   const query = useBoardQuery()
+  const canAssign = role !== 'TECHNICIAN'
+  const technicians = useTechniciansQuery(canAssign).data ?? []
+  // Con un solo técnico y todo asignado no hay nada que repartir: ni filtro ni selector.
+  const sharing = canAssign && (technicians.length > 1 || (!!query.data && unassignedOrders(query.data) > 0))
   const day = today()
   const move = useMoveProcedure()
-  const [f, setF] = useState<BoardFilter>({ q: '', area: '' })
+  const [f, setF] = useState<BoardFilter>({ q: '', area: '', technician })
   const [reopening, setReopening] = useState<{ card: BoardCardApi; to: ProductionStateApi } | null>(null)
   const onMove = (card: BoardCardApi, m: MoveOption) => {
     if (m.kind === 'reopen') return setReopening({ card, to: m.to })
@@ -130,6 +146,16 @@ export function ProductionBoardFromApi() {
       <PageHeader title="Producción" subtitle="Cada procedimiento de Recibida a Entregada. Prime primero, luego la orden más antigua." />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <SearchInput value={f.q} onChange={(q) => setF({ ...f, q })} placeholder="Orden, cliente o procedimiento…" className="flex-1" />
+        {sharing && (
+          <Select
+            aria-label="Técnico"
+            value={f.technician}
+            onChange={(id) => setF({ ...f, technician: id })}
+            placeholder="Todos los técnicos"
+            options={[...technicians.map((t) => ({ value: t.id, label: t.name })), { value: UNASSIGNED, label: 'Sin asignar' }]}
+            className="sm:w-48"
+          />
+        )}
         <Segmented size="sm" value={f.area} onChange={(area) => setF({ ...f, area })} options={AREA_OPTIONS} />
       </div>
       <QueryState<BoardApi>
@@ -137,7 +163,7 @@ export function ProductionBoardFromApi() {
         isEmpty={(b) => PRODUCTION_STATES.every((s) => !b[s].length)}
         loadingLabel="Cargando tablero…"
         emptyTitle="Nada en producción"
-        emptyBody="Las órdenes nuevas aparecen aquí en Recibida."
+        emptyBody={canAssign ? 'Las órdenes nuevas aparecen aquí en Recibida.' : 'Las órdenes que te asignen aparecen aquí en Recibida.'}
       >
         {(all) => {
           const board = filterBoard(all, f)
@@ -154,6 +180,7 @@ export function ProductionBoardFromApi() {
                       options={moveOptions(s, c, role)}
                       onMove={(m) => onMove(c, m)}
                       moving={movingId === c.procedureId}
+                      assignable={sharing}
                     />
                   ))}
                 </Column>

@@ -1,11 +1,13 @@
 // ===== Avisos de la campana, con datos del servidor (puro) =====
 import { discrepancyOrders } from './homeApi'
 import { fdate } from './labels'
-import type { LateOrder } from './productionBoardApi'
+import { UNASSIGNED, type LateOrder } from './productionBoardApi'
 
 export interface AlertSources {
   /** Órdenes con el compromiso vencido y algo sin entregar. */
   late: LateOrder[]
+  /** Órdenes en producción sin técnico. */
+  unassigned: number
   /** Órdenes entregadas a las que falta asociar el disco. */
   review: number
   discrepancies: ReturnType<typeof discrepancyOrders>
@@ -27,7 +29,7 @@ export interface AlertItem {
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** Un aviso por orden o referencia; lo que tiene su propia lista (por revisar, PDF) se resume en uno. Lo urgente, primero. */
-export function buildAlerts({ late, review, discrepancies, documents, restock }: AlertSources): AlertItem[] {
+export function buildAlerts({ late, unassigned, review, discrepancies, documents, restock }: AlertSources): AlertItem[] {
   const alerts: AlertItem[] = [
     ...late.map((o) => ({
       key: `late-${o.orderId}`,
@@ -44,6 +46,14 @@ export function buildAlerts({ late, review, discrepancies, documents, restock }:
       href: `/ordenes/${o.orderId}`,
     })),
   ]
+  if (unassigned)
+    alerts.push({
+      key: 'unassigned',
+      urgent: true,
+      title: count(unassigned, 'orden sin asignar', 'órdenes sin asignar'),
+      detail: 'Ningún técnico las ve hasta que se asignen',
+      href: `/produccion?tecnico=${UNASSIGNED}`,
+    })
   if (review)
     alerts.push({
       key: 'review',

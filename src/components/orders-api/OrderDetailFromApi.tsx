@@ -11,7 +11,7 @@ import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
 import { VerificationFromApi } from './VerificationFromApi'
-import { ReopenWorkModal } from '../production-api'
+import { ReopenWorkModal, TechnicianSelect } from '../production-api'
 import { ClientPicker } from '../clients-api'
 import { AuditEntry } from '../history-api'
 import {
@@ -58,6 +58,7 @@ function OrderView({ o }: { o: OrderApi }) {
   const sum = procedureSummary(o.procedures)
   const facts: [string, React.ReactNode][] = [
     ['Cliente', <OrderClient o={o} onEdit={() => setDialog('client')} />],
+    ['Técnico', <TechnicianSelect orderId={o.id} orderNumber={o.number} technicianId={o.technicianId} />],
     ['Área', AREA_LABEL[o.area]],
     ['Prioridad', PRIORITY_LABEL[o.priority]],
     ['Recibida', fdate(o.receivedAt)],

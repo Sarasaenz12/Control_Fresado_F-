@@ -2,3 +2,4 @@
 export { ProductionBoardFromApi } from './ProductionBoardFromApi'
 export { ProductionHistoryFromApi } from './ProductionHistoryFromApi'
 export { ReopenWorkModal } from './ReopenWorkModal'
+export { TechnicianSelect } from './TechnicianSelect'
