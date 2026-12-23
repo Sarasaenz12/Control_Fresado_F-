@@ -22,12 +22,20 @@ export interface OrderDraft {
   procedures: ProcedureDraft[]
 }
 
+/** Un trabajo como lo recibe el servidor: lo opcional vacío no se envía. */
+export interface WorkBody {
+  workType: string
+  pieces: number
+  teeth?: string
+  color?: string
+}
+
 export interface CreateOrderBody {
   number: string
   clientId: string
   area: OrderAreaApi
   priority: OrderPriorityApi
-  procedures: { workType: string; pieces: number; teeth?: string; color?: string }[]
+  procedures: WorkBody[]
 }
 
 /** Errores por campo; los de un procedimiento van como `procedures.<i>.<campo>`. */
@@ -47,6 +55,33 @@ function text(value: string, max: number, errors: OrderErrors, key: string, requ
   return v
 }
 
+// Un trabajo del formulario; `i` es su lugar, para nombrar el campo que tiene el error.
+function readWork(p: ProcedureDraft, i: number, errors: OrderErrors): WorkBody {
+  const key = (f: string) => `procedures.${i}.${f}`
+  const workType = text(p.workType, 120, errors, key('workType'), 'Escribe el procedimiento.')
+  const n = pieces(p.pieces)
+  if (n === null) errors[key('pieces')] = 'Un número entero de 1 a 999.'
+  const teeth = text(p.teeth, 40, errors, key('teeth'))
+  const color = text(p.color, 40, errors, key('color'))
+  // Los opcionales vacíos no se envían (el servidor exige al menos un carácter si vienen).
+  return { workType, pieces: n!, ...(teeth && { teeth }), ...(color && { color }) }
+}
+
+/** Un solo trabajo, al agregarlo o cambiarlo en una orden ya creada. */
+export function workBody(p: ProcedureDraft): { ok: true; body: WorkBody } | { ok: false; errors: OrderErrors } {
+  const errors: OrderErrors = {}
+  const body = readWork(p, 0, errors)
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, body }
+}
+
+/** Un trabajo ya guardado, listo para cambiarlo en el formulario. */
+export const workDraft = (p: { workType: string; pieces: number; teeth: string | null; color: string | null }): ProcedureDraft => ({
+  workType: p.workType,
+  pieces: String(p.pieces),
+  teeth: p.teeth ?? '',
+  color: p.color ?? '',
+})
+
 export function createOrderBody(d: OrderDraft): { ok: true; body: CreateOrderBody } | { ok: false; errors: OrderErrors } {
   const errors: OrderErrors = {}
   const number = d.number.trim()
@@ -55,16 +90,7 @@ export function createOrderBody(d: OrderDraft): { ok: true; body: CreateOrderBod
   if (!d.area) errors.area = 'Elige laboratorio o clínica.'
   if (!d.procedures.length) errors.procedures = 'Agrega al menos un procedimiento.'
   if (d.procedures.length > 50) errors.procedures = 'Máximo 50 procedimientos.'
-  const procedures = d.procedures.map((p, i) => {
-    const key = (f: string) => `procedures.${i}.${f}`
-    const workType = text(p.workType, 120, errors, key('workType'), 'Escribe el procedimiento.')
-    const n = pieces(p.pieces)
-    if (n === null) errors[key('pieces')] = 'Un número entero de 1 a 999.'
-    const teeth = text(p.teeth, 40, errors, key('teeth'))
-    const color = text(p.color, 40, errors, key('color'))
-    // Los opcionales vacíos no se envían (el servidor exige al menos un carácter si vienen).
-    return { workType, pieces: n!, ...(teeth && { teeth }), ...(color && { color }) }
-  })
+  const procedures = d.procedures.map((p, i) => readWork(p, i, errors))
   if (Object.keys(errors).length) return { ok: false, errors }
   return { ok: true, body: { number, clientId: d.clientId, area: d.area as OrderAreaApi, priority: d.priority, procedures } }
 }

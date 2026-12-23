@@ -192,3 +192,11 @@ describe('auditChanges · productos', () => {
     expect(auditChanges({ before: { hasPhoto: false }, after: { hasPhoto: true } })).toEqual([{ field: 'tiene foto', before: 'No', after: 'Sí' }])
   })
 })
+
+describe('trabajos de una orden en el historial', () => {
+  it('dice cómo estaba y cómo quedó', () => {
+    expect(auditChanges({ entity: 'Order', before: { work: 'Corona · 1 pieza · color A1' }, after: { work: 'Corona · 1 pieza · color A2' } })).toEqual([
+      { field: 'trabajo', before: 'Corona · 1 pieza · color A1', after: 'Corona · 1 pieza · color A2' },
+    ])
+  })
+})

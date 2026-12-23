@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import { renderWithQueries } from '../../test/render'
+import { SessionContext } from '../../auth/role'
+import { OrderDetailFromApi } from '.'
+
+vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast: vi.fn() }) }))
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+const work = (id: string, workType: string) => ({ id, workType, pieces: 1, teeth: '11', color: 'A1', authorization: 'AUTHORIZED' })
+
+/** Orden con una corona en Recibida, una carilla en producción y un puente listo. Guarda lo que se le envía. */
+function server({ fail, works = ['p1', 'p2', 'p3'], cancelled = false }: { fail?: string; works?: string[]; cancelled?: boolean } = {}) {
+  const sent: { method: string; path: string; body?: unknown }[] = []
+  const order = {
+    id: 'o1',
+    number: '00027',
+    client: 'Consultorio Demo',
+    clientId: null,
+    technicianId: null,
+    area: 'LAB',
+    priority: 'NORMAL',
+    paymentStatus: null,
+    receivedAt: '2026-12-15T14:00:00.000Z',
+    dueDate: '2026-12-18',
+    procedures: [work('p1', 'Corona'), work('p2', 'Carilla'), work('p3', 'Puente')].filter((p) => works.includes(p.id)),
+    countablePieces: 3,
+    pendingQuote: false,
+    missingInfo: null,
+    cancellation: cancelled ? { at: '2026-12-16T14:00:00.000Z', reason: 'Prueba' } : null,
+  }
+  const state: Record<string, string> = { p1: 'RECEIVED', p2: 'IN_PRODUCTION', p3: 'READY' }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname
+      if (path.startsWith('/api/orders/o1/procedures')) {
+        sent.push({ method: req.method, path, ...(req.method !== 'DELETE' && { body: await req.json() }) })
+        return fail ? json(422, { status: 422, code: 'WORK_ALREADY_DONE', message: fail }) : json(200, order)
+      }
+      if (path === '/api/orders/o1') return json(200, order)
+      if (path === '/api/order-stages/orders/o1')
+        return json(200, {
+          stage: 'PENDING',
+          procedures: order.procedures.map((p) => ({ procedureId: p.id, state: state[p.id], delivered: false, withDisc: 0 })),
+        })
+      return json(200, [])
+    }),
+  )
+  return sent
+}
+
+// Recepción: no carga los paneles de Camila, que aquí no importan.
+const open = () =>
+  renderWithQueries(
+    <SessionContext.Provider value={{ id: 'u3', name: 'Leidy', email: 'l@lab.test', role: 'RECEPTION' }}>
+      <OrderDetailFromApi id="o1" />
+    </SessionContext.Provider>,
+  )
+// La tabla y las tarjetas del celular traen el mismo botón: se usa el primero.
+const button = async (name: string) => (await screen.findAllByRole('button', { name }))[0]
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('cambiar los trabajos de una orden', () => {
+  it('recepción cambia el color: se abre con lo que tiene y envía el trabajo completo', async () => {
+    const sent = server()
+    const { user } = open()
+    await user.click(await button('Cambiar Corona'))
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.queryByText(/ya lo está haciendo/)).not.toBeInTheDocument()
+    expect(dialog.getByLabelText('Dientes 1')).toHaveValue('11')
+    await user.clear(dialog.getByLabelText('Dientes 1'))
+    await user.type(dialog.getByLabelText('Dientes 1'), '11,12')
+    await user.click(dialog.getByRole('button', { name: 'Guardar cambio' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(sent).toEqual([{ method: 'PUT', path: '/api/orders/o1/procedures/p1', body: { workType: 'Corona', pieces: 1, teeth: '11,12', color: 'A1' } }])
+  })
+
+  it('si el técnico ya lo está haciendo avisa antes, y si el servidor no deja, lo dice', async () => {
+    server({ fail: 'Ese trabajo ya está listo.' })
+    const { user } = open()
+    await user.click(await button('Cambiar Carilla'))
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByText(/ya lo está haciendo/)).toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: 'Guardar cambio' }))
+    expect(await dialog.findByText('Ese trabajo ya está listo.')).toBeInTheDocument()
+  })
+
+  it('agrega un trabajo, y no lo envía si falta el procedimiento', async () => {
+    const sent = server()
+    const { user } = open()
+    await user.click(await button('Agregar trabajo'))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: 'Agregar' }))
+    expect(dialog.getByText('Escribe el procedimiento.')).toBeInTheDocument()
+    expect(sent).toEqual([])
+  })
+
+  it('quitar pide confirmación', async () => {
+    const sent = server()
+    const { user } = open()
+    await user.click(await button('Quitar Carilla'))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar de la orden' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(sent).toEqual([{ method: 'DELETE', path: '/api/orders/o1/procedures/p2' }])
+  })
+
+  it('un trabajo listo no se cambia ni se quita', async () => {
+    server()
+    open()
+    await button('Cambiar Corona')
+    expect(screen.queryByRole('button', { name: /(Cambiar|Quitar) Puente/ })).not.toBeInTheDocument()
+  })
+
+  it('el único trabajo se cambia pero no se quita', async () => {
+    server({ works: ['p1'] })
+    open()
+    await button('Cambiar Corona')
+    expect(screen.queryByRole('button', { name: 'Quitar Corona' })).not.toBeInTheDocument()
+  })
+
+  it('una orden cancelada no se edita', async () => {
+    server({ cancelled: true })
+    open()
+    await screen.findByText('Orden cancelada')
+    expect(screen.queryByRole('button', { name: 'Agregar trabajo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cambiar Corona' })).not.toBeInTheDocument()
+  })
+})

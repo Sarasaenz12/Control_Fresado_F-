@@ -2,7 +2,7 @@
 // Cabecera (cliente, área, prioridad, fechas, pago) y procedimientos con su autorización, que Camila cambia aquí.
 // También los estados de la orden completa: «Falta información» (solo avisa) y «Cancelada» (con motivo; se reabre).
 import { useState } from 'react'
-import { ArrowLeft, ArrowLeftRight, Ban, CircleAlert, RotateCcw } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, Ban, CircleAlert, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useIsAdmin } from '../../auth/role'
 import { go } from '../../store/store'
 import { Alert, Badge, Button, Card, DataTable, Field, Modal, PageHeader, Select, Spinner } from '../ui'
@@ -10,6 +10,7 @@ import { QueryState, errorMessage } from '../QueryState'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
+import { RemoveWorkModal, WorkModal } from './WorkModals'
 import { VerificationFromApi } from './VerificationFromApi'
 import { ReopenWorkModal, TechnicianSelect } from '../production-api'
 import { ClientPicker } from '../clients-api'
@@ -208,9 +209,38 @@ function ClientModal({ o, onClose }: { o: OrderApi; onClose: () => void }) {
   )
 }
 
-/** Cada procedimiento con su autorización; cambiarla la guarda al instante en el servidor. */
+/** Cada procedimiento con su autorización, que se guarda al instante. Se agregan, y se cambian o quitan hasta que están listos. */
 function Procedures({ o }: { o: OrderApi }) {
   const isAdmin = useIsAdmin()
+  const tracking = useOrderTrackingQuery(o.id).data
+  const [editing, setEditing] = useState<{ kind: 'save' | 'remove'; work?: ProcedureApi } | null>(null)
+  const stateOf = (p?: ProcedureApi) => tracking?.procedures.find((t) => t.procedureId === p?.id)?.state
+  // Sin saber en qué va el trabajo no se ofrece cambiarlo; el servidor lo revisa de todos modos.
+  const editable = (p: ProcedureApi) => !o.cancellation && ['RECEIVED', 'IN_PRODUCTION'].includes(stateOf(p) ?? '')
+  const actions = (p: ProcedureApi) =>
+    editable(p) && (
+      <span className="flex justify-end">
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Pencil}
+          onClick={() => setEditing({ kind: 'save', work: p })}
+          aria-label={`Cambiar ${p.workType}`}
+          title="Cambiar"
+        />
+        {o.procedures.length > 1 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={Trash2}
+            onClick={() => setEditing({ kind: 'remove', work: p })}
+            aria-label={`Quitar ${p.workType}`}
+            title="Quitar"
+          />
+        )}
+      </span>
+    )
+  const modal = { o, inProduction: stateOf(editing?.work) === 'IN_PRODUCTION', onClose: () => setEditing(null) }
   const mutation = useSetAuthorization()
   const select = (p: ProcedureApi) =>
     !isAdmin ? (
@@ -242,12 +272,16 @@ function Procedures({ o }: { o: OrderApi }) {
           { key: 't', label: 'Dientes', render: (p) => p.teeth ?? '—' },
           { key: 'c', label: 'Color', render: (p) => p.color ?? '—' },
           { key: 'a', label: 'Autorización', render: select },
+          { key: 'e', label: '', align: 'right', render: actions },
         ]}
         mobileCard={(p) => (
           <div className="space-y-2">
-            <p>
-              <b>{p.workType}</b> · {p.pieces} pieza(s)
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <p>
+                <b>{p.workType}</b> · {p.pieces} pieza(s)
+              </p>
+              {actions(p)}
+            </div>
             <p className="text-xs text-ink-3">
               Dientes {p.teeth ?? '—'} · color {p.color ?? '—'}
             </p>
@@ -255,6 +289,15 @@ function Procedures({ o }: { o: OrderApi }) {
           </div>
         )}
       />
+      {!o.cancellation && (
+        <div className="border-t border-line p-3">
+          <Button size="sm" icon={Plus} onClick={() => setEditing({ kind: 'save' })}>
+            Agregar trabajo
+          </Button>
+        </div>
+      )}
+      {editing?.kind === 'save' && <WorkModal {...modal} work={editing.work} />}
+      {editing?.kind === 'remove' && editing.work && <RemoveWorkModal {...modal} work={editing.work} />}
     </div>
   )
 }

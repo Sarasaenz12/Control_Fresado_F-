@@ -2,15 +2,13 @@
 // Para las órdenes que no llegan por la hoja (las de clínica, P9d). Camila elige el área; los procedimientos nacen
 // autorizados y lo que esté para cotizar se marca luego en la ficha. Al crearla se abre su ficha.
 import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { go, useApp } from '../../store/store'
 import { Alert, Button, Field, Modal, Select } from '../ui'
 import { errorMessage } from '../QueryState'
 import { focusOnMount } from '../focus'
 import { ClientPicker } from '../clients-api'
-import { ColorPicker } from './ColorPicker'
-import { ProcedurePicker } from './ProcedurePicker'
-import type { ClientTypeApi } from '../../domain/clientsApi'
+import { ProcedureRow } from './ProcedureRow'
 import { AREA_LABEL, PRIORITY_LABEL, type OrderAreaApi, type OrderPriorityApi } from '../../domain/orderListApi'
 import {
   createOrderBody,
@@ -27,62 +25,6 @@ import { useCreateOrder } from '../../services/queries/orders'
 const options = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }))
 const AREA_OPTIONS = options(AREA_LABEL)
 const PRIORITY_OPTIONS = options(PRIORITY_LABEL)
-
-/** Una fila de procedimiento: cuál es, piezas, dientes y color, con su número para nombrar los campos. */
-function ProcedureRow({
-  i,
-  p,
-  clientType,
-  errors,
-  onChange,
-  onRemove,
-}: {
-  i: number
-  p: ProcedureDraft
-  clientType?: ClientTypeApi
-  errors: OrderErrors
-  onChange: (p: ProcedureDraft) => void
-  onRemove?: () => void
-}) {
-  const n = i + 1
-  const input = (field: keyof ProcedureDraft, label: string, className: string, type = 'text') => (
-    <Field label={label} error={errors[`procedures.${i}.${field}`]} className={className}>
-      <input
-        aria-label={`${label} ${n}`}
-        className="input"
-        type={type}
-        min={1}
-        value={p[field]}
-        onChange={(e) => onChange({ ...p, [field]: e.target.value })}
-      />
-    </Field>
-  )
-  return (
-    <div className="grid grid-cols-6 items-start gap-2 rounded-xl border border-line p-3 sm:grid-cols-12">
-      <div className="col-span-6 sm:col-span-12">
-        <span className="label">Procedimiento</span>
-        <ProcedurePicker
-          label={`Procedimiento ${n}`}
-          value={p.workType}
-          onChange={(workType) => onChange({ ...p, workType })}
-          clientType={clientType}
-          error={errors[`procedures.${i}.workType`]}
-        />
-      </div>
-      {input('pieces', 'Piezas', 'col-span-2 sm:col-span-3', 'number')}
-      {input('teeth', 'Dientes', 'col-span-2 sm:col-span-4')}
-      <div className="col-span-2 sm:col-span-4">
-        <span className="label">Color</span>
-        <ColorPicker label={`Color ${n}`} value={p.color} onChange={(color) => onChange({ ...p, color })} error={errors[`procedures.${i}.color`]} />
-      </div>
-      {onRemove && (
-        <div className="col-span-6 flex justify-end sm:col-span-1 sm:pt-6">
-          <Button size="sm" variant="ghost" icon={Trash2} onClick={onRemove} aria-label={`Quitar procedimiento ${n}`} />
-        </div>
-      )}
-    </div>
-  )
-}
 
 export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
   const { toast } = useApp()

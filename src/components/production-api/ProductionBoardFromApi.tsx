@@ -66,6 +66,9 @@ function BoardCard({
       <p className="mt-1 text-sm font-medium">
         {card.workType} · {plural(card.pieces, 'pieza', 'piezas')}
       </p>
+      {(card.teeth || card.color) && (
+        <p className="text-xs text-ink-2">{[card.teeth && `Dientes ${card.teeth}`, card.color && `color ${card.color}`].filter(Boolean).join(' · ')}</p>
+      )}
       <p className="text-xs text-ink-3">
         {card.client} · {AREA_LABEL[card.area]} · recibida {fdate(card.receivedAt)}
       </p>
@@ -76,6 +79,11 @@ function BoardCard({
           {card.blocked && <Badge tone="mute">Pendiente de cotización</Badge>}
           {card.missingInfo && <Badge tone="warn">Falta información</Badge>}
         </div>
+      )}
+      {card.changed && (
+        <p className="mt-2 rounded-lg bg-warn-bg px-2 py-1 text-xs text-warn">
+          <b>Cambió la orden:</b> {card.changed}
+        </p>
       )}
       {card.missingInfo && <p className="mt-1 text-xs text-warn">{card.missingInfo}</p>}
       {assignable && (
