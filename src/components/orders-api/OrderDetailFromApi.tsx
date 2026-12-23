@@ -3,6 +3,7 @@
 // También los estados de la orden completa: «Falta información» (solo avisa) y «Cancelada» (con motivo; se reabre).
 import { useState } from 'react'
 import { ArrowLeft, ArrowLeftRight, Ban, CircleAlert, RotateCcw } from 'lucide-react'
+import { useIsAdmin } from '../../auth/role'
 import { go } from '../../store/store'
 import { Alert, Badge, Button, Card, DataTable, Field, Modal, PageHeader, Select, Spinner } from '../ui'
 import { QueryState, errorMessage } from '../QueryState'
@@ -49,6 +50,8 @@ export function OrderDetailFromApi({ id }: { id: string }) {
 type Dialog = 'client' | 'area' | 'missing' | 'cancel' | 'reopen' | null
 
 function OrderView({ o }: { o: OrderApi }) {
+  // Área, autorización, discos, historial y devolver a producción son de Camila.
+  const isAdmin = useIsAdmin()
   const [dialog, setDialog] = useState<Dialog>(null)
   const close = () => setDialog(null)
   const cancelled = o.cancellation !== null
@@ -78,13 +81,15 @@ function OrderView({ o }: { o: OrderApi }) {
                 </Button>
               </>
             )}
-            <Button icon={ArrowLeftRight} onClick={() => setDialog('area')}>
-              Cambiar a {AREA_LABEL[otherArea(o.area)].toLowerCase()}
-            </Button>
+            {isAdmin && (
+              <Button icon={ArrowLeftRight} onClick={() => setDialog('area')}>
+                Cambiar a {AREA_LABEL[otherArea(o.area)].toLowerCase()}
+              </Button>
+            )}
           </>
         }
       />
-      <StageNotice o={o} />
+      {isAdmin && <StageNotice o={o} />}
       <StatusNotices o={o} onEdit={() => setDialog('missing')} onReopen={() => setDialog('reopen')} />
       <div className="mb-4 flex flex-wrap gap-2">
         {o.priority === 'PRIME' && <Badge tone="brand">Prime</Badge>}
@@ -105,10 +110,14 @@ function OrderView({ o }: { o: OrderApi }) {
           <Procedures o={o} />
         </Card>
       </div>
-      <div className="mt-4">
-        <VerificationFromApi orderId={o.id} />
-      </div>
-      <OrderHistory o={o} />
+      {isAdmin && (
+        <>
+          <div className="mt-4">
+            <VerificationFromApi orderId={o.id} />
+          </div>
+          <OrderHistory o={o} />
+        </>
+      )}
       {dialog === 'client' && <ClientModal o={o} onClose={close} />}
       <AreaModal o={o} open={dialog === 'area'} onClose={close} />
       <MissingInfoModal o={o} open={dialog === 'missing'} onClose={close} />
@@ -200,17 +209,21 @@ function ClientModal({ o, onClose }: { o: OrderApi; onClose: () => void }) {
 
 /** Cada procedimiento con su autorización; cambiarla la guarda al instante en el servidor. */
 function Procedures({ o }: { o: OrderApi }) {
+  const isAdmin = useIsAdmin()
   const mutation = useSetAuthorization()
-  const select = (p: ProcedureApi) => (
-    <Select
-      aria-label={`Autorización de ${p.workType}`}
-      value={p.authorization}
-      disabled={mutation.isPending}
-      onChange={(v) => v !== p.authorization && mutation.mutate({ id: o.id, procedureId: p.id, authorization: v as AuthorizationApi })}
-      options={AUTH_OPTIONS}
-      className="w-56"
-    />
-  )
+  const select = (p: ProcedureApi) =>
+    !isAdmin ? (
+      AUTHORIZATION_LABEL[p.authorization]
+    ) : (
+      <Select
+        aria-label={`Autorización de ${p.workType}`}
+        value={p.authorization}
+        disabled={mutation.isPending}
+        onChange={(v) => v !== p.authorization && mutation.mutate({ id: o.id, procedureId: p.id, authorization: v as AuthorizationApi })}
+        options={AUTH_OPTIONS}
+        className="w-56"
+      />
+    )
   return (
     <div>
       {mutation.isError && (

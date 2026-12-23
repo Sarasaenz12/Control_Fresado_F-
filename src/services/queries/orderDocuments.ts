@@ -44,7 +44,7 @@ export function uploadDocument(file: File, kind: DocumentKindApi): Promise<Order
 export const downloadDocument = (id: string): Promise<Blob> =>
   api.unwrap<Blob>(api.client.GET('/api/order-documents/{id}/file', { params: { path: { id } }, parseAs: 'blob' } as never) as never)
 
-export const usePendingDocumentsQuery = () => useQuery({ queryKey: documentKeys.pending(), queryFn: fetchPendingDocuments })
+export const usePendingDocumentsQuery = (enabled = true) => useQuery({ queryKey: documentKeys.pending(), queryFn: fetchPendingDocuments, enabled })
 
 /** Subir o asociar refresca la bandeja y las órdenes. */
 function useDocumentMutation<V>(mutationFn: (v: V) => Promise<OrderDocumentApi>) {

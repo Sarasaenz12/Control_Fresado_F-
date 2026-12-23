@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canAccess } from './access'
+import { canAccess, homeOf } from './access'
 
 describe('canAccess', () => {
   it('Camila (administración) entra a todo', () => {
@@ -23,5 +23,30 @@ describe('canAccess', () => {
     ]) {
       expect(canAccess('TECHNICIAN', path)).toBe(false)
     }
+  })
+
+  it('Leidy (recepción) ve órdenes, clientes y producción, sin lo que es de Camila', () => {
+    for (const path of ['/', '/ordenes', '/ordenes/o1', '/ordenes/historial', '/clientes', '/clientes/c1', '/produccion']) {
+      expect(canAccess('RECEPTION', path)).toBe(true)
+    }
+    for (const path of [
+      '/ordenes/por-revisar',
+      '/ordenes/revision/d1',
+      '/discos',
+      '/inventario',
+      '/discrepancias',
+      '/reprocesos',
+      '/reportes',
+      '/historial',
+      '/productos',
+      '/configuracion',
+      '/clientes-x',
+    ]) {
+      expect(canAccess('RECEPTION', path)).toBe(false)
+    }
+  })
+
+  it('cada rol tiene su inicio', () => {
+    expect([homeOf('ADMIN'), homeOf('RECEPTION'), homeOf('TECHNICIAN')]).toEqual(['/', '/ordenes', '/'])
   })
 })

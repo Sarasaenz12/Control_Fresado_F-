@@ -3,11 +3,13 @@ import { useApp } from '../store/store'
 import { cx } from '../components/ui'
 import { Logo } from '../components/domain'
 import { isActive } from '../domain/shell'
-import { NAV } from './nav'
+import { useRole } from '../auth/role'
+import { navFor } from './nav'
 
 /** Barra lateral (computador y tablet): secciones, contadores y botón para colapsarla. */
 export function Sidebar({ path, counts }: { path: string; counts: Record<string, number> }) {
   const { s, act } = useApp()
+  const role = useRole()
   const collapsed = s.settings.sidebarCollapsed
   return (
     <aside
@@ -20,7 +22,7 @@ export function Sidebar({ path, counts }: { path: string; counts: Record<string,
         <Logo compact={collapsed} />
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
-        {NAV.map((g) => (
+        {navFor(role).map((g) => (
           <div key={g.section} className="mt-4 first:mt-1">
             {!collapsed ? (
               <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-3">{g.section}</p>

@@ -3,11 +3,12 @@
 // producción (P7). Aquí se valida igual que el servidor para avisar en el campo; el correo repetido y la regla de no
 // dejar la app sin administradora activa los decide el servidor.
 
-export type RoleApi = 'ADMIN' | 'TECHNICIAN'
+export type RoleApi = 'ADMIN' | 'RECEPTION' | 'TECHNICIAN'
 
-export const ROLE_LABEL: Record<RoleApi, string> = { ADMIN: 'Administración', TECHNICIAN: 'Laboratorio' }
+export const ROLE_LABEL: Record<RoleApi, string> = { ADMIN: 'Administración', RECEPTION: 'Recepción', TECHNICIAN: 'Laboratorio' }
 export const ROLE_HINT: Record<RoleApi, string> = {
   ADMIN: 'Administra discos, órdenes, verificación, reportes y usuarios.',
+  RECEPTION: 'Ve órdenes, clientes y producción. No ve discos, inventario ni reportes.',
   TECHNICIAN: 'Solo ve el tablero de producción.',
 }
 
