@@ -15,6 +15,7 @@ const proc = (id: string, workType: string, pieces: number, authorization = 'AUT
   teeth: null,
   color: null,
   authorization,
+  price: { status: 'NO_PRICE', units: pieces, unitPrice: null, amount: null },
   ...extra,
 })
 const base = () => ({
@@ -29,6 +30,7 @@ const base = () => ({
   receivedAt: '2026-12-15T14:00:00.000Z',
   dueDate: '2000-01-01',
   procedures: [proc('p1', 'Puente', 3, 'AUTHORIZED', { teeth: '11,21', color: 'A2' }), proc('p2', 'Carilla', 1, 'PENDING_QUOTE')],
+  pricing: { subtotal: 0, prime: 0, discount: null, total: 0, toQuote: 1, unpriced: 1 },
   countablePieces: 4,
   pendingQuote: true,
   missingInfo: null as string | null,

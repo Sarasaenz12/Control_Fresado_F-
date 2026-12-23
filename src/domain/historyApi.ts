@@ -2,7 +2,7 @@
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
 import { CLIENT_TYPE_LABEL, type ClientTypeApi } from './clientsApi'
-import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, type ProductCategoryApi } from './productsApi'
+import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type ProductCategoryApi } from './productsApi'
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
 import { DISC_STATUS_API_LABEL } from './discsApi'
@@ -43,6 +43,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_WORK_ADDED: 'Trabajo agregado',
   ORDER_WORK_EDITED: 'Trabajo cambiado',
   ORDER_WORK_REMOVED: 'Trabajo quitado',
+  ORDER_UNITS_CHANGED: 'Cantidad a cobrar corregida',
+  ORDER_DISCOUNT_CHANGED: 'Descuento cambiado',
   ORDER_CLIENT_CHANGED: 'Orden unida a un cliente',
   CLIENT_CREATED: 'Cliente agregado',
   CLIENT_UPDATED: 'Cliente editado',
@@ -186,9 +188,14 @@ function withProduct(s: Snapshot): Snapshot {
   return Object.fromEntries(Object.entries(rest).map(([f, v]) => [`${PRODUCT_FIELD_LABEL[f] ?? f} (${audienceLabel(audience)})`, read(f, v)]))
 }
 
-/** Trabajo, técnico y cliente de una orden: su ficha se dice en palabras, no con el código interno. */
-function withOrderPeople(s: Snapshot): Snapshot {
-  if (s && typeof s.work === 'string') return { trabajo: s.work }
+/** Trabajo (con su cobro), descuento, técnico y cliente de una orden: su ficha se dice en palabras, no con el código interno. */
+function withOrder(s: Snapshot): Snapshot {
+  if (s && typeof s.work === 'string') {
+    // La cantidad dice de qué trabajo es: como el trabajo no cambió, no saldría en la entrada.
+    if ('units' in s) return { [`cantidad de «${s.work}»`]: s.units }
+    return { trabajo: s.work, ...(typeof s.unitPrice === 'number' && { precio: formatPrice(s.unitPrice) }) }
+  }
+  if (s && 'discount' in s) return { descuento: typeof s.discount === 'number' ? formatPrice(s.discount) : 'Sin descuento' }
   if (s && 'technician' in s) return { técnico: s.technician ?? 'Sin asignar' }
   if (!s || !('clientId' in s)) return s
   const { clientId, client, ...rest } = s
@@ -211,7 +218,7 @@ function withClient(s: Snapshot): Snapshot {
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
 export function auditChanges(entry: { entity?: string; before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
   const read = (s: Snapshot) =>
-    entry.entity === 'Client' ? withClient(s) : withOrderPeople(withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)))
+    entry.entity === 'Client' ? withClient(s) : withOrder(withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)))
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]

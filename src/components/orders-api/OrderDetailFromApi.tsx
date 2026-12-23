@@ -10,6 +10,7 @@ import { QueryState, errorMessage } from '../QueryState'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
+import { OrderPricing } from './OrderPricing'
 import { RemoveWorkModal, WorkModal } from './WorkModals'
 import { VerificationFromApi } from './VerificationFromApi'
 import { ReopenWorkModal, TechnicianSelect } from '../production-api'
@@ -111,6 +112,9 @@ function OrderView({ o }: { o: OrderApi }) {
         <Card title="Procedimientos" className="lg:col-span-2" pad={false}>
           <Procedures o={o} />
         </Card>
+      </div>
+      <div className="mt-4">
+        <OrderPricing o={o} />
       </div>
       {isAdmin && (
         <>
@@ -343,7 +347,7 @@ function OrderHistory({ o }: { o: OrderApi }) {
   const query = useOrderHistoryQuery(o)
   return (
     <div role="region" aria-label="Historial de la orden" className="mt-4">
-      <Card title="Historial de la orden" subtitle="Creación, área, pago, autorización y estado de producción. No se edita ni se borra." pad={false}>
+      <Card title="Historial de la orden" subtitle="Creación, área, pago, precio, autorización y estado de producción. No se edita ni se borra." pad={false}>
         <QueryState query={query} isEmpty={(h) => !h.length} loadingLabel="Cargando historial…" emptyTitle="Sin movimientos registrados">
           {(h) => (
             <ul>

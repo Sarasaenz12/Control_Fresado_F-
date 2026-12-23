@@ -67,6 +67,18 @@ describe('técnico de una orden en el historial', () => {
   })
 })
 
+describe('cobro de una orden en el historial', () => {
+  const change = (before: object, after: object) => auditChanges({ entity: 'Order', before: { ...before }, after: { ...after } })
+  it('dice de qué trabajo cambió la cantidad, el precio y el descuento', () => {
+    expect(change({ work: 'Corona', units: 3 }, { work: 'Corona', units: 2 })).toEqual([{ field: 'cantidad de «Corona»', before: 3, after: 2 }])
+    expect(change({ work: 'Corona', unitPrice: 100000 }, { work: 'Carilla', unitPrice: 80000 })).toEqual([
+      { field: 'trabajo', before: 'Corona', after: 'Carilla' },
+      { field: 'precio', before: '$100.000', after: '$80.000' },
+    ])
+    expect(change({ discount: null }, { discount: 30000 })).toEqual([{ field: 'descuento', before: 'Sin descuento', after: '$30.000' }])
+  })
+})
+
 describe('cliente de una orden en el historial', () => {
   it('dice que se unió a su ficha, sin el código interno', () => {
     const change = (before: object, after: object) => auditChanges({ entity: 'Order', before: { ...before }, after: { ...after } })

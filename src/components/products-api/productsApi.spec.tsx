@@ -81,7 +81,7 @@ afterEach(() => {
 })
 
 const section = (name: string) => within(screen.getByRole('region', { name }))
-const NOTICE = 'Estos precios todavía no se cobran'
+const NOTICE = 'El formulario de pedidos todavía no usa estos precios'
 
 describe('ProductsFromApi', () => {
   it('muestra los dos precios, avisa que todavía no se cobran y busca', async () => {
