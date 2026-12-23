@@ -22,6 +22,9 @@ const card = (procedureId: string, over: object = {}) => ({
   procedureId,
   workType: 'Corona',
   pieces: 2,
+  teeth: null as string | null,
+  color: null as string | null,
+  changed: null as string | null,
   authorization: 'AUTHORIZED',
   blocked: false,
   missingInfo: null as string | null,
@@ -33,7 +36,10 @@ const card = (procedureId: string, over: object = {}) => ({
 function server() {
   const board: Record<string, ReturnType<typeof card>[]> = {
     RECEIVED: [card('p1', { priority: 'PRIME' }), card('p2', { workType: 'Puente', client: 'Otro', area: 'CLINIC', dueDate: '2000-01-03' })],
-    IN_PRODUCTION: [card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' }), card('p4', { missingInfo: 'falta el STL del 22' })],
+    IN_PRODUCTION: [
+      card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' }),
+      card('p4', { missingInfo: 'falta el STL del 22', teeth: '11,21', color: 'A2', changed: 'color: A1 → A2' }),
+    ],
     READY: [],
     DELIVERED: [card('p5', { workType: 'Puente', dueDate: '2000-01-03' })],
   }
@@ -208,5 +214,16 @@ describe('ProductionBoardFromApi', () => {
     await user.click(screen.getByRole('button', { name: 'Reabrir orden' }))
     expect(await within(column('Lista')).findByText('Orden 00005')).toBeInTheDocument()
     expect(state.moves).toEqual([{ procedureId: 'p5', state: 'READY', reason: 'Faltó pulir' }])
+  })
+})
+
+describe('cambios de la orden mientras se produce', () => {
+  it('la tarjeta dice dientes y color, y qué cambió', async () => {
+    server()
+    renderWithQueries(<ProductionBoardFromApi />)
+    const changed = within((await screen.findByText('color: A1 → A2')).closest('[data-card]') as HTMLElement)
+    expect(changed.getByText('Cambió la orden:')).toBeInTheDocument()
+    expect(changed.getByText('Dientes 11,21 · color A2')).toBeInTheDocument()
+    expect(screen.getAllByText('Cambió la orden:')).toHaveLength(1)
   })
 })

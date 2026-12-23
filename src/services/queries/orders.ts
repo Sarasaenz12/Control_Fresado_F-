@@ -4,8 +4,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../api'
 import { fetchOrderAudit } from './audit'
 import { productionKeys } from './production'
-import type { CreateOrderBody } from '../../domain/manualOrderApi'
+import type { CreateOrderBody, WorkBody } from '../../domain/manualOrderApi'
 import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams } from '../../domain/orderListApi'
+import type { ProductionStateApi } from '../../domain/productionBoardApi'
 import type { AuthorizationApi } from '../../domain/orderDetailApi'
 
 export interface ProcedureApi {
@@ -73,7 +74,7 @@ export type OrderStageApi = OpenStageApi | 'CLOSED'
 
 export interface OrderTrackingApi {
   stage: OrderStageApi
-  procedures: { procedureId: string; delivered: boolean; withDisc: number }[]
+  procedures: { procedureId: string; state: ProductionStateApi; delivered: boolean; withDisc: number }[]
 }
 
 export const fetchStageOrders = (stage: OpenStageApi, params: OrderListParams): Promise<OrderList> =>
@@ -141,6 +142,25 @@ export const createOrder = (body: CreateOrderBody): Promise<OrderApi> => api.unw
 
 /** Crear una orden a mano (solo Camila): queda en caché como ficha y refresca las listas. */
 export const useCreateOrder = () => useOrderMutation(createOrder)
+
+/** Con `procedureId` cambia ese trabajo; sin él agrega uno nuevo. */
+export const saveWork = ({ id, procedureId, body }: { id: string; procedureId?: string; body: WorkBody }): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(
+    (procedureId
+      ? api.client.PUT('/api/orders/{orderId}/procedures/{procedureId}', { params: { path: { orderId: id, procedureId } }, body } as never)
+      : api.client.POST('/api/orders/{orderId}/procedures', { params: { path: { orderId: id } }, body } as never)) as never,
+  )
+
+export const removeWork = ({ id, procedureId }: { id: string; procedureId: string }): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(
+    api.client.DELETE('/api/orders/{orderId}/procedures/{procedureId}', { params: { path: { orderId: id, procedureId } } } as never) as never,
+  )
+
+/** Agregar o cambiar un trabajo de la orden (queda en el rastro; si se está haciendo, al técnico le sale marcado). */
+export const useSaveWork = () => useOrderMutation(saveWork)
+
+/** Quitar un trabajo de la orden. */
+export const useRemoveWork = () => useOrderMutation(removeWork)
 
 export const setOrderClient = ({ id, clientId }: { id: string; clientId: string }): Promise<OrderApi> =>
   api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/client', { params: { path: { id } }, body: { clientId } } as never) as never)

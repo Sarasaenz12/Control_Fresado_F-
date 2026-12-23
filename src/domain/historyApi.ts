@@ -40,6 +40,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   DISCREPANCY_RESOLVED: 'Discrepancia resuelta automáticamente',
   PRODUCTION_STATE_CHANGED: 'Estado de producción cambiado',
   ORDER_TECHNICIAN_ASSIGNED: 'Técnico asignado',
+  ORDER_WORK_ADDED: 'Trabajo agregado',
+  ORDER_WORK_EDITED: 'Trabajo cambiado',
+  ORDER_WORK_REMOVED: 'Trabajo quitado',
   ORDER_CLIENT_CHANGED: 'Orden unida a un cliente',
   CLIENT_CREATED: 'Cliente agregado',
   CLIENT_UPDATED: 'Cliente editado',
@@ -183,8 +186,9 @@ function withProduct(s: Snapshot): Snapshot {
   return Object.fromEntries(Object.entries(rest).map(([f, v]) => [`${PRODUCT_FIELD_LABEL[f] ?? f} (${audienceLabel(audience)})`, read(f, v)]))
 }
 
-/** Técnico y cliente de una orden: su ficha se dice en palabras, no con el código interno. */
+/** Trabajo, técnico y cliente de una orden: su ficha se dice en palabras, no con el código interno. */
 function withOrderPeople(s: Snapshot): Snapshot {
+  if (s && typeof s.work === 'string') return { trabajo: s.work }
   if (s && 'technician' in s) return { técnico: s.technician ?? 'Sin asignar' }
   if (!s || !('clientId' in s)) return s
   const { clientId, client, ...rest } = s

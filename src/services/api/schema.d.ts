@@ -1053,6 +1053,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{orderId}/procedures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agrega un trabajo a la orden */
+        post: operations["OrderEditingController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{orderId}/procedures/{procedureId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambia un trabajo que todavía no está listo; si ya se está haciendo, al técnico le sale marcado */
+        put: operations["OrderEditingController_edit"];
+        post?: never;
+        /** Quita un trabajo que no está listo ni tiene disco; no se puede quitar el único de la orden */
+        delete: operations["OrderEditingController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/form-log/run": {
         parameters: {
             query?: never;
@@ -3223,6 +3258,83 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrderEditingController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    workType: string;
+                    pieces: number;
+                    teeth?: string;
+                    color?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrderEditingController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                procedureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    workType: string;
+                    pieces: number;
+                    teeth?: string;
+                    color?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrderEditingController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                procedureId: string;
             };
             cookie?: never;
         };

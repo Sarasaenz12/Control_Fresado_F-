@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createOrderBody, emptyOrderDraft, emptyProcedureDraft, totalPieces } from './manualOrderApi'
+import { createOrderBody, emptyOrderDraft, emptyProcedureDraft, totalPieces, workBody, workDraft } from './manualOrderApi'
 
 const valid = {
   ...emptyOrderDraft(),
@@ -63,5 +63,18 @@ describe('totalPieces', () => {
         { ...emptyProcedureDraft(), pieces: '3' },
       ]),
     ).toBe(5)
+  })
+})
+
+describe('un trabajo de una orden ya creada', () => {
+  it('se abre con lo que tiene y se envía sin los campos vacíos', () => {
+    const draft = workDraft({ workType: 'Corona', pieces: 2, teeth: null, color: 'A1' })
+    expect(draft).toEqual({ workType: 'Corona', pieces: '2', teeth: '', color: 'A1' })
+    expect(workBody(draft)).toEqual({ ok: true, body: { workType: 'Corona', pieces: 2, color: 'A1' } })
+  })
+
+  it('dice qué campo está mal', () => {
+    const r = workBody({ workType: '', pieces: '0', teeth: '', color: '' })
+    expect(r.ok ? [] : Object.keys(r.errors)).toEqual(['procedures.0.workType', 'procedures.0.pieces'])
   })
 })

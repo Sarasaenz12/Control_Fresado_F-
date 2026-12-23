@@ -34,6 +34,10 @@ export interface BoardCardApi {
   procedureId: string
   workType: string
   pieces: number
+  teeth: string | null
+  color: string | null
+  /** Qué cambiaron en la orden desde que se está haciendo («color: A1 → A2»); null = nada. */
+  changed: string | null
   authorization: 'AUTHORIZED' | 'PENDING_QUOTE' | 'REJECTED'
   /** Pendiente de cotización: se ve en el tablero pero no se mueve. */
   blocked: boolean

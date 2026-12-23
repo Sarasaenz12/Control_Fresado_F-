@@ -87,3 +87,5 @@ test/        constructores de estado ficticio para pruebas
 - **Laboratorio (Edgar):** solo el tablero, y en él solo las órdenes que le asignaron.
 
 **Técnico de la orden (23-dic-2026):** Camila y Leidy lo eligen con `TechnicianSelect`, en la ficha de la orden y en la tarjeta. El tablero filtra por técnico (`/produccion?tecnico=ninguno` abre las que no tienen), y la campana y el menú cuentan las que están sin asignar. Con un solo técnico y todo asignado, el tablero no muestra ni filtro ni selector.
+
+**Editar una orden (23-dic-2026):** en la ficha, Camila y Leidy agregan, cambian o quitan trabajos (`WorkModals`, con los mismos campos de la orden nueva: `ProcedureRow`). Los botones salen solo en trabajos en Recibida o En producción; si el técnico ya lo está haciendo se avisa antes de guardar, y en su tarjeta sale «Cambió la orden: color: A1 → A2» hasta que la mueva. La tarjeta muestra también dientes y color.
