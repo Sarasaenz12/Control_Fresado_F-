@@ -8,6 +8,7 @@ import type { CreateOrderBody, WorkBody } from '../../domain/manualOrderApi'
 import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams } from '../../domain/orderListApi'
 import type { ProductionStateApi } from '../../domain/productionBoardApi'
 import type { AuthorizationApi } from '../../domain/orderDetailApi'
+import type { DiscountBody, OrderPricingApi, WorkPriceApi } from '../../domain/orderPriceApi'
 
 export interface ProcedureApi {
   id: string
@@ -18,6 +19,7 @@ export interface ProcedureApi {
   teeth: string | null
   color: string | null
   authorization: AuthorizationApi
+  price: WorkPriceApi
 }
 
 export interface OrderApi {
@@ -38,6 +40,8 @@ export interface OrderApi {
   /** Fecha comprometida, `AAAA-MM-DD`. */
   dueDate: string
   procedures: ProcedureApi[]
+  /** En pesos: trabajos, recargo Prime, descuento y total. */
+  pricing: OrderPricingApi
   /** Piezas que cuentan (sin los procedimientos rechazados). */
   countablePieces: number
   pendingQuote: boolean
@@ -161,6 +165,24 @@ export const useSaveWork = () => useOrderMutation(saveWork)
 
 /** Quitar un trabajo de la orden. */
 export const useRemoveWork = () => useOrderMutation(removeWork)
+
+export const setUnits = ({ id, procedureId, units }: { id: string; procedureId: string; units: number | null }): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(
+    api.client.PUT('/api/orders/{id}/procedures/{procedureId}/units', { params: { path: { id, procedureId } }, body: { units } } as never) as never,
+  )
+
+export const setDiscount = ({ id, body }: { id: string; body: DiscountBody }): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/discount', { params: { path: { id } }, body } as never) as never)
+
+export const removeDiscount = ({ id }: { id: string }): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(api.client.DELETE('/api/orders/{id}/discount', { params: { path: { id } } } as never) as never)
+
+/** Corregir la cantidad que se cobra de un trabajo; `null` vuelve a la que calcula el servidor. */
+export const useSetUnits = () => useOrderMutation(setUnits)
+
+/** Descuento puntual sobre el total (solo Camila, con motivo). */
+export const useSetDiscount = () => useOrderMutation(setDiscount)
+export const useRemoveDiscount = () => useOrderMutation(removeDiscount)
 
 export const setOrderClient = ({ id, clientId }: { id: string; clientId: string }): Promise<OrderApi> =>
   api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/client', { params: { path: { id } }, body: { clientId } } as never) as never)

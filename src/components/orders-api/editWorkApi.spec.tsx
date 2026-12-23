@@ -7,7 +7,15 @@ import { OrderDetailFromApi } from '.'
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast: vi.fn() }) }))
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-const work = (id: string, workType: string) => ({ id, workType, pieces: 1, teeth: '11', color: 'A1', authorization: 'AUTHORIZED' })
+const work = (id: string, workType: string) => ({
+  id,
+  workType,
+  pieces: 1,
+  teeth: '11',
+  color: 'A1',
+  authorization: 'AUTHORIZED',
+  price: { status: 'NO_PRICE', units: 1, unitPrice: null, amount: null },
+})
 
 /** Orden con una corona en Recibida, una carilla en producción y un puente listo. Guarda lo que se le envía. */
 function server({ fail, works = ['p1', 'p2', 'p3'], cancelled = false }: { fail?: string; works?: string[]; cancelled?: boolean } = {}) {
@@ -24,6 +32,7 @@ function server({ fail, works = ['p1', 'p2', 'p3'], cancelled = false }: { fail?
     receivedAt: '2026-12-15T14:00:00.000Z',
     dueDate: '2026-12-18',
     procedures: [work('p1', 'Corona'), work('p2', 'Carilla'), work('p3', 'Puente')].filter((p) => works.includes(p.id)),
+    pricing: { subtotal: 0, prime: 0, discount: null, total: 0, toQuote: 0, unpriced: 3 },
     countablePieces: 3,
     pendingQuote: false,
     missingInfo: null,
