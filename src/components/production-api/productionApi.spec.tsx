@@ -6,7 +6,7 @@ import { ProductionBoardFromApi } from '.'
 
 const toast = vi.fn()
 // Rol de la sesión: Edgar (laboratorio) por defecto; cada prueba de Camila lo cambia.
-const session = vi.hoisted(() => ({ role: 'TECHNICIAN' as 'ADMIN' | 'TECHNICIAN' }))
+const session = vi.hoisted(() => ({ role: 'TECHNICIAN' as 'ADMIN' | 'RECEPTION' | 'TECHNICIAN' }))
 vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'u1', name: 'X', email: 'x@lab.test', role: session.role } }) }))
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
 
@@ -25,6 +25,7 @@ const card = (procedureId: string, over: object = {}) => ({
   authorization: 'AUTHORIZED',
   blocked: false,
   missingInfo: null as string | null,
+  technician: { id: 't1', name: 'Edgar' } as { id: string; name: string } | null,
   ...over,
 })
 
@@ -36,12 +37,19 @@ function server() {
     READY: [],
     DELIVERED: [card('p5', { workType: 'Puente', dueDate: '2000-01-03' })],
   }
-  const state = { fail: false, moves: [] as unknown[] }
+  const state = { fail: false, moves: [] as unknown[], technicians: [{ id: 't1', name: 'Edgar' }], board }
   vi.stubGlobal(
     'fetch',
     vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname
+      if (path.endsWith('/technicians')) return json(200, state.technicians)
       if (req.method === 'GET') return json(200, board)
       const body = await req.json()
+      if (path.endsWith('/technician')) {
+        const orderId = path.split('/')[4]
+        for (const c of Object.values(board).flat()) if (c.orderId === orderId) c.technician = state.technicians.find((t) => t.id === body.technicianId)!
+        return new Response(null, { status: 204 })
+      }
       const [, , , , , , procedureId] = new URL(req.url).pathname.split('/')
       state.moves.push({ procedureId, ...body })
       if (state.fail)
@@ -105,6 +113,37 @@ describe('ProductionBoardFromApi', () => {
     expect(within(missing).getByText('falta el STL del 22')).toBeInTheDocument()
     expect(within(missing).getByRole('button', { name: 'Marcar Lista' })).toBeInTheDocument()
     expect(within(cardOf('Orden 00001')).queryByText('Falta información')).not.toBeInTheDocument()
+  })
+
+  it('recepción pasa la orden a otro técnico y filtra por él', async () => {
+    session.role = 'RECEPTION'
+    const state = server()
+    state.technicians.push({ id: 't2', name: 'Otro' })
+    state.board.RECEIVED[0].technician = null
+    const { user } = renderWithQueries(<ProductionBoardFromApi technician="ninguno" />)
+    // Llega filtrado desde el aviso: solo la que no tiene técnico.
+    await screen.findByText('Orden 00001')
+    expect(screen.queryByText('Orden 00002')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Técnico de la orden 00001' }), 't2')
+    await vi.waitFor(() => expect(screen.queryByText('Orden 00001')).not.toBeInTheDocument())
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Orden 00001: ahora es de Otro' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Técnico' }), 't2')
+    expect(await screen.findByText('Orden 00001')).toBeInTheDocument()
+  })
+
+  it('con un solo técnico y todo asignado no hay nada que repartir; Edgar nunca lo ve', async () => {
+    session.role = 'ADMIN'
+    server()
+    const admin = renderWithQueries(<ProductionBoardFromApi />)
+    await screen.findByText('Orden 00001')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    admin.unmount()
+
+    session.role = 'TECHNICIAN'
+    server().technicians.push({ id: 't2', name: 'Otro' })
+    renderWithQueries(<ProductionBoardFromApi />)
+    await screen.findByText('Orden 00001')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
   it('avanza una tarjeta a la columna siguiente', async () => {

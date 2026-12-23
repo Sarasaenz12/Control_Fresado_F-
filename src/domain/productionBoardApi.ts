@@ -16,6 +16,11 @@ export const STATE_LABEL: Record<ProductionStateApi, string> = {
   DELIVERED: 'Entregada',
 }
 
+export interface TechnicianApi {
+  id: string
+  name: string
+}
+
 /** Tarjeta del tablero (`BoardCard` del backend). */
 export interface BoardCardApi {
   orderId: string
@@ -34,6 +39,8 @@ export interface BoardCardApi {
   blocked: boolean
   /** Qué le falta a la orden («Falta información»); null = nada. Solo avisa: la tarjeta se mueve igual. */
   missingInfo: string | null
+  /** Técnico que hace la orden; nulo = sin asignar. */
+  technician: TechnicianApi | null
 }
 
 export type BoardApi = Record<ProductionStateApi, BoardCardApi[]>
@@ -111,12 +118,21 @@ const norm = (s: string) =>
 export interface BoardFilter {
   q: string
   area: OrderAreaApi | ''
+  /** Id del técnico, `UNASSIGNED` o vacío = todos. */
+  technician: string
 }
 
-/** Filtra cada columna por texto (orden, cliente, procedimiento) y área, sin cambiar el orden del servidor. */
+/** Filtro de las órdenes sin técnico; también va en la dirección (`/produccion?tecnico=ninguno`). */
+export const UNASSIGNED = 'ninguno'
+
+/** Cuántas órdenes del tablero esperan técnico. */
+export const unassignedOrders = (board: BoardApi) => new Set(PRODUCTION_STATES.flatMap((s) => board[s].filter((c) => !c.technician).map((c) => c.orderId))).size
+
+/** Filtra cada columna por texto (orden, cliente, procedimiento), área y técnico, sin cambiar el orden del servidor. */
 export function filterBoard(board: BoardApi, f: BoardFilter): BoardApi {
   const q = norm(f.q)
-  const keep = (c: BoardCardApi) => (!f.area || c.area === f.area) && (!q || [c.orderNumber, c.client, c.workType].some((x) => norm(x).includes(q)))
+  const isOf = (c: BoardCardApi) => !f.technician || (c.technician?.id ?? UNASSIGNED) === f.technician
+  const keep = (c: BoardCardApi) => (!f.area || c.area === f.area) && isOf(c) && (!q || [c.orderNumber, c.client, c.workType].some((x) => norm(x).includes(q)))
   return Object.fromEntries(PRODUCTION_STATES.map((s) => [s, board[s].filter(keep)])) as BoardApi
 }
 

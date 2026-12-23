@@ -907,9 +907,43 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tablero: una tarjeta por procedimiento, agrupada por estado y ordenada por prioridad (Prime primero, luego la más antigua) */
+        /** Tablero: una tarjeta por procedimiento, agrupada por estado y ordenada por prioridad (Prime primero, luego la más antigua). Un técnico recibe solo sus órdenes */
         get: operations["ProductionController_board"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/production/technicians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Técnicos activos a los que se asigna una orden */
+        get: operations["ProductionController_technicians"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/production/orders/{orderId}/technician": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Asigna la orden completa a un técnico activo, o la pasa a otro mientras no se haya entregado completa */
+        put: operations["ProductionController_assignTechnician"];
         post?: never;
         delete?: never;
         options?: never;
@@ -943,7 +977,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancela la orden completa con motivo (solo Camila). No se permite si algún trabajo ya se entregó: se rechazan los pendientes. Sus tarjetas salen del tablero; se reabre con POST /api/orders/:id/reopen */
+        /** Cancela la orden completa con motivo (Camila o Leidy). No se permite si algún trabajo ya se entregó: se rechazan los pendientes. Sus tarjetas salen del tablero; se reabre con POST /api/orders/:id/reopen */
         post: operations["ProductionController_cancelOrder"];
         delete?: never;
         options?: never;
@@ -1603,7 +1637,7 @@ export interface operations {
                     email: string;
                     name: string;
                     /** @enum {string} */
-                    role: "ADMIN" | "TECHNICIAN";
+                    role: "ADMIN" | "RECEPTION" | "TECHNICIAN";
                     password: string;
                 };
             };
@@ -1650,7 +1684,7 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     /** @enum {string} */
-                    role?: "ADMIN" | "TECHNICIAN";
+                    role?: "ADMIN" | "RECEPTION" | "TECHNICIAN";
                     active?: boolean;
                 };
             };
@@ -3012,6 +3046,49 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductionController_technicians: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductionController_assignTechnician: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    technicianId: string;
+                };
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

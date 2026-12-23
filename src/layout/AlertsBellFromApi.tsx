@@ -3,7 +3,7 @@ import { cx } from '../components/ui'
 import { buildAlerts } from '../domain/alertsApi'
 import { discrepancyOrders } from '../domain/homeApi'
 import { today } from '../domain/labels'
-import { lateOrders } from '../domain/productionBoardApi'
+import { lateOrders, unassignedOrders } from '../domain/productionBoardApi'
 import { useStockQuery } from '../services/queries/inventory'
 import { usePendingDocumentsQuery } from '../services/queries/orderDocuments'
 import { useStageCountsQuery } from '../services/queries/orders'
@@ -13,7 +13,7 @@ import { BellPopover } from './BellPopover'
 
 /** Avisos reales: atrasadas, discrepancias, por revisar, PDF sin asociar y discos por reponer. Cada uno lleva a resolverlo. */
 export function AlertsBellFromApi() {
-  // Leidy solo recibe el aviso de las atrasadas; lo demás lo resuelve Camila.
+  // Leidy recibe las atrasadas y las que están sin asignar; lo demás lo resuelve Camila.
   const isAdmin = useIsAdmin()
   const board = useBoardQuery()
   const stages = useStageCountsQuery()
@@ -23,6 +23,7 @@ export function AlertsBellFromApi() {
   const sources = [board, stages, discrepancies, documents, stock]
   const alerts = buildAlerts({
     late: board.data ? lateOrders(board.data, today()) : [],
+    unassigned: board.data ? unassignedOrders(board.data) : 0,
     review: (isAdmin && stages.data?.REVIEW) || 0,
     discrepancies: discrepancyOrders(discrepancies.data ?? []),
     documents: documents.data?.length ?? 0,

@@ -8,6 +8,8 @@ import {
   lateOrders,
   moveOptions,
   reopenReasonError,
+  UNASSIGNED,
+  unassignedOrders,
   type BoardApi,
   type BoardCardApi,
 } from './productionBoardApi'
@@ -26,6 +28,7 @@ const card = (over: Partial<BoardCardApi> = {}): BoardCardApi => ({
   authorization: 'AUTHORIZED',
   blocked: false,
   missingInfo: null,
+  technician: { id: 't1', name: 'Edgar' },
   ...over,
 })
 
@@ -34,6 +37,24 @@ const board = (over: Partial<BoardApi> = {}): BoardApi => ({ RECEIVED: [], IN_PR
 describe('estados', () => {
   it('van en el orden del tablero, con su nombre', () => {
     expect(PRODUCTION_STATES.map((s) => STATE_LABEL[s])).toEqual(['Recibida', 'En producción', 'Lista', 'Entregada'])
+  })
+})
+
+describe('técnico de la orden', () => {
+  const b = board({
+    RECEIVED: [card({ orderId: 'o1', procedureId: 'a', technician: null }), card({ orderId: 'o1', procedureId: 'b', technician: null })],
+    READY: [card({ orderId: 'o2', procedureId: 'c' }), card({ orderId: 'o3', procedureId: 'd', technician: null })],
+  })
+  const ids = (technician: string) => Object.values(filterBoard(b, { q: '', area: '', technician })).flatMap((cards) => cards.map((c) => c.procedureId))
+
+  it('cuenta órdenes sin asignar, no tarjetas', () => {
+    expect(unassignedOrders(b)).toBe(2)
+  })
+
+  it('filtra por técnico o por las que no tienen', () => {
+    expect(ids('t1')).toEqual(['c'])
+    expect(ids(UNASSIGNED)).toEqual(['a', 'b', 'd'])
+    expect(ids('')).toHaveLength(4)
   })
 })
 
@@ -75,14 +96,14 @@ describe('filterBoard', () => {
   })
 
   it('busca por número de orden, cliente o procedimiento, sin importar tildes ni mayúsculas', () => {
-    expect(filterBoard(b, { q: '031', area: '' }).RECEIVED.map((c) => c.procedureId)).toEqual(['p2'])
-    expect(filterBoard(b, { q: 'incrustacion', area: '' }).READY).toHaveLength(1)
-    expect(filterBoard(b, { q: 'incrustacion', area: '' }).RECEIVED).toHaveLength(0)
+    expect(filterBoard(b, { q: '031', area: '', technician: '' }).RECEIVED.map((c) => c.procedureId)).toEqual(['p2'])
+    expect(filterBoard(b, { q: 'incrustacion', area: '', technician: '' }).READY).toHaveLength(1)
+    expect(filterBoard(b, { q: 'incrustacion', area: '', technician: '' }).RECEIVED).toHaveLength(0)
   })
 
   it('filtra por área y conserva el orden del servidor (Prime primero)', () => {
-    expect(filterBoard(b, { q: '', area: 'CLINIC' }).RECEIVED.map((c) => c.procedureId)).toEqual(['p2'])
-    expect(filterBoard(b, { q: '', area: '' })).toEqual(b)
+    expect(filterBoard(b, { q: '', area: 'CLINIC', technician: '' }).RECEIVED.map((c) => c.procedureId)).toEqual(['p2'])
+    expect(filterBoard(b, { q: '', area: '', technician: '' })).toEqual(b)
   })
 })
 

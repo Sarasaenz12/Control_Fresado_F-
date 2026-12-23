@@ -84,4 +84,6 @@ test/        constructores de estado ficticio para pruebas
 
 - **Administración (Camila):** todo.
 - **Recepción (Leidy, 22-dic-2026):** Órdenes (Pendientes e Historial), Clientes y Producción. Crea órdenes, agrega y edita clientes, avisa «Falta información», cancela y reabre órdenes. No ve la verificación ni el historial de la orden, no cambia el área ni la autorización, no apaga clientes y no devuelve a producción lo entregado.
-- **Laboratorio (Edgar):** solo el tablero.
+- **Laboratorio (Edgar):** solo el tablero, y en él solo las órdenes que le asignaron.
+
+**Técnico de la orden (23-dic-2026):** Camila y Leidy lo eligen con `TechnicianSelect`, en la ficha de la orden y en la tarjeta. El tablero filtra por técnico (`/produccion?tecnico=ninguno` abre las que no tienen), y la campana y el menú cuentan las que están sin asignar. Con un solo técnico y todo asignado, el tablero no muestra ni filtro ni selector.

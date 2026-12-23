@@ -59,6 +59,14 @@ describe('auditChanges', () => {
   })
 })
 
+describe('técnico de una orden en el historial', () => {
+  it('dice de quién pasó a quién', () => {
+    expect(auditChanges({ entity: 'Order', before: { technician: null }, after: { technician: 'Edgar' } })).toEqual([
+      { field: 'técnico', before: 'Sin asignar', after: 'Edgar' },
+    ])
+  })
+})
+
 describe('cliente de una orden en el historial', () => {
   it('dice que se unió a su ficha, sin el código interno', () => {
     const change = (before: object, after: object) => auditChanges({ entity: 'Order', before: { ...before }, after: { ...after } })

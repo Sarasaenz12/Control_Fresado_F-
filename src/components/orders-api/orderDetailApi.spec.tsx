@@ -22,6 +22,7 @@ const base = () => ({
   number: '00027',
   client: 'Consultorio Demo',
   clientId: null as string | null,
+  technicianId: 't1' as string | null,
   area: 'LAB',
   priority: 'PRIME',
   paymentStatus: null,
@@ -71,6 +72,7 @@ function server(fail?: { status: number; code: string; message: string }, tracki
         return json(200, order)
       }
       if (path === '/api/order-stages/orders/o1') return json(200, tracking)
+      if (path === '/api/production/technicians') return json(200, [{ id: 't1', name: 'Edgar' }])
       if (path === '/api/clients') return json(200, [{ id: 'c1', name: 'Dra. Demo', type: 'DOCTOR', active: true }])
       if (req.method === 'PUT') {
         const body = (await req.json()) as { authorization?: string; area?: string; clientId?: string }
@@ -244,6 +246,12 @@ describe('OrderDetailFromApi', () => {
     expect(screen.getAllByText('Autorizado').length).toBeGreaterThan(0)
     expect(screen.queryByText('Verificación de fresado')).not.toBeInTheDocument()
     expect(screen.queryByText('Historial de la orden')).not.toBeInTheDocument()
+  })
+
+  it('dice quién hace la orden', async () => {
+    server()
+    renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await vi.waitFor(() => expect(screen.getByRole('combobox', { name: 'Técnico de la orden 00027' })).toHaveValue('t1'))
   })
 
   it('una orden que no existe lo dice', async () => {
