@@ -17,7 +17,7 @@
     "verificar": "npm run lint && npm run format:check && npm run typecheck && npm run arquitectura && npm run build && npm run test:cov"
   },
   "dependencies": {
-    "html-to-image": "^1.11.13",
+    "html-to-image": "^2.3.1",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.89.0",
     "react": "^18.3.1",
