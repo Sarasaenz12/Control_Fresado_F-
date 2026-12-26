@@ -182,7 +182,8 @@ function Milling({
       { onSuccess: onSaved },
     )
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+    // minmax(0, …): sin él, la referencia larga de un disco ensancha la columna y en el celular descuadra los botones fijos.
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-4">
         <div className="card flex items-center gap-3 p-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand">
