@@ -43,13 +43,16 @@ test('Camila: ingreso → entrega → verificación → consolidado', async ({ p
 
   await test.step('verifica las 2 piezas fresadas con ese disco', async () => {
     await page.goto(`/#/ordenes/${order.id}`)
-    await page.getByRole('button', { name: `Verificar ${order.workType}` }).click()
-    const dialog = page.getByRole('dialog', { name: `Verificar ${order.workType}` })
-    await selectOptionContaining(dialog.getByRole('combobox', { name: 'Disco', exact: true }), refName)
-    await dialog.getByRole('textbox', { name: 'Piezas', exact: true }).fill('2')
-    await dialog.getByRole('button', { name: 'Confirmar' }).click()
-    await expect(dialog).toBeHidden()
-    await expect(page.getByText('2 pieza(s) cuentan de 2 pedidas')).toBeVisible()
+    await page.getByRole('button', { name: 'Verificar fresados' }).click()
+    await page.getByRole('button', { name: new RegExp(order.workType) }).click()
+    // Las 2 piezas que faltan ya vienen propuestas.
+    await page.getByRole('combobox', { name: 'Disco utilizado' }).fill(refName)
+    await page.getByRole('option', { name: new RegExp(refName) }).click()
+    await page.getByRole('button', { name: 'Ver resumen' }).click()
+    await page.getByRole('button', { name: 'Confirmar registro' }).click()
+    await expect(page.getByRole('heading', { name: 'Trabajo verificado' })).toBeVisible()
+    await page.getByRole('button', { name: 'Volver a la orden' }).click()
+    await expect(page.getByText('2 de 2 válidas · Completo')).toBeVisible()
   })
 
   await test.step('el consolidado cuenta las piezas por procedimiento', async () => {

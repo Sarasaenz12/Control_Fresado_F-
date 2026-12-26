@@ -102,6 +102,9 @@ function server(fail?: { status: number; code: string; message: string }, tracki
         if (p && body.authorization) p.authorization = body.authorization
         return json(200, order)
       }
+      if (path === '/api/orders/o1/documents')
+        return json(200, [{ id: 'd1', kind: 'WORK_ORDER', name: '00027.pdf', size: 2048, status: 'LINKED', uploadedAt: '2026-12-15T14:00:00.000Z' }])
+      if (path === '/api/order-documents/d1/file') return json(404, { status: 404, code: 'DOCUMENT_NOT_FOUND', message: 'El archivo ya no está.' })
       if (path.endsWith('/verification-status'))
         return json(200, {
           status: 'PENDING',
@@ -125,30 +128,53 @@ function server(fail?: { status: number; code: string; message: string }, tracki
 afterEach(() => vi.unstubAllGlobals())
 
 describe('OrderDetailFromApi', () => {
-  it('muestra la orden con su resumen y procedimientos', async () => {
+  it('abre con la información: datos y precio, y arriba el resumen', async () => {
     server()
-    renderWithQueries(<OrderDetailFromApi id="o1" />)
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
     expect(screen.getByText('Cargando la orden…')).toBeInTheDocument()
-    expect(await screen.findByText('Orden 00027')).toBeInTheDocument()
-    expect(screen.getByText('4 pieza(s) cuentan de 4 pedidas · 1 en cotización')).toBeInTheDocument()
-    expect(screen.getByText('Consultorio Demo')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Orden 00027' })).toBeInTheDocument()
+    expect(screen.getByText('1 pieza(s) en cotización')).toBeInTheDocument()
     expect(screen.getByText('No informado')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Precio de la orden' })).toBeInTheDocument()
     expect(screen.getByText('Cotización pendiente')).toBeInTheDocument()
-    expect(screen.getAllByText('11,21').length).toBeGreaterThan(0)
-    expect(screen.getAllByLabelText('Autorización de Carilla')[0]).toHaveValue('PENDING_QUOTE')
+    await user.click(screen.getByRole('button', { name: 'Procedimientos' }))
+    expect(within(screen.getByRole('group', { name: 'Puente' })).getByText('Dientes 11,21 · color A2')).toBeInTheDocument()
+    expect(screen.getByLabelText('Autorización de Carilla')).toHaveValue('PENDING_QUOTE')
+  })
+
+  it('una pestaña que no existe abre la información', async () => {
+    server()
+    renderWithQueries(<OrderDetailFromApi id="o1" tab="nada" />)
+    expect(await screen.findByRole('region', { name: 'Precio de la orden' })).toBeInTheDocument()
+  })
+
+  it('«Verificar fresados» lleva a su pantalla', async () => {
+    server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    await user.click(await screen.findByRole('button', { name: 'Verificar fresados' }))
+    expect(location.hash).toBe('#/ordenes/o1/verificar')
+  })
+
+  it('los documentos de la orden se ven y se descargan', async () => {
+    server()
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" tab="documentos" />)
+    expect(await screen.findByText('00027.pdf')).toBeInTheDocument()
+    expect(screen.getByText(/Orden de trabajo · 2 KB/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Descargar 00027.pdf' }))
+    expect(await screen.findByText('El archivo ya no está.')).toBeInTheDocument()
   })
 
   it('rechazar un procedimiento lo guarda y saca sus piezas del conteo', async () => {
     const puts = server()
-    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" tab="procedimientos" />)
     await user.selectOptions((await screen.findAllByLabelText('Autorización de Puente'))[0], 'REJECTED')
-    expect(await screen.findByText('1 pieza(s) cuentan de 4 pedidas · 1 en cotización · 3 rechazada(s)')).toBeInTheDocument()
+    expect(await screen.findByText('1 pieza(s) en cotización · 3 rechazada(s)')).toBeInTheDocument()
     expect(puts).toEqual([{ path: '/api/orders/o1/procedures/p1/authorization', body: { authorization: 'REJECTED' } }])
   })
 
   it('un trabajo por cotizar no ofrece «Autorizado»: se autoriza con la respuesta de su cotización', async () => {
     server()
-    renderWithQueries(<OrderDetailFromApi id="o1" />)
+    renderWithQueries(<OrderDetailFromApi id="o1" tab="procedimientos" />)
     const options = (select: HTMLElement) =>
       within(select)
         .getAllByRole('option')
@@ -159,7 +185,7 @@ describe('OrderDetailFromApi', () => {
 
   it('si el servidor rechaza el cambio, lo dice', async () => {
     server({ status: 403, code: 'FORBIDDEN', message: 'Sin permiso' })
-    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" tab="procedimientos" />)
     await user.selectOptions((await screen.findAllByLabelText('Autorización de Puente'))[0], 'REJECTED')
     expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeInTheDocument()
   })
@@ -182,7 +208,7 @@ describe('OrderDetailFromApi', () => {
 
   it('el historial de la orden muestra el cambio de área: antes, después, quién y cuándo', async () => {
     server()
-    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" />)
+    const { user } = renderWithQueries(<OrderDetailFromApi id="o1" tab="historial" />)
     await screen.findByRole('region', { name: 'Historial de la orden' })
     const history = () => screen.getByRole('region', { name: 'Historial de la orden' })
     expect(await within(history()).findByText('Orden creada')).toBeInTheDocument()
@@ -250,7 +276,7 @@ describe('OrderDetailFromApi', () => {
 
   it('recepción ve la orden y puede avisar o cancelar, sin las decisiones de Camila', async () => {
     server(undefined, { stage: 'REVIEW', procedures: [{ procedureId: 'p1', delivered: true, withDisc: 0 }] })
-    renderWithQueries(
+    const { user } = renderWithQueries(
       <SessionContext.Provider value={{ id: 'u3', name: 'Leidy', email: 'l@lab.test', role: 'RECEPTION' }}>
         <OrderDetailFromApi id="o1" />
       </SessionContext.Provider>,
@@ -259,10 +285,12 @@ describe('OrderDetailFromApi', () => {
     expect(screen.getByRole('button', { name: 'Cancelar orden' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Cambiar a/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Devolver a producción/ })).not.toBeInTheDocument()
+    for (const tab of ['Verificación', 'Documentos', 'Discrepancias', 'Reprocesos', 'Historial', 'Verificar fresados'])
+      expect(screen.queryByRole('button', { name: tab })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Procedimientos' }))
     expect(screen.queryByRole('combobox', { name: /Autorización de/ })).not.toBeInTheDocument()
     expect(screen.getAllByText('Autorizado').length).toBeGreaterThan(0)
-    expect(screen.queryByText('Verificación de fresado')).not.toBeInTheDocument()
-    expect(screen.queryByText('Historial de la orden')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Verificar|reproceso/ })).not.toBeInTheDocument()
   })
 
   it('dice quién hace la orden', async () => {

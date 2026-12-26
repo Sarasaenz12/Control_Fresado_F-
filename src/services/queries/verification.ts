@@ -47,6 +47,9 @@ export interface VerificationApi {
   areaWarning: boolean
   verifiedById: string
   verifiedAt: string
+  /** Día real de fresado (`AAAA-MM-DD`); nulo si no se sabe. */
+  milledOn: string | null
+  notes: string | null
   /** Nulo = vigente; si no, se conserva marcada y ya no cuenta. */
   revertedAt: string | null
   revertedById: string | null
@@ -69,11 +72,23 @@ export interface ReprocessApi {
   revertReason: string | null
 }
 
-export interface ReprocessInput {
-  originalVerificationId: string
+/** Un disco y las piezas que salieron de él. */
+export interface MillingEntryApi {
   discId: string
   pieces: number
+}
+
+/** Todos los discos con que se fresó un trabajo: el servidor guarda todos o ninguno. */
+export interface MillingInput {
+  entries: MillingEntryApi[]
+  milledOn: string | null
+  notes: string
+}
+
+export interface ReprocessInput {
+  originalVerificationId: string
   reason: string
+  entries: MillingEntryApi[]
 }
 
 /** Un procedimiento con piezas de menos o de más, con su orden (`GET /api/discrepancies`). */
@@ -138,9 +153,9 @@ export const fetchVerificationStatus = (orderId: string): Promise<VerificationSt
 export const fetchVerifications = (orderId: string): Promise<VerificationApi[]> =>
   api.unwrap<VerificationApi[]>(api.client.GET('/api/orders/{orderId}/verifications', { params: { path: { orderId } } } as never) as never)
 
-export const verifyProcedure = (orderId: string, procedureId: string, body: { discId: string; pieces: number }): Promise<VerificationApi> =>
-  api.unwrap<VerificationApi>(
-    api.client.POST('/api/orders/{orderId}/procedures/{procedureId}/verifications', { params: { path: { orderId, procedureId } }, body } as never) as never,
+export const verifyMilling = (orderId: string, procedureId: string, body: MillingInput): Promise<VerificationApi[]> =>
+  api.unwrap<VerificationApi[]>(
+    api.client.POST('/api/orders/{orderId}/procedures/{procedureId}/milling', { params: { path: { orderId, procedureId } }, body } as never) as never,
   )
 
 export const revertVerification = (orderId: string, id: string, reason: string): Promise<VerificationApi> =>
@@ -151,9 +166,9 @@ export const revertVerification = (orderId: string, id: string, reason: string):
 export const fetchReprocesses = (orderId: string): Promise<ReprocessApi[]> =>
   api.unwrap<ReprocessApi[]>(api.client.GET('/api/orders/{orderId}/reprocesses', { params: { path: { orderId } } } as never) as never)
 
-export const registerReprocess = (orderId: string, procedureId: string, body: ReprocessInput): Promise<ReprocessApi> =>
-  api.unwrap<ReprocessApi>(
-    api.client.POST('/api/orders/{orderId}/procedures/{procedureId}/reprocesses', { params: { path: { orderId, procedureId } }, body } as never) as never,
+export const registerReprocess = (orderId: string, procedureId: string, body: ReprocessInput): Promise<ReprocessApi[]> =>
+  api.unwrap<ReprocessApi[]>(
+    api.client.POST('/api/orders/{orderId}/procedures/{procedureId}/reprocess-milling', { params: { path: { orderId, procedureId } }, body } as never) as never,
   )
 
 export const revertReprocess = (orderId: string, id: string, reason: string): Promise<ReprocessApi> =>
@@ -181,8 +196,9 @@ export const useDiscrepanciesQuery = (enabled = true) => useQuery({ queryKey: ve
 
 export const useAllReprocessesQuery = () => useQuery({ queryKey: verificationKeys.allReprocesses(), queryFn: fetchAllReprocesses })
 
-export const useVerificationStatusQuery = (orderId: string) =>
-  useQuery({ queryKey: verificationKeys.status(orderId), queryFn: () => fetchVerificationStatus(orderId) })
+/** Es de Camila: con otro rol no se pide (`enabled`). */
+export const useVerificationStatusQuery = (orderId: string, enabled = true) =>
+  useQuery({ queryKey: verificationKeys.status(orderId), queryFn: () => fetchVerificationStatus(orderId), enabled })
 
 export const useVerificationsQuery = (orderId: string) => useQuery({ queryKey: verificationKeys.list(orderId), queryFn: () => fetchVerifications(orderId) })
 
@@ -192,10 +208,10 @@ function useVerificationMutation<V, R>(mutationFn: (v: V) => Promise<R>) {
   return useMutation({ mutationFn, onSettled: () => client.invalidateQueries({ queryKey: orderKeys.all }) })
 }
 
-export const useVerifyProcedure = () =>
-  useVerificationMutation(({ orderId, procedureId, discId, pieces }: { orderId: string; procedureId: string; discId: string; pieces: number }) =>
-    verifyProcedure(orderId, procedureId, { discId, pieces }),
-  )
+type OfWork<B> = B & { orderId: string; procedureId: string }
+
+export const useVerifyMilling = () =>
+  useVerificationMutation(({ orderId, procedureId, ...body }: OfWork<MillingInput>) => verifyMilling(orderId, procedureId, body))
 
 export const useRevertVerification = () =>
   useVerificationMutation(({ orderId, id, reason }: { orderId: string; id: string; reason: string }) => revertVerification(orderId, id, reason.trim()))
@@ -204,7 +220,7 @@ export const useReprocessesQuery = (orderId: string) => useQuery({ queryKey: ver
 
 /** Rehacer piezas de un fresado ya verificado: suman a las físicas, nunca a las válidas. */
 export const useRegisterReprocess = () =>
-  useVerificationMutation(({ orderId, procedureId, ...body }: ReprocessInput & { orderId: string; procedureId: string }) =>
+  useVerificationMutation(({ orderId, procedureId, ...body }: OfWork<ReprocessInput>) =>
     registerReprocess(orderId, procedureId, { ...body, reason: body.reason.trim() }),
   )
 

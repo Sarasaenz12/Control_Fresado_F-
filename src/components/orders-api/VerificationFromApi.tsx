@@ -5,44 +5,32 @@
 // contar: la corrección es registrar de nuevo.
 import { useState } from 'react'
 import { ClipboardCheck, RotateCcw, TriangleAlert, Undo2 } from 'lucide-react'
-import type { UseMutationResult } from '@tanstack/react-query'
-import { Alert, Badge, Button, Card, Field, Modal, Select } from '../ui'
-import { QueryState, errorMessage } from '../QueryState'
-import { fdatetime } from '../../domain/labels'
+import { go } from '../../store/store'
+import { Badge, Button, Card } from '../ui'
+import { QueryState } from '../QueryState'
+import { fdate, fdatetime } from '../../domain/labels'
 import {
   differenceText,
   discTag,
+  isVerifiable,
   LINE_STATUS_LABEL,
   LINE_STATUS_TONE,
   ORDER_VERIFICATION_LABEL,
   ORDER_VERIFICATION_TONE,
-  reasonError,
-  reprocessErrors,
-  suggestedPieces,
-  verifiableDiscs,
-  type ReprocessDraft,
+  verifyPath,
 } from '../../domain/verificationApi'
 import { useDiscsQuery, type DiscApi } from '../../services/queries/discs'
 import {
-  useRegisterReprocess,
   useReprocessesQuery,
-  useRevertReprocess,
-  useRevertVerification,
   useVerificationsQuery,
   useVerificationStatusQuery,
-  useVerifyProcedure,
-  type LineAssessmentApi,
   type ReprocessApi,
   type VerificationApi,
 } from '../../services/queries/verification'
+import { ReprocessModal } from './ReprocessModal'
+import { Reverted, RevertReprocessModal, RevertVerificationModal } from './RevertModals'
 
-const VERIFIABLE = new Set(['PENDING', 'VERIFIED', 'DISCREPANCY'])
-
-type Dialog =
-  | { kind: 'verify'; line: LineAssessmentApi }
-  | { kind: 'reprocess'; line: LineAssessmentApi; v: VerificationApi }
-  | { kind: 'revert-verification'; v: VerificationApi }
-  | { kind: 'revert-reprocess'; r: ReprocessApi }
+type Dialog = { kind: 'reprocess'; v: VerificationApi } | { kind: 'revert-verification'; v: VerificationApi } | { kind: 'revert-reprocess'; r: ReprocessApi }
 
 export function VerificationFromApi({ orderId }: { orderId: string }) {
   const status = useVerificationStatusQuery(orderId)
@@ -75,8 +63,8 @@ export function VerificationFromApi({ orderId }: { orderId: string }) {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={LINE_STATUS_TONE[l.status]}>{LINE_STATUS_LABEL[l.status]}</Badge>
-                    {VERIFIABLE.has(l.status) && (
-                      <Button size="sm" variant="primary" onClick={() => setDialog({ kind: 'verify', line: l })} aria-label={`Verificar ${l.workType}`}>
+                    {isVerifiable(l.status) && (
+                      <Button size="sm" variant="primary" onClick={() => go(verifyPath(orderId, l.procedureId))} aria-label={`Verificar ${l.workType}`}>
                         Verificar
                       </Button>
                     )}
@@ -92,8 +80,8 @@ export function VerificationFromApi({ orderId }: { orderId: string }) {
                         disc={byId.get(v.discId)}
                         reprocesses={(reprocesses.data ?? []).filter((r) => r.originalVerificationId === v.id)}
                         discs={byId}
-                        canReprocess={VERIFIABLE.has(l.status)}
-                        open={(d) => setDialog(d.kind === 'reprocess' ? { ...d, line: l } : d)}
+                        canReprocess={isVerifiable(l.status)}
+                        open={setDialog}
                       />
                     ))}
                 </ul>
@@ -102,8 +90,7 @@ export function VerificationFromApi({ orderId }: { orderId: string }) {
           </div>
         )}
       </QueryState>
-      {dialog?.kind === 'verify' && <VerifyModal orderId={orderId} line={dialog.line} discs={discs.data ?? []} onClose={close} />}
-      {dialog?.kind === 'reprocess' && <ReprocessModal orderId={orderId} line={dialog.line} v={dialog.v} discs={discs.data ?? []} onClose={close} />}
+      {dialog?.kind === 'reprocess' && <ReprocessModal orderId={orderId} procedureId={dialog.v.procedureId} originalId={dialog.v.id} onClose={close} />}
       {dialog?.kind === 'revert-verification' && (
         <RevertVerificationModal
           orderId={orderId}
@@ -124,8 +111,6 @@ export function VerificationFromApi({ orderId }: { orderId: string }) {
   )
 }
 
-const Reverted = ({ reason }: { reason: string | null }) => <span className="text-xs text-ink-3">Revertido: {reason}</span>
-
 function VerificationRow({
   v,
   disc,
@@ -139,16 +124,14 @@ function VerificationRow({
   reprocesses: ReprocessApi[]
   discs: Map<string, DiscApi>
   canReprocess: boolean
-  open: (
-    d: { kind: 'reprocess'; v: VerificationApi } | { kind: 'revert-verification'; v: VerificationApi } | { kind: 'revert-reprocess'; r: ReprocessApi },
-  ) => void
+  open: (d: Dialog) => void
 }) {
   const reverted = v.revertedAt !== null
   return (
     <li className="rounded-xl bg-brand-50 px-3 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={reverted ? 'text-ink-3 line-through' : ''}>
-          <b>{discTag(disc)}</b> · {v.pieces} pieza(s) · {fdatetime(v.verifiedAt)}
+          <b>{discTag(disc)}</b> · {v.pieces} pieza(s) · {v.milledOn ? `fresado el ${fdate(v.milledOn)}` : 'fecha de fresado no registrada'}
         </span>
         <span className="flex items-center gap-2">
           {v.areaWarning && (
@@ -173,6 +156,10 @@ function VerificationRow({
           )}
         </span>
       </div>
+      <p className="text-xs text-ink-3">
+        Registrado el {fdatetime(v.verifiedAt)}
+        {v.notes && ` · ${v.notes}`}
+      </p>
       {reprocesses.length > 0 && (
         <ul className="mt-2 space-y-1 border-l-2 border-warn pl-3 text-xs">
           {reprocesses.map((r) => (
@@ -198,196 +185,5 @@ function VerificationRow({
         </ul>
       )}
     </li>
-  )
-}
-
-/** Disco y piezas (y, en un reproceso, el motivo): lo que piden verificar y rehacer. */
-function DiscPiecesModal({
-  title,
-  intro,
-  discs,
-  pieces,
-  withReason,
-  mutation,
-  save,
-  onClose,
-}: {
-  title: string
-  intro: string
-  discs: DiscApi[]
-  pieces: number
-  withReason: boolean
-  mutation: Pick<UseMutationResult<unknown, Error, never>, 'isPending' | 'isError' | 'error' | 'reset'>
-  save: (d: ReprocessDraft) => void
-  onClose: () => void
-}) {
-  const choices = verifiableDiscs(discs)
-  const [draft, setDraft] = useState<ReprocessDraft>({ discId: choices.length === 1 ? choices[0].id : '', pieces: String(pieces), reason: '' })
-  const [tried, setTried] = useState(false)
-  const all = reprocessErrors(draft)
-  const errors = withReason ? all : { ...all, reason: undefined }
-  const set = (p: Partial<ReprocessDraft>) => (setDraft((d) => ({ ...d, ...p })), mutation.reset())
-  const submit = () => {
-    setTried(true)
-    if (!Object.values(errors).some(Boolean)) save(draft)
-  }
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={title}
-      footer={
-        <>
-          <Button onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" loading={mutation.isPending} disabled={mutation.isPending} onClick={submit}>
-            Confirmar
-          </Button>
-        </>
-      }
-    >
-      <p className="mb-3 text-sm text-ink-2">{intro}</p>
-      <div className="space-y-3">
-        <Field label="Disco" error={tried ? errors.discId : undefined} hint={choices.length ? undefined : 'No hay discos entregados a producción.'}>
-          <Select
-            value={draft.discId}
-            onChange={(discId) => set({ discId })}
-            placeholder="Elige el disco"
-            options={choices.map((d) => ({ value: d.id, label: `${discTag(d)} · ${d.reference}${d.status === 'RETIRED' ? ' · retirado' : ''}` }))}
-          />
-        </Field>
-        <Field label="Piezas" error={tried ? errors.pieces : undefined}>
-          <input className="input" inputMode="numeric" value={draft.pieces} onChange={(e) => set({ pieces: e.target.value })} />
-        </Field>
-        {withReason && (
-          <Field label="Motivo" error={tried ? errors.reason : undefined}>
-            <textarea className="input min-h-20" value={draft.reason} onChange={(e) => set({ reason: e.target.value })} />
-          </Field>
-        )}
-      </div>
-      {mutation.isError && (
-        <div className="mt-3">
-          <Alert tone="bad">{errorMessage(mutation.error)}</Alert>
-        </div>
-      )}
-    </Modal>
-  )
-}
-
-function VerifyModal({ orderId, line, discs, onClose }: { orderId: string; line: LineAssessmentApi; discs: DiscApi[]; onClose: () => void }) {
-  const mutation = useVerifyProcedure()
-  return (
-    <DiscPiecesModal
-      title={`Verificar ${line.workType}`}
-      intro={`Pedidas ${line.requested}, válidas hasta ahora ${line.valid}. Cada disco se confirma por separado.`}
-      discs={discs}
-      pieces={suggestedPieces(line)}
-      withReason={false}
-      mutation={mutation}
-      save={(d) => mutation.mutate({ orderId, procedureId: line.procedureId, discId: d.discId, pieces: +d.pieces }, { onSuccess: onClose })}
-      onClose={onClose}
-    />
-  )
-}
-
-function ReprocessModal({
-  orderId,
-  line,
-  v,
-  discs,
-  onClose,
-}: {
-  orderId: string
-  line: LineAssessmentApi
-  v: VerificationApi
-  discs: DiscApi[]
-  onClose: () => void
-}) {
-  const mutation = useRegisterReprocess()
-  return (
-    <DiscPiecesModal
-      title={`Reproceso de ${line.workType}`}
-      intro="Piezas que se volvieron a fresar de este fresado. Suman a las piezas físicas, no a las válidas. Puede ser con otro disco."
-      discs={discs}
-      pieces={1}
-      withReason
-      mutation={mutation}
-      save={(d) =>
-        mutation.mutate(
-          { orderId, procedureId: line.procedureId, originalVerificationId: v.id, discId: d.discId, pieces: +d.pieces, reason: d.reason },
-          { onSuccess: onClose },
-        )
-      }
-      onClose={onClose}
-    />
-  )
-}
-
-/** Motivo obligatorio; lo revertido queda marcado y deja de contar. */
-function RevertModal({
-  title,
-  intro,
-  mutation,
-  save,
-  onClose,
-}: {
-  title: string
-  intro: string
-  mutation: Pick<UseMutationResult<unknown, Error, never>, 'isPending' | 'isError' | 'error' | 'reset'>
-  save: (reason: string) => void
-  onClose: () => void
-}) {
-  const [reason, setReason] = useState('')
-  const [tried, setTried] = useState(false)
-  const error = reasonError(reason)
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={title}
-      footer={
-        <>
-          <Button onClick={onClose}>Cancelar</Button>
-          <Button variant="danger" loading={mutation.isPending} disabled={mutation.isPending} onClick={() => (setTried(true), !error && save(reason))}>
-            Revertir
-          </Button>
-        </>
-      }
-    >
-      <p className="mb-3 text-sm text-ink-2">{intro}</p>
-      <Field label="Motivo" error={tried ? (error ?? undefined) : undefined}>
-        <textarea className="input min-h-20" value={reason} onChange={(e) => (setReason(e.target.value), mutation.reset())} />
-      </Field>
-      {mutation.isError && (
-        <div className="mt-3">
-          <Alert tone="bad">{errorMessage(mutation.error)}</Alert>
-        </div>
-      )}
-    </Modal>
-  )
-}
-
-function RevertVerificationModal({ orderId, id, title, onClose }: { orderId: string; id: string; title: string; onClose: () => void }) {
-  const mutation = useRevertVerification()
-  return (
-    <RevertModal
-      title={title}
-      intro="La verificación queda marcada y deja de contar. Si tiene reprocesos, también se revierten. Para corregir, confirma de nuevo."
-      mutation={mutation}
-      save={(reason) => mutation.mutate({ orderId, id, reason }, { onSuccess: onClose })}
-      onClose={onClose}
-    />
-  )
-}
-
-function RevertReprocessModal({ orderId, id, title, onClose }: { orderId: string; id: string; title: string; onClose: () => void }) {
-  const mutation = useRevertReprocess()
-  return (
-    <RevertModal
-      title={title}
-      intro="El reproceso queda marcado y deja de contar en las piezas físicas."
-      mutation={mutation}
-      save={(reason) => mutation.mutate({ orderId, id, reason }, { onSuccess: onClose })}
-      onClose={onClose}
-    />
   )
 }

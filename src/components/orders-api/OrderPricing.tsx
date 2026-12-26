@@ -2,17 +2,17 @@
 // Lo ven Camila y Leidy; el técnico del laboratorio no entra a esta ficha. Las dos cotizan y corrigen la cantidad que se
 // cobra, nunca el precio, que sale del catálogo el día en que se pidió. El descuento es solo de Camila.
 import { useState } from 'react'
-import { MessageSquare, Pencil, Tag, Trash2 } from 'lucide-react'
+import { Pencil, Tag, Trash2 } from 'lucide-react'
 import { useIsAdmin } from '../../auth/role'
 import { useApp } from '../../store/store'
-import { Alert, Badge, Button, Card, Field, Modal } from '../ui'
+import { Alert, Button, Card, Field, Modal } from '../ui'
 import { errorMessage } from '../QueryState'
 import { discountBody, pricingNotice, unitsValue, workPriceText, type DiscountErrors } from '../../domain/orderPriceApi'
 import { formatPrice } from '../../domain/productsApi'
-import { QuoteAnswerModal, QuoteValueModal } from './QuoteModals'
+import { WorkQuote } from './WorkQuote'
 import { useRemoveDiscount, useSetDiscount, useSetUnits, type OrderApi, type ProcedureApi } from '../../services/queries/orders'
 
-type Editing = { kind: 'discount' } | { kind: 'units' | 'quote' | 'answer'; work: ProcedureApi }
+type Editing = { kind: 'discount' } | { kind: 'units'; work: ProcedureApi }
 
 export function OrderPricing({ o }: { o: OrderApi }) {
   const isAdmin = useIsAdmin()
@@ -48,7 +48,7 @@ export function OrderPricing({ o }: { o: OrderApi }) {
                     )}
                   </span>
                 )}
-                {p.quote && <QuoteActions p={p} canEdit={canEdit} onEdit={(kind) => setEditing({ kind, work: p })} />}
+                <WorkQuote o={o} work={p} />
               </li>
             ))}
           </ul>
@@ -78,38 +78,7 @@ export function OrderPricing({ o }: { o: OrderApi }) {
       </Card>
       {editing?.kind === 'discount' && <DiscountModal o={o} onClose={close} />}
       {editing?.kind === 'units' && <UnitsModal o={o} work={editing.work} onClose={close} />}
-      {editing?.kind === 'quote' && editing.work.quote && <QuoteValueModal o={o} work={editing.work} status={editing.work.quote} onClose={close} />}
-      {editing?.kind === 'answer' && <QuoteAnswerModal o={o} work={editing.work} onClose={close} />}
     </div>
-  )
-}
-
-/** En qué va la cotización de un trabajo y lo que se puede hacer con ella. */
-function QuoteActions({ p, canEdit, onEdit }: { p: ProcedureApi; canEdit: boolean; onEdit: (kind: 'quote' | 'answer') => void }) {
-  const waiting = p.quote === 'AWAITING_ANSWER'
-  return (
-    <span className="flex w-full flex-wrap items-center justify-end gap-2">
-      {waiting && <Badge tone="warn">Esperando respuesta</Badge>}
-      {p.quote === 'ACCEPTED' && <Badge tone="ok">Cotización aceptada</Badge>}
-      {canEdit && (
-        <>
-          <Button
-            size="sm"
-            variant={p.quote === 'NEEDS_VALUE' ? undefined : 'ghost'}
-            icon={Tag}
-            onClick={() => onEdit('quote')}
-            aria-label={`${p.quote === 'NEEDS_VALUE' ? 'Cotizar' : 'Cambiar valor de'} ${p.workType}`}
-          >
-            {p.quote === 'NEEDS_VALUE' ? 'Cotizar' : 'Cambiar valor'}
-          </Button>
-          {waiting && (
-            <Button size="sm" icon={MessageSquare} onClick={() => onEdit('answer')} aria-label={`Anotar respuesta de ${p.workType}`}>
-              Anotar respuesta
-            </Button>
-          )}
-        </>
-      )}
-    </span>
   )
 }
 

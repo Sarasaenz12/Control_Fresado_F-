@@ -837,6 +837,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{orderId}/procedures/{procedureId}/milling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma de una vez todos los discos con que se fresó un procedimiento, con la fecha de fresado y las observaciones (todos o ninguno) */
+        post: operations["VerificationController_verifyMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{orderId}/procedures/{procedureId}/reprocess-milling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra de una vez un reproceso hecho con uno o varios discos (todos o ninguno) */
+        post: operations["VerificationController_registerReprocessMilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders/{orderId}/procedures/{procedureId}/reprocesses": {
         parameters: {
             query?: never;
@@ -3219,6 +3253,71 @@ export interface operations {
                     /** Format: uuid */
                     discId: string;
                     pieces: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerificationController_verifyMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                procedureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    entries: {
+                        /** Format: uuid */
+                        discId: string;
+                        pieces: number;
+                    }[];
+                    milledOn?: string | null;
+                    notes?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerificationController_registerReprocessMilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                procedureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    originalVerificationId: string;
+                    reason: string;
+                    entries: {
+                        /** Format: uuid */
+                        discId: string;
+                        pieces: number;
+                    }[];
                 };
             };
         };

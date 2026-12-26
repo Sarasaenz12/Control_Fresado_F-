@@ -13,7 +13,7 @@ type Tab = 'general' | 'procedimientos' | 'verificacion' | 'documentos' | 'discr
 
 /** En modo API la ficha sale del servidor; en local, del almacén del prototipo. */
 export function OrderDetail(props: { id: string; tab?: string }) {
-  return USE_API ? <OrderDetailFromApi id={props.id} /> : <OrderDetailLocal {...props} />
+  return USE_API ? <OrderDetailFromApi {...props} /> : <OrderDetailLocal {...props} />
 }
 
 function OrderDetailLocal({ id, tab: initialTab }: { id: string; tab?: string }) {

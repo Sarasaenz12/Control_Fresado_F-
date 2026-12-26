@@ -63,7 +63,7 @@ function server({ fail, works = ['p1', 'p2', 'p3'], cancelled = false }: { fail?
 const open = () =>
   renderWithQueries(
     <SessionContext.Provider value={{ id: 'u3', name: 'Leidy', email: 'l@lab.test', role: 'RECEPTION' }}>
-      <OrderDetailFromApi id="o1" />
+      <OrderDetailFromApi id="o1" tab="procedimientos" />
     </SessionContext.Provider>,
   )
 // La tabla y las tarjetas del celular traen el mismo botón: se usa el primero.

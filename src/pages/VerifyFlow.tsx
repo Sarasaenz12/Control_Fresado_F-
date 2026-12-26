@@ -10,14 +10,14 @@ import { diffLabel, isMillable } from '../domain/rules'
 import { today } from '../domain/labels'
 import { discLabelById } from '../domain/inventory'
 import { assessVerification, remainingQty, type VerifyEntry, type VerifyMode } from '../domain/verification'
-import { OrderDetailFromApi } from '../components/orders-api'
+import { VerifyFromApi } from '../components/orders-api'
 import { USE_API } from '../services/dataSource'
 
 const STEPS = ['Orden', 'Procedimiento', 'Cantidades y discos', 'Resumen']
 
-/** En modo API se verifica desde la ficha de la orden, contra el servidor; en local, con este asistente. */
+/** En modo API se verifica contra el servidor; en local, con este asistente. */
 export function VerifyFlow(props: { orderId: string; lineId?: string }) {
-  return USE_API ? <OrderDetailFromApi id={props.orderId} /> : <VerifyFlowLocal {...props} />
+  return USE_API ? <VerifyFromApi {...props} /> : <VerifyFlowLocal {...props} />
 }
 
 function VerifyFlowLocal({ orderId, lineId }: { orderId: string; lineId?: string }) {

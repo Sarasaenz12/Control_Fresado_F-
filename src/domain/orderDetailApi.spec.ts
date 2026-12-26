@@ -4,14 +4,14 @@ import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, auth
 const p = (pieces: number, authorization: 'AUTHORIZED' | 'PENDING_QUOTE' | 'REJECTED') => ({ pieces, authorization })
 
 describe('procedureSummary', () => {
-  it('piezas pedidas, que cuentan (sin rechazadas), en cotización y rechazadas', () => {
+  it('piezas pedidas, autorizadas, en cotización y rechazadas', () => {
     expect(procedureSummary([p(2, 'AUTHORIZED'), p(3, 'PENDING_QUOTE'), p(1, 'REJECTED')])).toEqual({
       requested: 6,
-      countable: 5,
+      authorized: 2,
       quoting: 3,
       rejected: 1,
     })
-    expect(procedureSummary([])).toEqual({ requested: 0, countable: 0, quoting: 0, rejected: 0 })
+    expect(procedureSummary([])).toEqual({ requested: 0, authorized: 0, quoting: 0, rejected: 0 })
   })
 })
 
