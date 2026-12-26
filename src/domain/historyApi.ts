@@ -8,6 +8,7 @@ import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type 
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
 import { DISC_STATUS_API_LABEL } from './discsApi'
+import { AREA_LABEL, type OrderAreaApi } from './orderListApi'
 import { RETURN_OUTCOME_LABEL, type ReturnOutcome } from './returnDraft'
 import { fdate } from './labels'
 
@@ -16,6 +17,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   DISC_NUMBER_ASSIGNED: 'Número de disco asignado',
   DISC_NUMBER_CORRECTED: 'Número de disco corregido',
   DISC_HISTORICAL_CODE_SET: 'Código histórico registrado',
+  DISC_HISTORICAL_REGISTERED: 'Disco histórico registrado',
   DISC_DELIVERED: 'Disco entregado',
   DISC_RETURNED: 'Disco devuelto',
   INTAKE_CREATED: 'Ingreso de discos',
@@ -150,6 +152,20 @@ function withDiscrepancy(s: Snapshot): Snapshot {
 /** Nombre de cada usuario por su id, para leer a quién se entregó un disco. */
 export type UserNames = Record<string, string>
 
+/** Registro de un disco histórico: lo que se anotó, en palabras; lo que no se conocía no se lista. */
+function withHistoricalDisc(s: Snapshot): Snapshot {
+  if (!s || !('deliveredOn' in s)) return s
+  const { historicalCode, area, deliveredOn, endedOn, notes, ...rest } = s
+  const known: [string, unknown][] = [
+    ['código histórico', historicalCode],
+    ['área', AREA_LABEL[area as OrderAreaApi] ?? area],
+    ['fecha de entrega', deliveredOn && fdate(deliveredOn as string)],
+    ['fecha final', endedOn && fdate(endedOn as string)],
+    ['observaciones', notes],
+  ]
+  return { ...rest, ...Object.fromEntries(known.filter(([, v]) => v)) }
+}
+
 /**
  * Entrega y devolución de un disco: estado, a quién se entregó, resultado y fecha final en palabras. Quién entregó no se
  * repite (es el autor de la entrada) y nunca se muestra un identificador interno.
@@ -240,7 +256,7 @@ function withClient(s: Snapshot): Snapshot {
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
 export function auditChanges(entry: { entity?: string; before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
   const read = (s: Snapshot) =>
-    entry.entity === 'Client' ? withClient(s) : withOrder(withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)))
+    entry.entity === 'Client' ? withClient(s) : withOrder(withProduct(withDiscMovement(withHistoricalDisc(withDiscrepancy(withDiscNumber(s))), names)))
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]

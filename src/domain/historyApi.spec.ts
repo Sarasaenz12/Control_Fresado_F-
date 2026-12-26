@@ -42,6 +42,21 @@ describe('nombres', () => {
 })
 
 describe('auditChanges', () => {
+  it('un disco histórico se lee en palabras, sin lo que no se conocía', () => {
+    const after = {
+      series: 'NUMERIC',
+      sequence: 160,
+      historicalCode: null,
+      status: 'RETIRED',
+      area: 'LAB',
+      deliveredOn: '2026-10-01',
+      endedOn: null,
+      notes: null,
+    }
+    const changes = Object.fromEntries(auditChanges({ before: null, after }).map((c) => [c.field, c.after]))
+    expect(changes).toEqual({ número: '#160', estado: 'Retirado', área: 'Laboratorio', 'fecha de entrega': '01/10/2026' })
+  })
+
   it('lista solo los campos que cambiaron, con su valor anterior y el nuevo', () => {
     expect(auditChanges({ before: { status: 'AVAILABLE', number: '#228' }, after: { status: 'IN_USE', number: '#228' } })).toEqual([
       { field: 'estado', before: 'Disponible', after: 'En uso' },

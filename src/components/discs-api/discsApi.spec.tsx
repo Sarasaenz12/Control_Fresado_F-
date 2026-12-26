@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
-import { DiscDetailFromApi, DiscListFromApi } from '.'
+import { DiscDetailFromApi, DiscListFromApi, HistoricalDiscModal } from '.'
 
 const toast = vi.fn()
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
@@ -97,6 +97,7 @@ describe('DiscListFromApi', () => {
 
 describe('DiscDetailFromApi', () => {
   const history = {
+    historical: null,
     intake: { id: 'i1', supplier: 'Proveedor Demo', invoiceNumber: 'FV-10', date: '2026-12-01' },
     uses: [
       { deliveredAt: '2026-12-15T14:00:00.000Z', recipient: 'Edgar', deliveredBy: 'Camila', endedOn: null, outcome: null, returnedBy: null },
@@ -126,7 +127,10 @@ describe('DiscDetailFromApi', () => {
     const { user } = renderWithQueries(<DiscDetailFromApi id="d1" />)
     expect(await screen.findByRole('heading', { name: /#228/ })).toBeInTheDocument()
     expect(screen.getByText(/código histórico ZR-00175/)).toBeInTheDocument()
-    expect(await screen.findByText('Proveedor Demo')).toBeInTheDocument()
+    const life = within(await screen.findByRole('list', { name: 'Ciclo de vida' }))
+    expect(life.getByText('Proveedor Demo')).toBeInTheDocument()
+    expect(life.getByText('En uso')).toBeInTheDocument()
+    expect(screen.getByText('En bodega: 1 día')).toBeInTheDocument()
     expect(screen.getByText('FV-10')).toBeInTheDocument()
     expect(screen.getByText('Sigue en uso')).toBeInTheDocument()
     expect(screen.getByText(/Devuelto el .* · Reutilizable · registró Camila/)).toBeInTheDocument()
@@ -173,9 +177,150 @@ describe('DiscDetailFromApi', () => {
     expect(screen.queryByRole('button', { name: 'Registrar devolución' })).toBeNull()
   })
 
+  it('muestra las características de su referencia', async () => {
+    server({
+      'GET /api/discs/d1': disc('d1', '#228', 'IN_USE'),
+      'GET /api/discs/d1/history': history,
+      'GET /api/discs/d1/milling': { verifications: [], reprocesses: [] },
+      'GET /api/inventory/references/r1': {
+        id: 'r1',
+        name: '98×18 A2',
+        material: 'Zirconio',
+        brand: 'Aidite',
+        discType: 'ST',
+        color: 'A2',
+        diameter: 98,
+        height: 18,
+        code: 'Z-1',
+      },
+    })
+    renderWithQueries(<DiscDetailFromApi id="d1" />)
+    const specs = (await screen.findByText('Material')).closest('dl')!
+    expect([...specs.querySelectorAll('dd')].map((x) => x.textContent)).toEqual(['Zirconio', 'Aidite', 'ST', 'A2', '98 mm', '18 mm', 'Z-1'])
+  })
+
+  it('un disco histórico dice lo que se conoce y lo que no', async () => {
+    server({
+      'GET /api/discs/d3': disc('d3', '#160', 'RETIRED'),
+      'GET /api/discs/d3/history': {
+        intake: null,
+        historical: { area: 'CLINIC', deliveredOn: '2026-10-01', endedOn: null, notes: 'Estaba en la fresadora' },
+        uses: [],
+      },
+      'GET /api/discs/d3/milling': { verifications: [], reprocesses: [] },
+    })
+    renderWithQueries(<DiscDetailFromApi id="d3" />)
+    expect(await screen.findByText('Se usó antes de Vantia')).toBeInTheDocument()
+    const about = (label: string) => screen.getAllByText(label).find((e) => e.tagName === 'DT')?.nextElementSibling?.textContent
+    expect(about('Compra')).toBe('No documentada')
+    expect(about('Área')).toBe('Clínica')
+    expect(about('Entrega')).toMatch(/2026/)
+    expect(about('Fecha final')).toBe('No se conoce')
+    expect(about('Observaciones')).toBe('Estaba en la fresadora')
+  })
+
   it('un disco que no existe muestra el error', async () => {
     server({})
     renderWithQueries(<DiscDetailFromApi id="nope" />)
     expect(await screen.findByText('No existe.')).toBeInTheDocument()
+  })
+})
+
+describe('HistoricalDiscModal', () => {
+  const zr = { id: 'r1', name: '98×18 A2', material: 'Zirconio', brand: 'Aidite', discType: 'ST' }
+
+  it('pide lo que falta y registra el disco sin inventar fechas', async () => {
+    const fetchMock = server({ 'GET /api/inventory/references': [zr], 'POST /api/discs/historical': disc('d9', '#160', 'RETIRED') })
+    const onClose = vi.fn()
+    const { user } = renderWithQueries(<HistoricalDiscModal onClose={onClose} />)
+    const save = screen.getByRole('button', { name: 'Registrar disco' })
+    await user.click(save)
+    expect(screen.getByText('Escribe el número o el código que tiene el disco.')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([r]) => r.method === 'POST')).toBe(false)
+
+    let sent: unknown
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (req) => {
+      if (req.method === 'POST') sent = await req.clone().json()
+      return answer(req)
+    })
+    await user.type(screen.getByLabelText('Número o código'), '160')
+    await screen.findByRole('option', { name: '98×18 A2 · Zirconio · Aidite · ST' })
+    await user.selectOptions(screen.getByLabelText('Referencia'), 'r1')
+    await user.selectOptions(screen.getByLabelText('Área'), 'LAB')
+    expect(screen.queryByLabelText('Fecha final, si se conoce')).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Estado'), 'RETIRED')
+    expect(screen.getByLabelText('Fecha final, si se conoce')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Observaciones'), 'Sin factura')
+    await user.click(save)
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(sent).toEqual({
+      number: { series: 'NUMERIC', sequence: 160 },
+      code: null,
+      referenceId: 'r1',
+      area: 'LAB',
+      status: 'RETIRED',
+      deliveredOn: null,
+      endedOn: null,
+      notes: 'Sin factura',
+    })
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Disco #160 registrado' }))
+    expect(location.hash).toContain('/discos/d9')
+  })
+
+  it('si el número ya existe muestra el motivo y no cierra', async () => {
+    server({
+      'GET /api/inventory/references': [zr],
+      'POST /api/discs/historical': json(409, { status: 409, code: 'NUMBER_TAKEN', message: 'Ese número ya es de otro disco.' }),
+    })
+    const onClose = vi.fn()
+    const { user } = renderWithQueries(<HistoricalDiscModal onClose={onClose} />)
+    await user.type(screen.getByLabelText('Número o código'), '160')
+    await screen.findByRole('option', { name: /Aidite/ })
+    await user.selectOptions(screen.getByLabelText('Referencia'), 'r1')
+    await user.selectOptions(screen.getByLabelText('Área'), 'CLINIC')
+    await user.click(screen.getByRole('button', { name: 'Registrar disco' }))
+    expect(await screen.findByText('Ese número ya es de otro disco.')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('una referencia que no está se crea ahí mismo y queda elegida', async () => {
+    const options = (id: string, name: string) => [{ id, name, active: true }]
+    const routes: Record<string, unknown> = {
+      'GET /api/inventory/references': [],
+      'GET /api/inventory/catalogs/materials': options('m', 'Zirconio'),
+      'GET /api/inventory/catalogs/brands': options('b', 'Aidite'),
+      'GET /api/inventory/catalogs/disc-types': options('t', 'ST'),
+      'GET /api/inventory/catalogs/colors': options('c', 'A2'),
+      'POST /api/inventory/references': zr,
+    }
+    const fetchMock = server(routes)
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (req) => {
+      const res = await answer(req)
+      if (req.method === 'POST') routes['GET /api/inventory/references'] = [zr]
+      return res
+    })
+    const { user } = renderWithQueries(<HistoricalDiscModal onClose={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'No está: crear la referencia' }))
+    for (const [label, id] of [
+      ['Material', 'm'],
+      ['Marca', 'b'],
+      ['Tipo de disco', 't'],
+      ['Color', 'c'],
+    ]) {
+      await vi.waitFor(() => expect(within(screen.getByLabelText(label)).getAllByRole('option').length).toBeGreaterThan(1))
+      await user.selectOptions(screen.getByLabelText(label), id)
+    }
+    const dialog = within(screen.getAllByRole('dialog').at(-1)!)
+    const fill = async (name: RegExp, value: string) => {
+      const input = dialog.getByLabelText(name)
+      await user.clear(input)
+      await user.type(input, value)
+    }
+    await fill(/Diámetro/, '98')
+    await fill(/Altura/, '18')
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }))
+    await vi.waitFor(() => expect(screen.getByLabelText('Referencia')).toHaveValue('r1'))
   })
 })

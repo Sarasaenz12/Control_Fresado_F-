@@ -1,8 +1,8 @@
 // ===== Ficha de un disco, desde el servidor =====
 // Qué es (número, referencia, estado), de dónde salió (proveedor y factura), por qué manos pasó (entregas y
 // devoluciones) y qué se fresó con él (verificaciones y reprocesos, con su orden). Lo revertido se ve tachado y no suma.
-import { useState } from 'react'
-import { ClipboardList, FileText, History, ListChecks, PencilLine, Undo2 } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { ClipboardList, FileText, History, ListChecks, PencilLine, Route, Undo2 } from 'lucide-react'
 import { go, useApp } from '../../store/store'
 import { BackButton, Badge, Button, Card, DataTable, Stat, cx } from '../ui'
 import { QueryState } from '../QueryState'
@@ -10,10 +10,13 @@ import { ReturnFormApi } from '../inventory-api'
 import { fdate, fdatetime, plural, today } from '../../domain/labels'
 import { RETURN_OUTCOME_LABEL, returnSummary } from '../../domain/returnDraft'
 import { DISC_STATUS_API_LABEL, DISC_STATUS_API_TONE, discMillingStats, discTitle, periodDuration, periodsOfUse, type UsePeriod } from '../../domain/discsApi'
-import { useDiscAuditQuery, useDiscHistoryQuery, useDiscQuery, type DiscApi, type DiscUseApi } from '../../services/queries/discs'
+import { useDiscAuditQuery, useDiscHistoryQuery, useDiscQuery, type DiscApi, type DiscHistoryApi, type DiscUseApi } from '../../services/queries/discs'
 import { parseDiscNumber } from '../../domain/numberCorrection'
 import { AuditEntry } from '../history-api/AuditEntry'
 import { CorrectNumberModal } from './CorrectNumberModal'
+import { DiscLifecycle } from './DiscLifecycle'
+import { DiscSpecs } from './DiscSpecs'
+import { AREA_LABEL } from '../../domain/orderListApi'
 import { useDiscMillingQuery, type DiscMillingApi } from '../../services/queries/verification'
 
 type MillingRow = (DiscMillingApi['verifications'][number] | DiscMillingApi['reprocesses'][number]) & { kind: 'Fresado' | 'Reproceso'; at: string }
@@ -77,6 +80,7 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
             )}
           </div>
         </div>
+        <DiscSpecs referenceId={d.referenceId} />
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Fresados vigentes" value={st?.jobs ?? '—'} />
           <Stat label="Piezas válidas" value={st?.pieces ?? '—'} />
@@ -85,19 +89,16 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
         </div>
       </div>
 
+      <Card title="Ciclo de vida" icon={Route} className="mb-4">
+        <QueryState query={history} loadingLabel="Cargando ciclo de vida…">
+          {(h) => <DiscLifecycle disc={d} history={h} />}
+        </QueryState>
+      </Card>
+
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <Card title="Ingreso" icon={FileText}>
           <QueryState query={history} loadingLabel="Cargando ingreso…">
-            {(h) => (
-              <dl className="grid grid-cols-2 gap-2 text-sm">
-                <dt className="text-ink-3">Proveedor</dt>
-                <dd>{h.intake.supplier}</dd>
-                <dt className="text-ink-3">Factura</dt>
-                <dd>{h.intake.invoiceNumber}</dd>
-                <dt className="text-ink-3">Fecha</dt>
-                <dd>{fdate(h.intake.date)}</dd>
-              </dl>
-            )}
+            {(h) => <Origin history={h} />}
           </QueryState>
         </Card>
         <Card title="Periodos de uso" icon={History}>
@@ -105,8 +106,8 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
             query={history}
             isEmpty={(h) => !h.uses.length}
             loadingLabel="Cargando entregas…"
-            emptyTitle="Aún no se ha entregado"
-            emptyBody="Se entrega desde Inventario, con su número ya asignado."
+            emptyTitle={history.data?.historical ? 'Se usó antes de Vantia' : 'Aún no se ha entregado'}
+            emptyBody={history.data?.historical ? 'Lo que se conoce está en «Ingreso».' : 'Se entrega desde Inventario, con su número ya asignado.'}
           >
             {(h) => {
               // Un disco reutilizable vuelve a disponible con el mismo número: cada entrega abre un periodo nuevo (P4).
@@ -201,6 +202,36 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
         }}
       />
     </>
+  )
+}
+
+const NOT_KNOWN = 'No se conoce'
+
+/** La compra de la que salió o, si es un disco histórico, lo que se anotó al registrarlo. */
+function Origin({ history: { intake, historical } }: { history: DiscHistoryApi }) {
+  const day = (iso: string | null) => (iso ? fdate(iso) : NOT_KNOWN)
+  const rows = intake
+    ? [
+        ['Proveedor', intake.supplier],
+        ['Factura', intake.invoiceNumber],
+        ['Fecha', fdate(intake.date)],
+      ]
+    : [
+        ['Compra', 'No documentada'],
+        ['Área', historical ? AREA_LABEL[historical.area] : NOT_KNOWN],
+        ['Entrega', day(historical?.deliveredOn ?? null)],
+        ['Fecha final', day(historical?.endedOn ?? null)],
+        ['Observaciones', historical?.notes ?? '—'],
+      ]
+  return (
+    <dl className="grid grid-cols-2 gap-2 text-sm">
+      {rows.map(([label, value]) => (
+        <Fragment key={label}>
+          <dt className="text-ink-3">{label}</dt>
+          <dd>{value}</dd>
+        </Fragment>
+      ))}
+    </dl>
   )
 }
 

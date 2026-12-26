@@ -160,3 +160,55 @@ export function periodDuration(days: number, ongoing: boolean) {
   const n = `${days} ${days === 1 ? 'día' : 'días'}`
   return ongoing ? `lleva ${n}` : n
 }
+
+// ---------- Ciclo de vida ----------
+
+interface LifeSource {
+  intake: { supplier: string; date: string } | null
+  historical: { deliveredOn: string | null; endedOn: string | null } | null
+  /** Los más recientes primero. */
+  uses: { deliveredAt: string; recipient: string; endedOn: string | null }[]
+}
+
+export interface LifeStep {
+  title: string
+  /** Día local; null = no aplica o no se conoce. */
+  date: string | null
+  text: string
+  done: boolean
+}
+
+/** Ingreso → número → entrega → final. Con varios usos, la entrega y el final son los del último. */
+export function lifeSteps(d: Pick<DiscLike, 'number' | 'historicalCode' | 'status'>, { intake, historical, uses }: LifeSource): LifeStep[] {
+  const use = uses[0]
+  const out = d.status !== 'AVAILABLE'
+  const over = d.status === 'RETIRED' || d.status === 'DELETED'
+  const deliveredOn = use ? localDay(use.deliveredAt) : (historical?.deliveredOn ?? null)
+  const endedOn = use ? use.endedOn : (historical?.endedOn ?? null)
+  const delivered = () => {
+    if (use) return `A ${use.recipient}`
+    return historical ? 'Antes de usar Vantia' : 'En bodega'
+  }
+  const finished = () => {
+    if (over) return endedOn ? 'No admite más trabajos' : 'Fecha no registrada'
+    if (out) return 'En uso'
+    return endedOn ? 'Volvió a disponible' : 'Pendiente'
+  }
+  return [
+    { title: 'Ingreso', date: intake?.date ?? null, text: intake?.supplier ?? 'No documentado', done: intake !== null },
+    { title: 'Número', date: null, text: d.number ?? d.historicalCode ?? 'Sin asignar', done: d.number !== null || d.historicalCode !== null },
+    { title: 'Entrega', date: deliveredOn, text: delivered(), done: out || !!use || !!historical },
+    {
+      title: over ? DISC_STATUS_API_LABEL[d.status] : 'Fin de uso',
+      date: endedOn,
+      text: finished(),
+      done: over,
+    },
+  ]
+}
+
+/** Días en bodega, del ingreso a la primera entrega (o a hoy si no ha salido); null si no se conoce el ingreso. */
+export function storeDays({ intake, uses }: LifeSource, today: string): number | null {
+  const first = uses.at(-1)
+  return intake && daysBetween(intake.date, first ? localDay(first.deliveredAt) : today)
+}
