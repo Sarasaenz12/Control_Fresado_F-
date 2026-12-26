@@ -15,6 +15,7 @@ const work = (id: string, workType: string, over: Partial<ProcedureApi> = {}): P
   color: null,
   authorization: 'AUTHORIZED',
   price: { status: 'PRICED', units: 3, unitPrice: 100000, amount: 300000 },
+  quote: null,
   ...over,
 })
 

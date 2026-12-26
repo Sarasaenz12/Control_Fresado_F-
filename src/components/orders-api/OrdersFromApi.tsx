@@ -92,7 +92,7 @@ export function OrdersFromApi({ clientId, stage }: { clientId?: string; stage?: 
         />
         <label className="flex items-center gap-2 text-sm touch:min-h-10">
           <input type="checkbox" checked={q.pendingQuote} onChange={(e) => set({ pendingQuote: e.target.checked })} className="check" />
-          Con cotización pendiente
+          Por cotizar
         </label>
         <Select
           aria-label="Orden"

@@ -16,6 +16,7 @@ const proc = (id: string, workType: string, pieces: number, authorization = 'AUT
   color: null,
   authorization,
   price: { status: 'NO_PRICE', units: pieces, unitPrice: null, amount: null },
+  quote: null,
   ...extra,
 })
 const base = () => ({

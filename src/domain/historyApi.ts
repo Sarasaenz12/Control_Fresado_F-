@@ -2,6 +2,7 @@
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
 import { CLIENT_TYPE_LABEL, type ClientTypeApi } from './clientsApi'
+import { QUOTE_ANSWER_LABEL, type QuoteAnswerApi } from './quoteApi'
 import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type ProductCategoryApi } from './productsApi'
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
@@ -43,6 +44,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_WORK_ADDED: 'Trabajo agregado',
   ORDER_WORK_EDITED: 'Trabajo cambiado',
   ORDER_WORK_REMOVED: 'Trabajo quitado',
+  ORDER_QUOTE_VALUED: 'Valor de la cotización',
+  ORDER_QUOTE_ANSWERED: 'Respuesta de la cotización',
   ORDER_UNITS_CHANGED: 'Cantidad a cobrar corregida',
   ORDER_DISCOUNT_CHANGED: 'Descuento cambiado',
   ORDER_CLIENT_CHANGED: 'Orden unida a un cliente',
@@ -188,10 +191,17 @@ function withProduct(s: Snapshot): Snapshot {
   return Object.fromEntries(Object.entries(rest).map(([f, v]) => [`${PRODUCT_FIELD_LABEL[f] ?? f} (${audienceLabel(audience)})`, read(f, v)]))
 }
 
+/** «Aceptada por el cliente ($900.000)», el valor solo, o que todavía no tiene. */
+function quoteText({ quote, answer }: NonNullable<Snapshot>): string {
+  const value = typeof quote === 'number' ? formatPrice(quote) : 'Sin valor'
+  return answer ? `${QUOTE_ANSWER_LABEL[answer as QuoteAnswerApi]} (${value})` : value
+}
+
 /** Trabajo (con su cobro), descuento, técnico y cliente de una orden: su ficha se dice en palabras, no con el código interno. */
 function withOrder(s: Snapshot): Snapshot {
   if (s && typeof s.work === 'string') {
     // La cantidad dice de qué trabajo es: como el trabajo no cambió, no saldría en la entrada.
+    if ('quote' in s) return { [`cotización de «${s.work}»`]: quoteText(s) }
     if ('units' in s) return { [`cantidad de «${s.work}»`]: s.units }
     return { trabajo: s.work, ...(typeof s.unitPrice === 'number' && { precio: formatPrice(s.unitPrice) }) }
   }

@@ -7,7 +7,7 @@ const pricing = { subtotal: 300000, prime: 0, discount: null, total: 300000, toQ
 describe('workPriceText', () => {
   it('muestra la cuenta, y dice cuando no hay valor', () => {
     expect(workPriceText(price)).toBe('3 × $100.000 = $300.000')
-    expect(workPriceText({ ...price, status: 'TO_QUOTE', amount: null })).toBe('A cotizar')
+    expect(workPriceText({ ...price, status: 'TO_QUOTE', unitPrice: null, amount: null })).toBe('A cotizar')
     expect(workPriceText({ ...price, status: 'NO_PRICE', unitPrice: null, amount: null })).toBe('Sin precio')
   })
 })
@@ -15,9 +15,9 @@ describe('workPriceText', () => {
 describe('pricingNotice', () => {
   it('avisa cuando el total todavía no es el definitivo', () => {
     expect(pricingNotice(pricing)).toBeNull()
-    expect(pricingNotice({ ...pricing, toQuote: 1 })).toBe('Falta cotizar 1 trabajo: el total puede cambiar.')
+    expect(pricingNotice({ ...pricing, toQuote: 1 })).toBe('1 trabajo espera cotización y no está sumado: el total puede cambiar.')
     expect(pricingNotice({ ...pricing, toQuote: 2, unpriced: 1 })).toBe(
-      'Falta cotizar 2 trabajos: el total puede cambiar. 1 trabajo no tiene precio y no está sumado.',
+      '2 trabajos esperan cotización y no están sumados: el total puede cambiar. 1 trabajo no tiene precio y no está sumado.',
     )
   })
 })

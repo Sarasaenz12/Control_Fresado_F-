@@ -8,6 +8,7 @@ import type { CreateOrderBody, WorkBody } from '../../domain/manualOrderApi'
 import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams } from '../../domain/orderListApi'
 import type { ProductionStateApi } from '../../domain/productionBoardApi'
 import type { AuthorizationApi } from '../../domain/orderDetailApi'
+import type { QuoteAnswerBody, QuoteStatusApi, QuoteValueBody } from '../../domain/quoteApi'
 import type { DiscountBody, OrderPricingApi, WorkPriceApi } from '../../domain/orderPriceApi'
 
 export interface ProcedureApi {
@@ -20,6 +21,8 @@ export interface ProcedureApi {
   color: string | null
   authorization: AuthorizationApi
   price: WorkPriceApi
+  /** En qué va su cotización; null = no se cotiza. */
+  quote: QuoteStatusApi | null
 }
 
 export interface OrderApi {
@@ -170,6 +173,28 @@ export const setUnits = ({ id, procedureId, units }: { id: string; procedureId: 
   api.unwrap<OrderApi>(
     api.client.PUT('/api/orders/{id}/procedures/{procedureId}/units', { params: { path: { id, procedureId } }, body: { units } } as never) as never,
   )
+
+interface QuotedWork<B> {
+  id: string
+  procedureId: string
+  body: B
+}
+
+export const setQuote = ({ id, procedureId, body }: QuotedWork<QuoteValueBody>): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(
+    api.client.PUT('/api/orders/{orderId}/procedures/{procedureId}/quote', { params: { path: { orderId: id, procedureId } }, body } as never) as never,
+  )
+
+export const answerQuote = ({ id, procedureId, body }: QuotedWork<QuoteAnswerBody>): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(
+    api.client.POST('/api/orders/{orderId}/procedures/{procedureId}/quote/answer', { params: { path: { orderId: id, procedureId } }, body } as never) as never,
+  )
+
+/** Escribir o corregir el valor de una cotización. */
+export const useSetQuote = () => useOrderMutation(setQuote)
+
+/** Anotar la respuesta del cliente, o aprobarla sin preguntarle. */
+export const useAnswerQuote = () => useOrderMutation(answerQuote)
 
 export const setDiscount = ({ id, body }: { id: string; body: DiscountBody }): Promise<OrderApi> =>
   api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/discount', { params: { path: { id } }, body } as never) as never)

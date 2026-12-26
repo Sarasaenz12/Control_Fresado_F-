@@ -79,6 +79,18 @@ describe('cobro de una orden en el historial', () => {
   })
 })
 
+describe('cotización en el historial', () => {
+  it('dice el valor anterior, el nuevo y la respuesta', () => {
+    const work = 'Barra'
+    expect(auditChanges({ entity: 'Order', before: { work, quote: null }, after: { work, quote: 900000 } })).toEqual([
+      { field: 'cotización de «Barra»', before: 'Sin valor', after: '$900.000' },
+    ])
+    expect(auditChanges({ entity: 'Order', before: null, after: { work, quote: 900000, answer: 'ACCEPTED' } })).toMatchObject([
+      { field: 'cotización de «Barra»', after: 'Aceptada por el cliente ($900.000)' },
+    ])
+  })
+})
+
 describe('cliente de una orden en el historial', () => {
   it('dice que se unió a su ficha, sin el código interno', () => {
     const change = (before: object, after: object) => auditChanges({ entity: 'Order', before: { ...before }, after: { ...after } })
