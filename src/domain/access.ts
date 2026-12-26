@@ -13,6 +13,6 @@ const ADMIN_ORDER_PATHS = ['/ordenes/por-revisar', '/ordenes/revision']
 export function canAccess(role: RoleApi, path: string): boolean {
   if (role === 'ADMIN') return true
   if (role === 'TECHNICIAN') return path === '/' || path === '/produccion'
-  if (ADMIN_ORDER_PATHS.some((p) => under(path, p))) return false
+  if (ADMIN_ORDER_PATHS.some((p) => under(path, p)) || /^\/ordenes\/[^/]+\/verificar$/.test(path)) return false
   return path === '/' || ['/ordenes', '/clientes', '/produccion'].some((p) => under(path, p))
 }

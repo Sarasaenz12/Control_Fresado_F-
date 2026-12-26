@@ -32,6 +32,7 @@ describe('canAccess', () => {
     for (const path of [
       '/ordenes/por-revisar',
       '/ordenes/revision/d1',
+      '/ordenes/o1/verificar',
       '/discos',
       '/inventario',
       '/discrepancias',

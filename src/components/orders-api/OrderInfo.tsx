@@ -1,0 +1,55 @@
+// ===== Información de la orden: sus datos y lo que se cobra =====
+import { Card } from '../ui'
+import { go } from '../../store/store'
+import { fdate, today } from '../../domain/labels'
+import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
+import { TechnicianSelect } from '../production-api'
+import { OrderPricing } from './OrderPricing'
+import type { OrderApi } from '../../services/queries/orders'
+
+const DUE_CLASS = { bad: 'text-bad', warn: 'text-warn', none: '' } as const
+
+export function OrderInfo({ o, onEditClient }: { o: OrderApi; onEditClient: () => void }) {
+  const facts: [string, React.ReactNode][] = [
+    ['Cliente', <OrderClient o={o} onEdit={onEditClient} />],
+    ['Técnico', <TechnicianSelect orderId={o.id} orderNumber={o.number} technicianId={o.technicianId} />],
+    ['Área', AREA_LABEL[o.area]],
+    ['Prioridad', PRIORITY_LABEL[o.priority]],
+    ['Recibida', fdate(o.receivedAt)],
+    ['Compromiso', <span className={DUE_CLASS[dueTone(o.dueDate, today())]}>{fdate(o.dueDate)}</span>],
+    ['Pago', o.paymentStatus ? PAYMENT_LABEL[o.paymentStatus] : 'No informado'],
+  ]
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <Card title="Datos de la orden">
+        <dl className="space-y-2 text-sm">
+          {facts.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3">
+              <dt className="text-ink-3">{k}</dt>
+              <dd className="text-right font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <OrderPricing o={o} />
+    </div>
+  )
+}
+
+/** El cliente, con su ficha si está unida. Las que llegan del Sheet sin un nombre claro se unen aquí. */
+function OrderClient({ o, onEdit }: { o: OrderApi; onEdit: () => void }) {
+  return (
+    <span className="flex flex-col items-end">
+      {o.clientId ? (
+        <button type="button" className="text-right font-medium text-brand hover:underline" onClick={() => go('/clientes/' + o.clientId)}>
+          {o.client}
+        </button>
+      ) : (
+        <span>{o.client}</span>
+      )}
+      <button type="button" className="text-xs font-normal text-ink-3 underline hover:text-ink" onClick={onEdit}>
+        {o.clientId ? 'Cambiar cliente' : 'Unir con un cliente'}
+      </button>
+    </span>
+  )
+}

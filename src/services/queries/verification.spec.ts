@@ -11,7 +11,7 @@ import {
   revertReprocess,
   revertVerification,
   verificationKeys,
-  verifyProcedure,
+  verifyMilling,
 } from './verification'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -30,13 +30,14 @@ describe('verificación', () => {
     expect(verificationKeys.status('o1')).toEqual(['orders', 'verification', 'o1', 'status'])
   })
 
-  it('confirma piezas con un disco y revierte con motivo', async () => {
+  it('confirma los discos de un trabajo de una vez y revierte con motivo', async () => {
     const fetchMock = vi.fn(async () => json(201, { id: 'v1' }))
     vi.stubGlobal('fetch', fetchMock)
-    await verifyProcedure('o1', 'p1', { discId: 'd1', pieces: 2 })
+    const body = { entries: [{ discId: 'd1', pieces: 2 }], milledOn: null, notes: '' }
+    await verifyMilling('o1', 'p1', body)
     let req = last(fetchMock)
-    expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/procedures/p1/verifications'])
-    expect(await req.json()).toEqual({ discId: 'd1', pieces: 2 })
+    expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/procedures/p1/milling'])
+    expect(await req.json()).toEqual(body)
     await revertVerification('o1', 'v1', 'Disco equivocado')
     req = last(fetchMock)
     expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/verifications/v1/revert'])
@@ -50,10 +51,11 @@ describe('reprocesos', () => {
     vi.stubGlobal('fetch', fetchMock)
     await fetchReprocesses('o1')
     expect(new URL(last(fetchMock).url).pathname).toBe('/api/orders/o1/reprocesses')
-    await registerReprocess('o1', 'p1', { originalVerificationId: 'v1', discId: 'd1', pieces: 1, reason: 'Se fracturó' })
+    const body = { originalVerificationId: 'v1', reason: 'Se fracturó', entries: [{ discId: 'd1', pieces: 1 }] }
+    await registerReprocess('o1', 'p1', body)
     let req = last(fetchMock)
-    expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/procedures/p1/reprocesses'])
-    expect(await req.json()).toEqual({ originalVerificationId: 'v1', discId: 'd1', pieces: 1, reason: 'Se fracturó' })
+    expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/procedures/p1/reprocess-milling'])
+    expect(await req.json()).toEqual(body)
     await revertReprocess('o1', 'r1', 'Registro duplicado')
     req = last(fetchMock)
     expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/api/orders/o1/reprocesses/r1/revert'])

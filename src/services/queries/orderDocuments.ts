@@ -25,10 +25,14 @@ export interface OrderDocumentApi {
 export const documentKeys = {
   all: [...orderKeys.all, 'documents'] as const,
   pending: () => [...documentKeys.all, 'pending'] as const,
+  order: (orderId: string) => [...documentKeys.all, 'order', orderId] as const,
 }
 
 export const fetchPendingDocuments = (): Promise<OrderDocumentApi[]> =>
   api.unwrap<OrderDocumentApi[]>(api.client.GET('/api/order-documents/pending', {} as never) as never)
+
+export const fetchOrderDocuments = (id: string): Promise<OrderDocumentApi[]> =>
+  api.unwrap<OrderDocumentApi[]>(api.client.GET('/api/orders/{id}/documents', { params: { path: { id } } } as never) as never)
 
 export const assignDocument = (id: string, number: string): Promise<OrderDocumentApi> =>
   api.unwrap<OrderDocumentApi>(api.client.PUT('/api/order-documents/{id}/order', { params: { path: { id } }, body: { number } } as never) as never)
@@ -45,6 +49,8 @@ export const downloadDocument = (id: string): Promise<Blob> =>
   api.unwrap<Blob>(api.client.GET('/api/order-documents/{id}/file', { params: { path: { id } }, parseAs: 'blob' } as never) as never)
 
 export const usePendingDocumentsQuery = (enabled = true) => useQuery({ queryKey: documentKeys.pending(), queryFn: fetchPendingDocuments, enabled })
+
+export const useOrderDocumentsQuery = (orderId: string) => useQuery({ queryKey: documentKeys.order(orderId), queryFn: () => fetchOrderDocuments(orderId) })
 
 /** Subir o asociar refresca la bandeja y las órdenes. */
 function useDocumentMutation<V>(mutationFn: (v: V) => Promise<OrderDocumentApi>) {

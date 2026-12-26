@@ -4,20 +4,26 @@ import {
   LINE_STATUS_LABEL,
   ORDER_VERIFICATION_LABEL,
   reasonError,
-  reprocessErrors,
   suggestedPieces,
   verifiableDiscs,
-  verifyErrors,
+  discSpecs,
+  entriesError,
+  searchDiscs,
+  verifyPath,
   differenceText,
 } from './verificationApi'
 
-describe('verifyErrors', () => {
-  it('pide disco y piezas enteras de 1 a 999', () => {
-    expect(verifyErrors({ discId: '', pieces: '' })).toEqual({ discId: 'Elige el disco con que se fresó.', pieces: 'Escribe cuántas piezas válidas salieron.' })
-    expect(verifyErrors({ discId: 'd1', pieces: '2' })).toEqual({})
-    expect(verifyErrors({ discId: 'd1', pieces: '0' })).toEqual({ pieces: 'Las piezas van de 1 a 999.' })
-    expect(verifyErrors({ discId: 'd1', pieces: '1.5' })).toEqual({ pieces: 'Las piezas van de 1 a 999.' })
-    expect(verifyErrors({ discId: 'd1', pieces: '1000' })).toEqual({ pieces: 'Las piezas van de 1 a 999.' })
+describe('entriesError', () => {
+  const e = (disc: string, qty: number, key = 1) => ({ key, disc, qty })
+  it('disco en cada fila, sin repetir, con 1 a 999 piezas', () => {
+    expect(entriesError([e('d1', 2), e('d2', 1, 2)])).toBeNull()
+    expect(entriesError([e('', 2)])).toBe('Elige el disco de cada fila.')
+    expect(entriesError([e('d1', 2), e('d1', 1, 2)])).toMatch(/disco repetido/)
+    expect(entriesError([e('d1', 0)])).toBe('Cada disco lleva de 1 a 999 piezas.')
+    expect(entriesError([e('d1', 1000)])).toBe('Cada disco lleva de 1 a 999 piezas.')
+  })
+  it('un disco ya registrado en el trabajo no se registra otra vez', () => {
+    expect(entriesError([e('d1', 1)], ['d1'])).toMatch(/ya está registrado/)
   })
 })
 
@@ -87,13 +93,30 @@ describe('etiquetas', () => {
   })
 })
 
-describe('reprocessErrors', () => {
-  it('disco, piezas y motivo', () => {
-    expect(reprocessErrors({ discId: '', pieces: '', reason: '' })).toEqual({
-      discId: 'Elige el disco con que se fresó.',
-      pieces: 'Escribe cuántas piezas válidas salieron.',
-      reason: 'Escribe el motivo.',
-    })
-    expect(reprocessErrors({ discId: 'd1', pieces: '1', reason: 'Se fracturó' })).toEqual({})
+describe('buscar un disco', () => {
+  const d = (id: string, number: string, status = 'IN_USE') => ({ id, number, status, historicalCode: null })
+  const discs = [d('a', '#122'), d('b', '#22'), d('c', 'J22', 'RETIRED'), d('x', '#23', 'AVAILABLE')]
+  const specs = (x: { id: string }) => (x.id === 'c' ? '98×18 A2 · PMMA' : '98×14 A1 · Zirconio')
+  const ids = (q: string) => searchDiscs(discs, specs, q).map((x) => x.id)
+  it('por número, con o sin #: el exacto primero; solo los entregados', () => {
+    expect(ids('22')).toEqual(['b', 'a', 'c'])
+    expect(ids('#122')).toEqual(['a'])
+    expect(ids('23')).toEqual([])
+    expect(ids('')).toEqual(['b', 'a', 'c'])
+  })
+  it('por la referencia, escrita con x o ×', () => {
+    expect(ids('98x18')).toEqual(['c'])
+    expect(ids('zirconio')).toEqual(['b', 'a'])
+  })
+  it('lo técnico en una línea; sin la referencia, solo la medida', () => {
+    expect(discSpecs({ reference: '98×18 A2' }, { material: 'Zirconio', brand: 'Aidite', discType: 'ST' })).toBe('98×18 A2 · Zirconio · Aidite · ST')
+    expect(discSpecs({ reference: '98×18 A2' })).toBe('98×18 A2')
+  })
+})
+
+describe('verifyPath', () => {
+  it('la orden, o uno de sus trabajos', () => {
+    expect(verifyPath('o1')).toBe('/ordenes/o1/verificar')
+    expect(verifyPath('o1', 'p1')).toBe('/ordenes/o1/verificar?linea=p1')
   })
 })

@@ -17,15 +17,10 @@ import {
   uploadError,
   type DocumentKindApi,
 } from '../../domain/reviewDocsApi'
-import { saveBlob } from '../../services/download'
-import { downloadDocument, useAssignDocument, usePendingDocumentsQuery, useUploadDocument, type OrderDocumentApi } from '../../services/queries/orderDocuments'
+import { saveDocument } from './saveDocument'
+import { useAssignDocument, usePendingDocumentsQuery, useUploadDocument, type OrderDocumentApi } from '../../services/queries/orderDocuments'
 
 const KIND_OPTIONS = Object.entries(DOCUMENT_KIND_LABEL).map(([value, label]) => ({ value, label }))
-
-/** Guarda el PDF en el equipo con su nombre original. */
-async function saveDocument(d: OrderDocumentApi) {
-  saveBlob(await downloadDocument(d.id), d.name)
-}
 
 export function ReviewFromApi() {
   const query = usePendingDocumentsQuery()
