@@ -74,8 +74,13 @@ function Reference({ g, startOpen }: { g: DiscGroup<DiscApi>; startOpen: boolean
           {g.specs && <span className="block text-xs text-ink-3">{g.specs}</span>}
         </span>
         <span className="shrink-0 text-right text-xs text-ink-2">
-          <span className="block">{plural(g.discs.length, 'disco', 'discos')}</span>
-          {g.unnumbered > 0 && <span className="block text-ink-3">{g.unnumbered} sin número</span>}
+          {/* Con un filtro puesto, lo que se cuenta son los que coinciden: los sin numerar no entran en la búsqueda. */}
+          <span className="block">{plural(startOpen ? g.discs.length : g.discs.length + g.unnumbered, 'disco', 'discos')}</span>
+          {!startOpen && g.unnumbered > 0 && (
+            <span className="block text-ink-3">
+              {g.discs.length} con número · {g.unnumbered} por numerar
+            </span>
+          )}
         </span>
         <ChevronDown className={cx('h-4 w-4 shrink-0 text-ink-3 transition', open && 'rotate-180')} />
       </button>

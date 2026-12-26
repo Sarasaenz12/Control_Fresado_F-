@@ -65,7 +65,7 @@ describe('DiscListFromApi', () => {
     })
     const { user } = renderWithQueries(<DiscListFromApi />)
     expect(screen.getByText('Cargando discos…')).toBeInTheDocument()
-    const a2 = await screen.findByRole('button', { name: /98×18 A2.*Zirconio · Aidite · ST.*2 discos.*1 sin número/ })
+    const a2 = await screen.findByRole('button', { name: /98×18 A2.*Zirconio · Aidite · ST.*3 discos.*2 con número · 1 por numerar/ })
     expect(screen.queryByText('#230')).not.toBeInTheDocument()
     await user.click(a2)
     const inside = within(screen.getByRole('list', { name: 'Discos de 98×18 A2' }))

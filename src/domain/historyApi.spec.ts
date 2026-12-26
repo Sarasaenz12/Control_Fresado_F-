@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { AUDIT_ACTION_LABEL, auditActor, auditChanges, auditParams, auditRangeError, entityLabel, mergeAuditEntries, orderAuditTargets } from './historyApi'
+import {
+  AUDIT_ACTION_LABEL,
+  auditActor,
+  auditChanges,
+  auditParams,
+  auditRangeError,
+  auditTargets,
+  entityLabel,
+  mergeAuditEntries,
+  orderAuditTargets,
+} from './historyApi'
 
 describe('auditParams', () => {
   it('pasa la página a límite y desplazamiento, y omite los filtros vacíos', () => {
@@ -68,8 +78,8 @@ describe('auditChanges', () => {
   })
 
   it('una creación muestra lo nuevo y una eliminación lo anterior', () => {
-    expect(auditChanges({ before: null, after: { name: 'Ivoclar' } })).toEqual([{ field: 'name', before: null, after: 'Ivoclar' }])
-    expect(auditChanges({ before: { area: 'LAB' }, after: null })).toEqual([{ field: 'area', before: 'LAB', after: null }])
+    expect(auditChanges({ before: null, after: { name: 'Ivoclar' } })).toEqual([{ field: 'nombre', before: null, after: 'Ivoclar' }])
+    expect(auditChanges({ before: { area: 'LAB' }, after: null })).toEqual([{ field: 'área', before: 'Laboratorio', after: null }])
   })
 
   it('compara objetos y listas por su contenido y los convierte en texto', () => {
@@ -256,5 +266,34 @@ describe('trabajos de una orden en el historial', () => {
     expect(auditChanges({ entity: 'Order', before: { work: 'Corona · 1 pieza · color A1' }, after: { work: 'Corona · 1 pieza · color A2' } })).toEqual([
       { field: 'trabajo', before: 'Corona · 1 pieza · color A1', after: 'Corona · 1 pieza · color A2' },
     ])
+  })
+})
+
+describe('auditChanges · sin códigos internos', () => {
+  const refs = { order: { number: '00026', works: { p1: 'Corona' } }, discs: { d1: '#161' }, suppliers: { s1: 'Proveedor Demo' }, missing: '…' }
+  const read = (after: Record<string, unknown>, before: Record<string, unknown> | null = null, r?: typeof refs) =>
+    Object.fromEntries(auditChanges({ before, after }, {}, r).map((c) => [c.field, c.after]))
+
+  it('un reproceso dice la orden, el trabajo, el disco y las piezas', () => {
+    const after = { orderId: 'o1', procedureId: 'p1', originalVerificationId: 'v1', discId: 'd1', pieces: 1 }
+    expect(read(after, null, refs)).toEqual({ orden: '00026', trabajo: 'Corona', disco: '#161', piezas: 1 })
+    expect(read(after)).toEqual({ orden: 'No disponible', trabajo: 'No disponible', disco: 'No disponible', piezas: 1 })
+    expect(auditTargets({ before: null, after })).toEqual({ orderId: 'o1', disc: true, supplier: false, reference: false })
+  })
+
+  it('un ingreso dice el proveedor; los estados y los sí o no van en palabras', () => {
+    expect(read({ supplierId: 's1', invoiceNumber: 'V-1', discs: 3 }, null, refs)).toEqual({ proveedor: 'Proveedor Demo', factura: 'V-1', discos: 3 })
+    expect(read({ state: 'READY', orderId: 'o1' }, { state: 'RECEIVED' }, refs)).toEqual({ producción: 'Lista', orden: '00026' })
+    expect(read({ cancelled: true, missingInfo: null }, { cancelled: false, missingInfo: null })).toEqual({ cancelada: 'Sí' })
+    expect(read({ areaWarning: false, reverted: true }, { reverted: false })).toEqual({ revertido: 'Sí' })
+    expect(read({ number: '00026', area: 'LAB', priority: 'PRIME', procedures: 2 })).toEqual({
+      número: '00026',
+      área: 'Laboratorio',
+      prioridad: 'Prime',
+      trabajos: 2,
+    })
+    expect(read({ role: 'RECEPTION', active: true })).toEqual({ rol: 'Recepción', activo: 'Sí' })
+    expect(read({ kind: 'BRAND', name: 'Aidite' })).toEqual({ clase: 'Marca', nombre: 'Aidite' })
+    expect(read({ paymentStatus: 'PAID' }, { paymentStatus: 'PENDING' })).toEqual({ pago: 'Pagado' })
   })
 })

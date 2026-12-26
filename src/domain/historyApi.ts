@@ -8,7 +8,11 @@ import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type 
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
 import { DISC_STATUS_API_LABEL } from './discsApi'
-import { AREA_LABEL, type OrderAreaApi } from './orderListApi'
+import { AREA_LABEL, PAYMENT_LABEL, PRIORITY_LABEL, type OrderAreaApi, type OrderPriorityApi, type PaymentStatusApi } from './orderListApi'
+import { AUTHORIZATION_LABEL, type AuthorizationApi } from './orderDetailApi'
+import { DOCUMENT_KIND_LABEL, REVIEW_REASON_LABEL, type DocumentKindApi, type ReviewReasonApi } from './reviewDocsApi'
+import { ROLE_LABEL, type RoleApi } from './usersApi'
+import { STATE_LABEL, type ProductionStateApi } from './productionBoardApi'
 import { RETURN_OUTCOME_LABEL, type ReturnOutcome } from './returnDraft'
 import { fdate } from './labels'
 
@@ -77,6 +81,7 @@ const ENTITY_LABEL: Record<string, string> = {
   InventorySettings: 'Inventario',
   Order: 'Orden',
   OrderProcedure: 'Procedimiento',
+  OrderDocument: 'Documento',
   Verification: 'Verificación',
   Reprocess: 'Reproceso',
   User: 'Usuario',
@@ -256,14 +261,89 @@ function withClient(s: Snapshot): Snapshot {
   }
 }
 
+/** Lo que hace falta para leer una entrada que apunta a otros registros. */
+export interface AuditRefs {
+  /** La orden de la entrada, con el nombre de cada uno de sus trabajos. */
+  order?: { number: string; works: Record<string, string> }
+  discs?: Record<string, string>
+  suppliers?: Record<string, string>
+  /** La referencia de disco creada: `98×18 A2 · Zirconio · Aidite · ST`. */
+  reference?: string
+  /** Qué decir si no se encuentra: «…» mientras carga, «No disponible» después. Nunca el código interno. */
+  missing: string
+}
+
+/** Registros a los que apunta una entrada, para pedir solo lo necesario. */
+export function auditTargets({ before, after }: { before: Snapshot; after: Snapshot }) {
+  const s = { ...before, ...after }
+  return { orderId: typeof s.orderId === 'string' ? s.orderId : null, disc: 'discId' in s, supplier: 'supplierId' in s, reference: 'materialId' in s }
+}
+
+const CATALOG_KIND_NAME: Record<string, string> = { MATERIAL: 'Material', BRAND: 'Marca', DISC_TYPE: 'Tipo de disco', COLOR: 'Color', SUPPLIER: 'Proveedor' }
+const yesNo = (v: unknown) => (v ? 'Sí' : 'No')
+
+/** Cómo se lee cada campo que por dentro es un código, un estado en inglés o verdadero/falso. */
+const PLAIN_FIELD: Record<string, { label: string; read: (v: unknown, refs: AuditRefs) => unknown }> = {
+  orderId: { label: 'orden', read: (_, r) => r.order?.number ?? r.missing },
+  procedureId: { label: 'trabajo', read: (v, r) => r.order?.works[v as string] ?? r.missing },
+  discId: { label: 'disco', read: (v, r) => r.discs?.[v as string] ?? r.missing },
+  supplierId: { label: 'proveedor', read: (v, r) => r.suppliers?.[v as string] ?? r.missing },
+  invoiceNumber: { label: 'factura', read: (v) => v },
+  discs: { label: 'discos', read: (v) => v },
+  pieces: { label: 'piezas', read: (v) => v },
+  areaWarning: { label: 'disco de otra área', read: yesNo },
+  reverted: { label: 'revertido', read: yesNo },
+  missingInfo: { label: 'falta información', read: (v) => v || 'No' },
+  cancelled: { label: 'cancelada', read: yesNo },
+  authorization: { label: 'autorización', read: (v) => AUTHORIZATION_LABEL[v as AuthorizationApi] ?? v },
+  state: { label: 'producción', read: (v) => STATE_LABEL[v as ProductionStateApi] ?? v },
+  paymentStatus: { label: 'pago', read: (v) => PAYMENT_LABEL[v as PaymentStatusApi] ?? v },
+  // Una referencia se crea con cuatro códigos (material, marca, tipo y color): su nombre los dice todos.
+  materialId: { label: 'referencia', read: (_, r) => r.reference ?? r.missing },
+  number: { label: 'número', read: (v) => v },
+  name: { label: 'nombre', read: (v) => v },
+  email: { label: 'correo', read: (v) => v },
+  code: { label: 'código', read: (v) => v },
+  date: { label: 'fecha', read: (v) => (typeof v === 'string' ? fdate(v.slice(0, 10)) : v) },
+  diameter: { label: 'diámetro', read: (v) => v },
+  height: { label: 'altura', read: (v) => v },
+  minStock: { label: 'stock mínimo', read: (v) => v },
+  size: { label: 'tamaño', read: (v) => (typeof v === 'number' ? `${Math.ceil(v / 1024)} KB` : v) },
+  procedures: { label: 'trabajos', read: (v) => v },
+  active: { label: 'activo', read: yesNo },
+  passwordChanged: { label: 'contraseña cambiada', read: yesNo },
+  area: { label: 'área', read: (v) => AREA_LABEL[v as OrderAreaApi] ?? v },
+  priority: { label: 'prioridad', read: (v) => PRIORITY_LABEL[v as OrderPriorityApi] ?? v },
+  role: { label: 'rol', read: (v) => ROLE_LABEL[v as RoleApi] ?? v },
+  kind: { label: 'clase', read: (v) => DOCUMENT_KIND_LABEL[v as DocumentKindApi] ?? CATALOG_KIND_NAME[v as string] ?? v },
+  reviewReason: { label: 'por revisar', read: (v) => REVIEW_REASON_LABEL[v as ReviewReasonApi] ?? v },
+}
+
+/** Códigos que no se listan: lo que dicen ya sale en otro campo de la misma entrada (la orden y el trabajo, o la referencia). */
+const HIDDEN = ['originalVerificationId', 'brandId', 'discTypeId', 'colorId']
+
+/** Los campos de `PLAIN_FIELD` en palabras. Un aviso que no se dio (`areaWarning: false`) tampoco se lista. */
+function withPlainFields(s: Snapshot, refs: AuditRefs): Snapshot {
+  if (!s) return s
+  return Object.fromEntries(
+    Object.entries(s)
+      .filter(([f, v]) => !HIDDEN.includes(f) && !(f === 'areaWarning' && !v) && !(f === 'orderId' && v === null))
+      .map(([f, v]) => (f in PLAIN_FIELD ? [PLAIN_FIELD[f].label, PLAIN_FIELD[f].read(v, refs)] : [f, v])),
+  )
+}
+
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
-export function auditChanges(entry: { entity?: string; before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
+export function auditChanges(
+  entry: { entity?: string; before: Snapshot; after: Snapshot },
+  names: UserNames = {},
+  refs: AuditRefs = { missing: 'No disponible' },
+): AuditChange[] {
   const read = (s: Snapshot) =>
-    entry.entity === 'Client' ? withClient(s) : withOrder(withProduct(withDiscMovement(withHistoricalDisc(withDiscrepancy(withDiscNumber(s))), names)))
+    entry.entity === 'Client'
+      ? withClient(s)
+      : withPlainFields(withOrder(withProduct(withDiscMovement(withHistoricalDisc(withDiscrepancy(withDiscNumber(s))), names))), refs)
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
-  return fields
-    .map((field) => ({ field: field === 'minStock' ? 'stock mínimo' : field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) }))
-    .filter((c) => c.before !== c.after)
+  return fields.map((field) => ({ field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) })).filter((c) => c.before !== c.after)
 }
