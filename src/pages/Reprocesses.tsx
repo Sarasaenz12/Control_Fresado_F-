@@ -1,4 +1,4 @@
-import { ReprocessesFromApi } from '../components/verification-api'
+import { NewReprocessModal, ReprocessesFromApi } from '../components/verification-api'
 import { USE_API } from '../services/dataSource'
 import { useMemo, useState } from 'react'
 import { BarChart3, Layers, Percent, Plus, RotateCcw } from 'lucide-react'
@@ -13,13 +13,25 @@ import { filterReprocesses, reprocessStats } from '../domain/reprocessView'
 
 /** En modo API la bandeja sale del servidor; en local, del almacén del prototipo. */
 export function ReprocessesPage() {
-  return USE_API ? (
+  return USE_API ? <ReprocessesApiPage /> : <ReprocessesLocalPage />
+}
+
+function ReprocessesApiPage() {
+  const [adding, setAdding] = useState(false)
+  return (
     <div className="anim-in">
-      <PageHeader title="Reprocesos" subtitle="Piezas que se volvieron a fresar, vinculadas a su orden y a su fresado original." />
+      <PageHeader
+        title="Reprocesos"
+        subtitle="Piezas que se volvieron a fresar, vinculadas a su orden y a su fresado original."
+        actions={
+          <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
+            Registrar reproceso
+          </Button>
+        }
+      />
       <ReprocessesFromApi />
+      {adding && <NewReprocessModal onClose={() => setAdding(false)} />}
     </div>
-  ) : (
-    <ReprocessesLocalPage />
   )
 }
 
