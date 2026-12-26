@@ -250,6 +250,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inventory/stock/minimum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mínimo general: el de las referencias sin uno propio */
+        get: operations["StockController_minimum"];
+        /** Cambia el mínimo general (null lo quita) */
+        put: operations["StockController_setMinimum"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventory/import/preview": {
         parameters: {
             query?: never;
@@ -363,6 +381,23 @@ export interface paths {
         get: operations["DiscsController_history"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discs/historical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra un disco que ya estaba en uso o retirado antes de Vantia, sin ingreso; no suma existencias */
+        post: operations["DiscsController_registerHistorical"];
         delete?: never;
         options?: never;
         head?: never;
@@ -533,6 +568,23 @@ export interface paths {
         get?: never;
         /** Corrige la cantidad que se cobra de un trabajo (no el precio), con rastro; null vuelve a la calculada */
         put: operations["OrdersController_setUnits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/procedures/{procedureId}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pone el precio de un trabajo que no lo tiene, con rastro; el ya puesto no se cambia por aquí */
+        put: operations["OrdersController_setMissingPrice"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2296,6 +2348,46 @@ export interface operations {
             };
         };
     };
+    StockController_minimum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StockController_setMinimum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    minStock: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     InventoryImportController_preview: {
         parameters: {
             query?: never;
@@ -2439,6 +2531,54 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DiscsController_registerHistorical: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default null */
+                    number?: {
+                        /** @enum {string} */
+                        series: "NUMERIC" | "PM" | "J";
+                        sequence: number;
+                    } | null;
+                    /** @default null */
+                    code?: string | null;
+                    /** Format: uuid */
+                    referenceId: string;
+                    /** @enum {string} */
+                    area: "LAB" | "CLINIC";
+                    /** @enum {string} */
+                    status: "IN_USE" | "RETIRED";
+                    /**
+                     * Format: date
+                     * @default null
+                     */
+                    deliveredOn?: string | null;
+                    /**
+                     * Format: date
+                     * @default null
+                     */
+                    endedOn?: string | null;
+                    /** @default null */
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2723,6 +2863,32 @@ export interface operations {
             content: {
                 "application/json": {
                     units: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_setMissingPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                procedureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    unitPrice: number;
                 };
             };
         };

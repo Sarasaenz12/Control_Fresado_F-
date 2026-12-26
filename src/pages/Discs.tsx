@@ -1,4 +1,4 @@
-import { DiscListFromApi } from '../components/discs-api'
+import { DiscListFromApi, HistoricalDiscModal } from '../components/discs-api'
 import { USE_API } from '../services/dataSource'
 import { useMemo, useState } from 'react'
 import { Boxes, Plus, LayoutGrid, List } from 'lucide-react'
@@ -17,21 +17,30 @@ const STATUS_SHORT: Partial<Record<DiscStatus, string>> = { retirado: 'Retirados
 
 /** En modo API la lista sale del servidor; en local, del almacén del prototipo. */
 export function DiscsPage() {
-  return USE_API ? (
+  return USE_API ? <DiscsApiPage /> : <DiscsLocalPage />
+}
+
+function DiscsApiPage() {
+  const [create, setCreate] = useState(false)
+  return (
     <div className="anim-in">
       <PageHeader
         title="Discos"
         subtitle="Abre una referencia para ver sus discos, y un disco para ver su ingreso, sus entregas y lo que se fresó con él."
         actions={
-          <Button icon={Boxes} onClick={() => go('/inventario')}>
-            Ver inventario
-          </Button>
+          <>
+            <Button icon={Boxes} onClick={() => go('/inventario')}>
+              Ver inventario
+            </Button>
+            <Button variant="primary" icon={Plus} onClick={() => setCreate(true)}>
+              Registrar disco histórico
+            </Button>
+          </>
         }
       />
       <DiscListFromApi />
+      {create && <HistoricalDiscModal onClose={() => setCreate(false)} />}
     </div>
-  ) : (
-    <DiscsLocalPage />
   )
 }
 

@@ -62,10 +62,17 @@ function int(text: string, min: number, max: number): number | null {
   return n >= min && n <= max ? n : null
 }
 
+/** Un mínimo escrito: vacío = sin mínimo; si no, un entero de 0 en adelante. */
+export function minStockDraft(raw: string): { minStock: number | null; error: string | null } {
+  if (!raw.trim()) return { minStock: null, error: null }
+  const minStock = int(raw, 0, 100_000)
+  return { minStock, error: minStock === null ? 'Un número entero igual o mayor que 0.' : null }
+}
+
 // Mínimo y código: comunes a crear y editar. Vacíos se envían como `null` (sin mínimo propio, sin código).
 function optionalFields(d: ReferenceDraft, errors: Errors) {
-  const minStock = d.minStock.trim() ? int(d.minStock, 0, 100_000) : null
-  if (d.minStock.trim() && minStock === null) errors.minStock = 'Un número entero igual o mayor que 0.'
+  const { minStock, error } = minStockDraft(d.minStock)
+  if (error) errors.minStock = error
   const code = d.code.trim() || null
   if (code && code.length > 60) errors.code = 'Máximo 60 caracteres.'
   return { minStock, code }

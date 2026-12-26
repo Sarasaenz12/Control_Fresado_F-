@@ -42,6 +42,25 @@ describe('nombres', () => {
 })
 
 describe('auditChanges', () => {
+  it('el stock mínimo se nombra en palabras', () => {
+    expect(auditChanges({ before: { minStock: null }, after: { minStock: 2 } })).toEqual([{ field: 'stock mínimo', before: null, after: 2 }])
+  })
+
+  it('un disco histórico se lee en palabras, sin lo que no se conocía', () => {
+    const after = {
+      series: 'NUMERIC',
+      sequence: 160,
+      historicalCode: null,
+      status: 'RETIRED',
+      area: 'LAB',
+      deliveredOn: '2026-10-01',
+      endedOn: null,
+      notes: null,
+    }
+    const changes = Object.fromEntries(auditChanges({ before: null, after }).map((c) => [c.field, c.after]))
+    expect(changes).toEqual({ número: '#160', estado: 'Retirado', área: 'Laboratorio', 'fecha de entrega': '01/10/2026' })
+  })
+
   it('lista solo los campos que cambiaron, con su valor anterior y el nuevo', () => {
     expect(auditChanges({ before: { status: 'AVAILABLE', number: '#228' }, after: { status: 'IN_USE', number: '#228' } })).toEqual([
       { field: 'estado', before: 'Disponible', after: 'En uso' },
@@ -74,6 +93,9 @@ describe('cobro de una orden en el historial', () => {
     expect(change({ work: 'Corona', unitPrice: 100000 }, { work: 'Carilla', unitPrice: 80000 })).toEqual([
       { field: 'trabajo', before: 'Corona', after: 'Carilla' },
       { field: 'precio', before: '$100.000', after: '$80.000' },
+    ])
+    expect(change({ work: 'Corona', price: null }, { work: 'Corona', price: 90000 })).toEqual([
+      { field: 'precio de «Corona»', before: 'Sin precio', after: '$90.000' },
     ])
     expect(change({ discount: null }, { discount: 30000 })).toEqual([{ field: 'descuento', before: 'Sin descuento', after: '$30.000' }])
   })

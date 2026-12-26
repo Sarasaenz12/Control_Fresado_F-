@@ -8,6 +8,7 @@ import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type 
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
 import { DISC_STATUS_API_LABEL } from './discsApi'
+import { AREA_LABEL, type OrderAreaApi } from './orderListApi'
 import { RETURN_OUTCOME_LABEL, type ReturnOutcome } from './returnDraft'
 import { fdate } from './labels'
 
@@ -16,6 +17,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   DISC_NUMBER_ASSIGNED: 'Número de disco asignado',
   DISC_NUMBER_CORRECTED: 'Número de disco corregido',
   DISC_HISTORICAL_CODE_SET: 'Código histórico registrado',
+  DISC_HISTORICAL_REGISTERED: 'Disco histórico registrado',
   DISC_DELIVERED: 'Disco entregado',
   DISC_RETURNED: 'Disco devuelto',
   INTAKE_CREATED: 'Ingreso de discos',
@@ -24,6 +26,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   CATALOG_ITEM_UPDATED: 'Opción de catálogo editada',
   REFERENCE_CREATED: 'Referencia creada',
   REFERENCE_UPDATED: 'Referencia editada',
+  GENERAL_MIN_STOCK_SET: 'Stock mínimo general cambiado',
   ORDER_CREATED: 'Orden creada',
   ORDER_PAYMENT_SYNCED: 'Pago de la orden sincronizado',
   ORDER_PROCEDURE_AUTHORIZATION_CHANGED: 'Autorización de procedimiento cambiada',
@@ -48,6 +51,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_QUOTE_VALUED: 'Valor de la cotización',
   ORDER_QUOTE_ANSWERED: 'Respuesta de la cotización',
   ORDER_UNITS_CHANGED: 'Cantidad a cobrar corregida',
+  ORDER_PRICE_SET: 'Precio puesto',
   ORDER_DISCOUNT_CHANGED: 'Descuento cambiado',
   ORDER_PAYMENT_RECORDED: 'Abono anotado',
   ORDER_PAYMENT_VOIDED: 'Abono anulado',
@@ -69,6 +73,8 @@ const ENTITY_LABEL: Record<string, string> = {
   Intake: 'Ingreso',
   CatalogItem: 'Catálogo',
   Reference: 'Referencia',
+  DiscReference: 'Referencia',
+  InventorySettings: 'Inventario',
   Order: 'Orden',
   OrderProcedure: 'Procedimiento',
   Verification: 'Verificación',
@@ -149,6 +155,20 @@ function withDiscrepancy(s: Snapshot): Snapshot {
 /** Nombre de cada usuario por su id, para leer a quién se entregó un disco. */
 export type UserNames = Record<string, string>
 
+/** Registro de un disco histórico: lo que se anotó, en palabras; lo que no se conocía no se lista. */
+function withHistoricalDisc(s: Snapshot): Snapshot {
+  if (!s || !('deliveredOn' in s)) return s
+  const { historicalCode, area, deliveredOn, endedOn, notes, ...rest } = s
+  const known: [string, unknown][] = [
+    ['código histórico', historicalCode],
+    ['área', AREA_LABEL[area as OrderAreaApi] ?? area],
+    ['fecha de entrega', deliveredOn && fdate(deliveredOn as string)],
+    ['fecha final', endedOn && fdate(endedOn as string)],
+    ['observaciones', notes],
+  ]
+  return { ...rest, ...Object.fromEntries(known.filter(([, v]) => v)) }
+}
+
 /**
  * Entrega y devolución de un disco: estado, a quién se entregó, resultado y fecha final en palabras. Quién entregó no se
  * repite (es el autor de la entrada) y nunca se muestra un identificador interno.
@@ -211,6 +231,7 @@ function withOrder(s: Snapshot): Snapshot {
     // La cantidad dice de qué trabajo es: como el trabajo no cambió, no saldría en la entrada.
     if ('quote' in s) return { [`cotización de «${s.work}»`]: quoteText(s) }
     if ('units' in s) return { [`cantidad de «${s.work}»`]: s.units }
+    if ('price' in s) return { [`precio de «${s.work}»`]: typeof s.price === 'number' ? formatPrice(s.price) : 'Sin precio' }
     return { trabajo: s.work, ...(typeof s.unitPrice === 'number' && { precio: formatPrice(s.unitPrice) }) }
   }
   if (s && 'receipt' in s) return { comprobante: s.receipt }
@@ -238,9 +259,11 @@ function withClient(s: Snapshot): Snapshot {
 /** Qué cambió entre el antes y el después de una entrada: solo los campos distintos (en una creación, todo lo nuevo). */
 export function auditChanges(entry: { entity?: string; before: Snapshot; after: Snapshot }, names: UserNames = {}): AuditChange[] {
   const read = (s: Snapshot) =>
-    entry.entity === 'Client' ? withClient(s) : withOrder(withProduct(withDiscMovement(withDiscrepancy(withDiscNumber(s)), names)))
+    entry.entity === 'Client' ? withClient(s) : withOrder(withProduct(withDiscMovement(withHistoricalDisc(withDiscrepancy(withDiscNumber(s))), names)))
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
-  return fields.map((field) => ({ field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) })).filter((c) => c.before !== c.after)
+  return fields
+    .map((field) => ({ field: field === 'minStock' ? 'stock mínimo' : field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) }))
+    .filter((c) => c.before !== c.after)
 }

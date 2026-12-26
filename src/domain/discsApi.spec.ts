@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { DISC_STATUS_API_LABEL, discListCounts, discMillingStats, discTitle, filterDiscList, groupDiscs, periodDuration, periodsOfUse } from './discsApi'
+import {
+  DISC_STATUS_API_LABEL,
+  discListCounts,
+  discMillingStats,
+  discTitle,
+  filterDiscList,
+  groupDiscs,
+  periodDuration,
+  periodsOfUse,
+  lifeSteps,
+  storeDays,
+} from './discsApi'
 
 const disc = (id: string, number: string | null, status: 'AVAILABLE' | 'IN_USE' | 'RETIRED' | 'DELETED', over: object = {}) => ({
   id,
@@ -114,5 +125,47 @@ describe('periodos de uso de un disco', () => {
     expect(periodDuration(8, false)).toBe('8 días')
     expect(periodDuration(0, true)).toBe('desde hoy')
     expect(periodDuration(6, true)).toBe('lleva 6 días')
+  })
+})
+
+describe('ciclo de vida', () => {
+  const intake = { supplier: 'Dental Mayor', date: '2026-12-01' }
+  const use = (day: string, endedOn: string | null) => ({ deliveredAt: `${day}T15:00:00.000Z`, recipient: 'Edgar', endedOn })
+  const disc = (status: 'AVAILABLE' | 'IN_USE' | 'RETIRED') => ({ number: '#228', historicalCode: null, status })
+  const brief = (steps: ReturnType<typeof lifeSteps>) => steps.map((x) => [x.title, x.date, x.text, x.done])
+
+  it('en bodega, todavía falta entregarlo', () => {
+    expect(brief(lifeSteps({ ...disc('AVAILABLE'), number: null }, { intake, historical: null, uses: [] }))).toEqual([
+      ['Ingreso', '2026-12-01', 'Dental Mayor', true],
+      ['Número', null, 'Sin asignar', false],
+      ['Entrega', null, 'En bodega', false],
+      ['Fin de uso', null, 'Pendiente', false],
+    ])
+  })
+  it('con varios usos cuenta el último, y dice si volvió a disponible', () => {
+    const uses = [use('2026-12-15', null), use('2026-12-05', '2026-12-10')]
+    expect(brief(lifeSteps(disc('IN_USE'), { intake, historical: null, uses })).slice(2)).toEqual([
+      ['Entrega', '2026-12-15', 'A Edgar', true],
+      ['Fin de uso', null, 'En uso', false],
+    ])
+    expect(lifeSteps(disc('AVAILABLE'), { intake, historical: null, uses: uses.slice(1) })[3]).toMatchObject({
+      date: '2026-12-10',
+      text: 'Volvió a disponible',
+    })
+  })
+  it('un histórico dice lo que no se conoce, sin inventarlo', () => {
+    const historical = { deliveredOn: null, endedOn: null }
+    expect(brief(lifeSteps(disc('RETIRED'), { intake: null, historical, uses: [] }))).toEqual([
+      ['Ingreso', null, 'No documentado', false],
+      ['Número', null, '#228', true],
+      ['Entrega', null, 'Antes de usar Vantia', true],
+      ['Retirado', null, 'Fecha no registrada', true],
+    ])
+  })
+  it('los días en bodega van del ingreso a la primera entrega', () => {
+    const uses = [use('2026-12-15', null), use('2026-12-05', '2026-12-10')]
+    expect(storeDays({ intake, historical: null, uses }, '2026-12-26')).toBe(4)
+    expect(storeDays({ intake, historical: null, uses: [] }, '2026-12-26')).toBe(25)
+    expect(storeDays({ intake: null, historical: null, uses: [] }, '2026-12-26')).toBeNull()
   })
 })

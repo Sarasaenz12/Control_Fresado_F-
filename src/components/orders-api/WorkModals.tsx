@@ -7,7 +7,9 @@ import { Alert, Button, Modal } from '../ui'
 import { errorMessage } from '../QueryState'
 import { ProcedureRow } from './ProcedureRow'
 import { emptyProcedureDraft, workBody, workDraft, type OrderErrors } from '../../domain/manualOrderApi'
+import { estimateWork, priceListOf } from '../../domain/orderPriceApi'
 import { useClientsQuery } from '../../services/queries/clients'
+import { useOrderCatalog } from '../../services/queries/orderCatalog'
 import { useRemoveWork, useSaveWork, type OrderApi, type ProcedureApi } from '../../services/queries/orders'
 
 const InProduction = ({ children }: { children: string }) => (
@@ -21,7 +23,10 @@ export function WorkModal({ o, work, inProduction, onClose }: { o: OrderApi; wor
   const { toast } = useApp()
   const [draft, setDraft] = useState(() => (work ? workDraft(work) : emptyProcedureDraft()))
   const [errors, setErrors] = useState<OrderErrors>({})
-  const clientType = useClientsQuery().data?.find((c) => c.id === o.clientId)?.type
+  const clientType = priceListOf(o.number, useClientsQuery().data?.find((c) => c.id === o.clientId)?.type)
+  const { catalog } = useOrderCatalog(clientType)
+  // Con el mismo producto se conserva el precio que ya tenía: el de hoy solo se muestra si es otro.
+  const price = catalog && draft.workType !== work?.workType ? estimateWork(draft, catalog) : null
   const mutation = useSaveWork()
   const save = () => {
     const r = workBody(draft)
@@ -56,7 +61,7 @@ export function WorkModal({ o, work, inProduction, onClose }: { o: OrderApi; wor
       <div className="min-h-64 space-y-3">
         {inProduction && <InProduction>Al guardar, en su tarjeta le sale qué cambió.</InProduction>}
         {mutation.isError && <Alert tone="bad">{errorMessage(mutation.error)}</Alert>}
-        <ProcedureRow i={0} p={draft} clientType={clientType} errors={errors} onChange={setDraft} />
+        <ProcedureRow i={0} p={draft} clientType={clientType} errors={errors} price={price} onChange={setDraft} />
       </div>
     </Modal>
   )
