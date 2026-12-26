@@ -26,6 +26,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   CATALOG_ITEM_UPDATED: 'Opción de catálogo editada',
   REFERENCE_CREATED: 'Referencia creada',
   REFERENCE_UPDATED: 'Referencia editada',
+  GENERAL_MIN_STOCK_SET: 'Stock mínimo general cambiado',
   ORDER_CREATED: 'Orden creada',
   ORDER_PAYMENT_SYNCED: 'Pago de la orden sincronizado',
   ORDER_PROCEDURE_AUTHORIZATION_CHANGED: 'Autorización de procedimiento cambiada',
@@ -72,6 +73,8 @@ const ENTITY_LABEL: Record<string, string> = {
   Intake: 'Ingreso',
   CatalogItem: 'Catálogo',
   Reference: 'Referencia',
+  DiscReference: 'Referencia',
+  InventorySettings: 'Inventario',
   Order: 'Orden',
   OrderProcedure: 'Procedimiento',
   Verification: 'Verificación',
@@ -260,5 +263,7 @@ export function auditChanges(entry: { entity?: string; before: Snapshot; after: 
   const before = read(entry.before)
   const after = read(entry.after)
   const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
-  return fields.map((field) => ({ field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) })).filter((c) => c.before !== c.after)
+  return fields
+    .map((field) => ({ field: field === 'minStock' ? 'stock mínimo' : field, before: plain(before?.[field] ?? null), after: plain(after?.[field] ?? null) }))
+    .filter((c) => c.before !== c.after)
 }

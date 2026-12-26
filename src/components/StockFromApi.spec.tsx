@@ -15,6 +15,7 @@ const rows: StockRow[] = [
     inUse: 1,
     retired: 0,
     minStock: null,
+    usesGeneralMin: false,
     lowStock: false,
   },
   {
@@ -27,6 +28,7 @@ const rows: StockRow[] = [
     inUse: 0,
     retired: 2,
     minStock: 2,
+    usesGeneralMin: false,
     lowStock: true,
   },
   {
@@ -39,6 +41,7 @@ const rows: StockRow[] = [
     inUse: 2,
     retired: 1,
     minStock: 1,
+    usesGeneralMin: false,
     lowStock: true,
   },
 ]

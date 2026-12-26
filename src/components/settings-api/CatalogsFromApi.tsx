@@ -1,5 +1,5 @@
 // ===== Configuración › Catálogos, desde el servidor =====
-// Menú con los cinco catálogos que administra el backend y las referencias de disco. Nada se borra: una opción en
+// Menú con los cinco catálogos que administra el backend, las referencias de disco y el stock mínimo. Nada se borra: una opción en
 // uso se desactiva y se conserva en los registros existentes.
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
@@ -10,14 +10,16 @@ import { focusOnMount } from '../focus'
 import { CATALOGS_API, catalogNameError, type CatalogKindApi } from '../../domain/catalogsApi'
 import { useCatalogQuery, useCreateCatalogItem, useUpdateCatalogItem } from '../../services/queries/catalogs'
 import type { CatalogOption } from '../../services/queries/inventory'
+import { MinStockFromApi } from './MinStockFromApi'
 import { ReferencesFromApi } from './ReferencesFromApi'
 import { OptionRow } from './OptionRow'
 
-type View = CatalogKindApi | 'references'
+type View = CatalogKindApi | 'references' | 'minStock'
 
 const VIEWS: { key: View; label: string }[] = [
   ...CATALOGS_API.map((c) => ({ key: c.kind, label: c.label })),
   { key: 'references', label: 'Referencias de discos' },
+  { key: 'minStock', label: 'Stock mínimo' },
 ]
 
 export function CatalogsFromApi() {
@@ -39,9 +41,15 @@ export function CatalogsFromApi() {
           </button>
         ))}
       </nav>
-      {view === 'references' ? <ReferencesFromApi /> : <CatalogList key={view} kind={view} />}
+      <ViewContent view={view} />
     </div>
   )
+}
+
+function ViewContent({ view }: { view: View }) {
+  if (view === 'references') return <ReferencesFromApi />
+  if (view === 'minStock') return <MinStockFromApi />
+  return <CatalogList key={view} kind={view} />
 }
 
 function CatalogList({ kind }: { kind: CatalogKindApi }) {

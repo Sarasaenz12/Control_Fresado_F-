@@ -16,8 +16,10 @@ export interface StockRow {
   available: number
   inUse: number
   retired: number
-  /** Mínimo propio de la referencia; `null` si usa el general. */
+  /** El que vale: el propio de la referencia o el general; `null` si no hay ninguno. */
   minStock: number | null
+  /** El mínimo es el general, no uno propio. */
+  usesGeneralMin: boolean
   lowStock: boolean
 }
 
@@ -33,6 +35,7 @@ export interface StockFilter {
 export const inventoryKeys = {
   all: ['inventory'] as const,
   stock: (filter: StockFilter = {}) => [...inventoryKeys.all, 'stock', filter] as const,
+  minStock: () => [...inventoryKeys.all, 'min-stock'] as const,
   intakes: () => [...inventoryKeys.all, 'intakes'] as const,
   intake: (id: string) => [...inventoryKeys.all, 'intakes', id] as const,
   references: () => [...inventoryKeys.all, 'references'] as const,
@@ -49,6 +52,21 @@ export async function fetchStock(filter: StockFilter = {}): Promise<StockRow[]> 
 /** Existencias por referencia (solo ADMIN en el servidor). */
 export function useStockQuery(filter: StockFilter = {}, enabled = true) {
   return useQuery({ queryKey: inventoryKeys.stock(filter), queryFn: () => fetchStock(filter), enabled })
+}
+
+/** Mínimo general; `null` si Camila no lo ha definido. */
+export const fetchGeneralMinStock = (): Promise<{ minStock: number | null }> =>
+  api.unwrap<{ minStock: number | null }>(api.client.GET('/api/inventory/stock/minimum') as never)
+
+export const useGeneralMinStockQuery = () => useQuery({ queryKey: inventoryKeys.minStock(), queryFn: fetchGeneralMinStock })
+
+export const setGeneralMinStock = (minStock: number | null): Promise<{ minStock: number | null }> =>
+  api.unwrap<{ minStock: number | null }>(api.client.PUT('/api/inventory/stock/minimum', { body: { minStock } } as never) as never)
+
+/** Cambia el mínimo general; los avisos de existencias se recalculan. */
+export function useSetGeneralMinStock() {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: setGeneralMinStock, onSuccess: () => client.invalidateQueries({ queryKey: inventoryKeys.all }) })
 }
 
 // ---------- Ingresos ----------

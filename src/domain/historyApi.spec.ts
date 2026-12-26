@@ -42,6 +42,10 @@ describe('nombres', () => {
 })
 
 describe('auditChanges', () => {
+  it('el stock mínimo se nombra en palabras', () => {
+    expect(auditChanges({ before: { minStock: null }, after: { minStock: 2 } })).toEqual([{ field: 'stock mínimo', before: null, after: 2 }])
+  })
+
   it('un disco histórico se lee en palabras, sin lo que no se conocía', () => {
     const after = {
       series: 'NUMERIC',

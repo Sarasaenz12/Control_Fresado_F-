@@ -12,6 +12,7 @@ const row: StockRow = {
   inUse: 1,
   retired: 0,
   minStock: null,
+  usesGeneralMin: false,
   lowStock: false,
 }
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
