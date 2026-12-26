@@ -19,6 +19,7 @@ import { MyChartsPage, ChartBuilder } from './pages/ChartBuilder'
 import { HistoryPage } from './pages/History'
 import { ProductionPage } from './pages/Production'
 import { ClientsPage } from './pages/Clients'
+import { PaymentsPage } from './pages/Payments'
 import { ProductsPage } from './pages/Products'
 import { SettingsPage } from './pages/Settings'
 import { ConflictsPage } from './pages/Conflicts'
@@ -56,6 +57,8 @@ function Router() {
       return <ProductionPage />
     case 'clientes':
       return <ClientsPage id={b} />
+    case 'pagos':
+      return <PaymentsPage />
     case 'productos':
       return <ProductsPage id={b} />
     case 'historial':
@@ -85,7 +88,7 @@ function Router() {
 }
 
 const NO_ACCESS = {
-  RECEPTION: { body: 'Con tu usuario se ven las órdenes, los clientes y la producción.', back: 'Ir a las órdenes' },
+  RECEPTION: { body: 'Con tu usuario se ven las órdenes, los clientes, la producción y los pagos.', back: 'Ir a las órdenes' },
   TECHNICIAN: { body: 'Con tu usuario solo se ve el tablero de producción.', back: 'Ir al tablero' },
 }
 

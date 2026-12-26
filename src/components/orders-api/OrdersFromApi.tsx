@@ -2,29 +2,16 @@
 // Muestra lo que el servidor sabe de cada orden: número, cliente, área, prioridad, recepción, fecha comprometida,
 // piezas que cuentan, cotización pendiente y pago. El avance de fresado llega con la verificación.
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Badge, Button, DataTable, SearchInput, Select, cx } from '../ui'
+import { PageBar } from '../PageBar'
 import { QueryState } from '../QueryState'
+import { PaymentBadge } from '../payments-api'
 import { go } from '../../store/store'
 import { fdate, today } from '../../domain/labels'
-import {
-  AREA_LABEL,
-  dueTone,
-  EMPTY_ORDER_QUERY,
-  ORDER_SORT_OPTIONS,
-  orderListParams,
-  pageInfo,
-  PAYMENT_LABEL,
-  PRIORITY_LABEL,
-  type OrderListQuery,
-} from '../../domain/orderListApi'
+import { AREA_LABEL, dueTone, EMPTY_ORDER_QUERY, ORDER_SORT_OPTIONS, orderListParams, PRIORITY_LABEL, type OrderListQuery } from '../../domain/orderListApi'
 import { useOrdersQuery, type OpenStageApi, type OrderApi } from '../../services/queries/orders'
 
 const DUE_CLASS = { bad: 'font-semibold text-bad', warn: 'font-semibold text-warn', none: 'text-ink-2' } as const
-const PAY_TONE = { PENDING: 'mute', PARTIAL: 'warn', PAID: 'ok' } as const
-
-const Pay = ({ o }: { o: OrderApi }) =>
-  o.paymentStatus ? <Badge tone={PAY_TONE[o.paymentStatus]}>{PAYMENT_LABEL[o.paymentStatus]}</Badge> : <span className="text-ink-3">—</span>
 /** Avisos de la orden: cancelada, información pendiente y cotización pendiente. */
 const Notices = ({ o }: { o: OrderApi }) => (
   <>
@@ -127,35 +114,9 @@ export function OrdersFromApi({ clientId, stage }: { clientId?: string; stage?: 
         }
       >
         {(r) => {
-          const p = pageInfo(r.total, q.page)
           return (
             <div className={cx(query.isFetching && 'opacity-60')}>
-              <div className="flex items-center justify-between gap-2 px-4 py-2 text-xs text-ink-3">
-                <span>
-                  {p.first}–{p.last} de {r.total} órdenes
-                </span>
-                {p.pages > 1 && (
-                  <span className="flex items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon={ChevronLeft}
-                      aria-label="Página anterior"
-                      disabled={!p.hasPrev}
-                      onClick={() => setQ((x) => ({ ...x, page: x.page - 1 }))}
-                    />
-                    Página {q.page + 1} de {p.pages}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon={ChevronRight}
-                      aria-label="Página siguiente"
-                      disabled={!p.hasNext}
-                      onClick={() => setQ((x) => ({ ...x, page: x.page + 1 }))}
-                    />
-                  </span>
-                )}
-              </div>
+              <PageBar total={r.total} page={q.page} noun="órdenes" onPage={(page) => setQ((x) => ({ ...x, page }))} />
               <DataTable
                 rows={r.items}
                 rowKey={(o) => o.id}
@@ -177,7 +138,7 @@ export function OrdersFromApi({ clientId, stage }: { clientId?: string; stage?: 
                       </span>
                     ),
                   },
-                  { key: 'pay', label: 'Pago', render: (o) => <Pay o={o} /> },
+                  { key: 'pay', label: 'Pago', render: (o) => <PaymentBadge status={o.paymentStatus} /> },
                 ]}
                 mobileCard={(o) => (
                   <div>

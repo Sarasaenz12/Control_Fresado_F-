@@ -63,6 +63,6 @@ describe('etiquetas', () => {
   it('en español', () => {
     expect(AREA_LABEL).toEqual({ LAB: 'Laboratorio', CLINIC: 'Clínica' })
     expect(PRIORITY_LABEL).toEqual({ NORMAL: 'Normal', PRIME: 'Prime' })
-    expect(PAYMENT_LABEL).toEqual({ PENDING: 'Pendiente', PARTIAL: 'Parcialmente pagada', PAID: 'Pagada' })
+    expect(PAYMENT_LABEL).toEqual({ PENDING: 'Pendiente', PARTIAL: 'Pago parcial', PAID: 'Pagado' })
   })
 })

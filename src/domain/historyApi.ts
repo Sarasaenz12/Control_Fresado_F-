@@ -2,6 +2,7 @@
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
 import { CLIENT_TYPE_LABEL, type ClientTypeApi } from './clientsApi'
+import { paymentDetail, type PaymentApi } from './paymentsApi'
 import { QUOTE_ANSWER_LABEL, type QuoteAnswerApi } from './quoteApi'
 import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type ProductCategoryApi } from './productsApi'
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
@@ -48,6 +49,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_QUOTE_ANSWERED: 'Respuesta de la cotización',
   ORDER_UNITS_CHANGED: 'Cantidad a cobrar corregida',
   ORDER_DISCOUNT_CHANGED: 'Descuento cambiado',
+  ORDER_PAYMENT_RECORDED: 'Abono anotado',
+  ORDER_PAYMENT_VOIDED: 'Abono anulado',
+  ORDER_PAYMENT_RECEIPT_SET: 'Comprobante del abono subido',
   ORDER_CLIENT_CHANGED: 'Orden unida a un cliente',
   CLIENT_CREATED: 'Cliente agregado',
   CLIENT_UPDATED: 'Cliente editado',
@@ -197,7 +201,11 @@ function quoteText({ quote, answer }: NonNullable<Snapshot>): string {
   return answer ? `${QUOTE_ANSWER_LABEL[answer as QuoteAnswerApi]} (${value})` : value
 }
 
-/** Trabajo (con su cobro), descuento, técnico y cliente de una orden: su ficha se dice en palabras, no con el código interno. */
+/** «$150.000 · Transferencia · 26 dic 2026 · Nequi». */
+const paymentText = (s: NonNullable<Snapshot>) =>
+  `${formatPrice(s.payment as number)} · ${paymentDetail(s as unknown as Pick<PaymentApi, 'method' | 'paidOn' | 'reference'>)}`
+
+/** Trabajo (con su cobro), abono, descuento, técnico y cliente de una orden: su ficha se dice en palabras, no con el código interno. */
 function withOrder(s: Snapshot): Snapshot {
   if (s && typeof s.work === 'string') {
     // La cantidad dice de qué trabajo es: como el trabajo no cambió, no saldría en la entrada.
@@ -205,6 +213,8 @@ function withOrder(s: Snapshot): Snapshot {
     if ('units' in s) return { [`cantidad de «${s.work}»`]: s.units }
     return { trabajo: s.work, ...(typeof s.unitPrice === 'number' && { precio: formatPrice(s.unitPrice) }) }
   }
+  if (s && 'receipt' in s) return { comprobante: s.receipt }
+  if (s && typeof s.payment === 'number') return { abono: paymentText(s) }
   if (s && 'discount' in s) return { descuento: typeof s.discount === 'number' ? formatPrice(s.discount) : 'Sin descuento' }
   if (s && 'technician' in s) return { técnico: s.technician ?? 'Sin asignar' }
   if (!s || !('clientId' in s)) return s

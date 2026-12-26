@@ -6,8 +6,8 @@ export type PaymentStatusApi = 'PENDING' | 'PARTIAL' | 'PAID'
 
 export const AREA_LABEL: Record<OrderAreaApi, string> = { LAB: 'Laboratorio', CLINIC: 'Clínica' }
 export const PRIORITY_LABEL: Record<OrderPriorityApi, string> = { NORMAL: 'Normal', PRIME: 'Prime' }
-/** Las mismas palabras que el modo local (`PAY_LABEL`). */
-export const PAYMENT_LABEL: Record<PaymentStatusApi, string> = { PENDING: 'Pendiente', PARTIAL: 'Parcialmente pagada', PAID: 'Pagada' }
+/** Las palabras de Sara (26-dic-2026). */
+export const PAYMENT_LABEL: Record<PaymentStatusApi, string> = { PENDING: 'Pendiente', PARTIAL: 'Pago parcial', PAID: 'Pagado' }
 
 export const PAGE_SIZE = 50
 

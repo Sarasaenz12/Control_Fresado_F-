@@ -19,14 +19,15 @@ describe('canAccess', () => {
       '/configuracion',
       '/productos',
       '/clientes',
+      '/pagos',
       '/produccion-x',
     ]) {
       expect(canAccess('TECHNICIAN', path)).toBe(false)
     }
   })
 
-  it('Leidy (recepción) ve órdenes, clientes y producción, sin lo que es de Camila', () => {
-    for (const path of ['/', '/ordenes', '/ordenes/o1', '/ordenes/historial', '/clientes', '/clientes/c1', '/produccion']) {
+  it('Leidy (recepción) ve órdenes, clientes, producción y pagos, sin lo que es de Camila', () => {
+    for (const path of ['/', '/ordenes', '/ordenes/o1', '/ordenes/historial', '/clientes', '/clientes/c1', '/produccion', '/pagos']) {
       expect(canAccess('RECEPTION', path)).toBe(true)
     }
     for (const path of [
