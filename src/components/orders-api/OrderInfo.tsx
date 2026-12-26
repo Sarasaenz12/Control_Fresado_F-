@@ -1,10 +1,11 @@
-// ===== Información de la orden: sus datos, lo que se cobra y lo que se ha pagado =====
+// ===== Información de la orden: sus datos, lo que se cobra, sus papeles y lo que se ha pagado =====
 import { Card } from '../ui'
 import { go } from '../../store/store'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { OrderPayments } from '../payments-api'
 import { TechnicianSelect } from '../production-api'
+import { OrderPapers } from './OrderPapers'
 import { OrderPricing } from './OrderPricing'
 import type { OrderApi } from '../../services/queries/orders'
 
@@ -33,6 +34,7 @@ export function OrderInfo({ o, onEditClient }: { o: OrderApi; onEditClient: () =
       </Card>
       <div className="space-y-4">
         <OrderPricing o={o} />
+        <OrderPapers o={o} />
         <OrderPayments o={o} />
       </div>
     </div>

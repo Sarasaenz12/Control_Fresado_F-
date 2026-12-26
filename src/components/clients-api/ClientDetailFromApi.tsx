@@ -31,6 +31,7 @@ function ClientFile({ client: c }: { client: ClientApi }) {
   const [editing, setEditing] = useState(false)
   const close = () => setEditing(false)
   const facts: [string, string | null][] = [
+    ['Código', c.code],
     ['Clínica', c.clinic],
     ['Celular', c.phone],
     ['Correo', c.email],

@@ -3,6 +3,7 @@ import { clientBody, clientErrors, clientSummary, filterClients, toClientDraft, 
 
 const client = (over: Partial<ClientApi> = {}): ClientApi => ({
   id: 'c1',
+  code: 'CD001',
   name: 'Dra. Ana Pérez',
   type: 'DOCTOR',
   rethus: null,

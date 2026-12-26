@@ -15,6 +15,8 @@ describe('settingsTab', () => {
   it('usuarios solo existe con el servidor (en el prototipo no hay usuarios que administrar)', () => {
     expect(settingsTab('usuarios')).toBe('catalogos')
     expect(settingsTab('usuarios', true)).toBe('usuarios')
+    expect(settingsTab('papeles')).toBe('catalogos')
+    expect(settingsTab('papeles', true)).toBe('papeles')
   })
 })
 

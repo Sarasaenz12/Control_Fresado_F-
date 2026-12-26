@@ -297,3 +297,17 @@ describe('auditChanges · sin códigos internos', () => {
     expect(read({ paymentStatus: 'PAID' }, { paymentStatus: 'PENDING' })).toEqual({ pago: 'Pagado' })
   })
 })
+
+describe('papeles en el historial', () => {
+  it('una factura dice su versión y su total', () => {
+    const [change] = auditChanges({ entity: 'Order', before: null, after: { version: 2, total: 300000 } })
+    expect(change.field).toBe('factura')
+    expect(change.after).toMatch(/^Versión 2 · .*300\.000/)
+  })
+
+  it('los datos de VANTIA y el código del cliente se leen en palabras', () => {
+    const fields = (entity: string, after: Record<string, unknown>) => auditChanges({ entity, before: null, after }).map((c) => c.field)
+    expect(fields('LabProfile', { phone: '300', address: 'Calle Demo', footerNote: 'Nota' })).toEqual(['celular', 'dirección', 'nota de la factura'])
+    expect(fields('Client', { code: 'CD001', name: 'Ana' })).toEqual(['código', 'nombre'])
+  })
+})
