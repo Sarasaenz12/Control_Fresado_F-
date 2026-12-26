@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError } from './orderDetailApi'
+import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, authorizationOptions } from './orderDetailApi'
 
 const p = (pieces: number, authorization: 'AUTHORIZED' | 'PENDING_QUOTE' | 'REJECTED') => ({ pieces, authorization })
 
@@ -34,5 +34,19 @@ describe('statusNoteError', () => {
     expect(statusNoteError('a  b')).toBeNull()
     expect(statusNoteError('ab')).toBe('Escribe de 3 a 200 caracteres.')
     expect(statusNoteError('x'.repeat(201))).toBe('Escribe de 3 a 200 caracteres.')
+  })
+})
+
+describe('authorizationOptions', () => {
+  const values = (authorization: 'AUTHORIZED' | 'PENDING_QUOTE' | 'REJECTED', status: string) =>
+    authorizationOptions({ authorization, price: { status } }).map((o) => o.value)
+
+  it('un trabajo por cotizar no se autoriza a mano, tampoco si se había rechazado', () => {
+    expect(values('PENDING_QUOTE', 'TO_QUOTE')).toEqual(['PENDING_QUOTE', 'REJECTED'])
+    expect(values('REJECTED', 'TO_QUOTE')).toEqual(['PENDING_QUOTE', 'REJECTED'])
+  })
+  it('si ya estaba autorizado, o tiene precio, sí sale', () => {
+    expect(values('AUTHORIZED', 'TO_QUOTE')).toContain('AUTHORIZED')
+    expect(values('REJECTED', 'PRICED')).toContain('AUTHORIZED')
   })
 })

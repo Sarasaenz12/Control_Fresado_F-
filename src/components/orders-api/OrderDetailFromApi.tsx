@@ -9,7 +9,7 @@ import { Alert, Badge, Button, Card, DataTable, Field, Modal, PageHeader, Select
 import { QueryState, errorMessage } from '../QueryState'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
-import { AUTHORIZATION_LABEL, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
+import { AUTHORIZATION_LABEL, authorizationOptions, otherArea, procedureSummary, statusNoteError, type AuthorizationApi } from '../../domain/orderDetailApi'
 import { OrderPricing } from './OrderPricing'
 import { RemoveWorkModal, WorkModal } from './WorkModals'
 import { VerificationFromApi } from './VerificationFromApi'
@@ -32,7 +32,6 @@ import {
 } from '../../services/queries/orders'
 
 const DUE_CLASS = { bad: 'text-bad', warn: 'text-warn', none: '' } as const
-const AUTH_OPTIONS = Object.entries(AUTHORIZATION_LABEL).map(([value, label]) => ({ value, label }))
 
 export function OrderDetailFromApi({ id }: { id: string }) {
   const query = useOrderQuery(id)
@@ -255,7 +254,7 @@ function Procedures({ o }: { o: OrderApi }) {
         value={p.authorization}
         disabled={mutation.isPending}
         onChange={(v) => v !== p.authorization && mutation.mutate({ id: o.id, procedureId: p.id, authorization: v as AuthorizationApi })}
-        options={AUTH_OPTIONS}
+        options={authorizationOptions(p)}
         className="w-56"
       />
     )
