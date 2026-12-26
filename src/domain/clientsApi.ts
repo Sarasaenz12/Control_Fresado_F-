@@ -9,6 +9,8 @@ export const CLIENT_TYPE_LABEL: Record<ClientTypeApi, string> = { DOCTOR: 'Docto
 
 export interface ClientApi {
   id: string
+  /** `CD001` doctores, `CT001` técnicos: lo asigna Vantia y no cambia. Es lo que ve el técnico en su papel. */
+  code: string
   name: string
   type: ClientTypeApi
   /** Lo escribe el cliente al registrarse en el catálogo; nulo = no se sabe. */
@@ -63,7 +65,7 @@ export type ClientBody = ReturnType<typeof clientBody>
 
 /** Clientes que tienen todas las palabras escritas, en cualquier orden. */
 export const filterClients = (clients: ClientApi[], q: string, onlyActive = false) =>
-  clients.filter((c) => (c.active || !onlyActive) && matchesWords([c.name, c.clinic, c.phone, c.email].filter(Boolean).join(' '), q))
+  clients.filter((c) => (c.active || !onlyActive) && matchesWords([c.code, c.name, c.clinic, c.phone, c.email].filter(Boolean).join(' '), q))
 
 /** Lo que distingue a dos clientes con el mismo nombre. */
 export const clientSummary = (c: ClientApi) => [CLIENT_TYPE_LABEL[c.type], c.clinic, c.phone].filter(Boolean).join(' · ')

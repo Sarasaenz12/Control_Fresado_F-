@@ -118,6 +118,7 @@ function server(fail?: { status: number; code: string; message: string }, tracki
         const items = audit.filter((e) => e.entityId === id)
         return json(200, { items, total: items.length })
       }
+      if (path === '/api/orders/o1/invoices') return json(200, [])
       if (path === '/api/orders/o1/payments') return json(200, [])
       if (path === '/api/orders/o1') return json(200, order)
       if (path === '/api/orders/zz') return json(404, { status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' })

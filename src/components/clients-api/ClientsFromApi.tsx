@@ -30,7 +30,7 @@ export function ClientsFromApi() {
       />
       <Card pad={false}>
         <div className="border-b border-line p-4">
-          <SearchInput value={q} onChange={setQ} placeholder="Buscar por nombre, clínica, celular o correo" />
+          <SearchInput value={q} onChange={setQ} placeholder="Buscar por nombre, código, clínica, celular o correo" />
         </div>
         <QueryState
           query={query}
@@ -55,6 +55,7 @@ export function ClientsFromApi() {
                     </span>
                   ),
                 },
+                { key: 'code', label: 'Código', render: (c) => c.code },
                 { key: 'type', label: 'Tipo', render: (c) => CLIENT_TYPE_LABEL[c.type] },
                 { key: 'clinic', label: 'Clínica', className: 'whitespace-normal', render: (c) => c.clinic ?? '—' },
                 { key: 'phone', label: 'Celular', render: (c) => c.phone ?? '—' },
@@ -65,7 +66,9 @@ export function ClientsFromApi() {
                   <p className="flex items-center gap-2 font-semibold">
                     {c.name} <OffBadge client={c} />
                   </p>
-                  <p className="text-xs text-ink-3">{clientSummary(c)}</p>
+                  <p className="text-xs text-ink-3">
+                    {c.code} · {clientSummary(c)}
+                  </p>
                 </div>
               )}
             />

@@ -60,6 +60,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_PAYMENT_RECORDED: 'Abono anotado',
   ORDER_PAYMENT_VOIDED: 'Abono anulado',
   ORDER_PAYMENT_RECEIPT_SET: 'Comprobante del abono subido',
+  ORDER_INVOICE_ISSUED: 'Factura sacada',
   ORDER_CLIENT_CHANGED: 'Orden unida a un cliente',
   CLIENT_CREATED: 'Cliente agregado',
   CLIENT_UPDATED: 'Cliente editado',
@@ -68,6 +69,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   PRODUCT_VERSION_SAVED: 'Textos del producto cambiados',
   PRODUCT_PRICE_CHANGED: 'Precio cambiado',
   PRODUCT_PHOTO_CHANGED: 'Foto del producto cambiada',
+  LAB_PROFILE_UPDATED: 'Datos de los papeles cambiados',
+  LAB_LOGO_CHANGED: 'Logo de los papeles cambiado',
   USER_CREATED: 'Usuario creado',
   USER_UPDATED: 'Usuario editado',
 }
@@ -87,6 +90,7 @@ const ENTITY_LABEL: Record<string, string> = {
   User: 'Usuario',
   Product: 'Producto',
   Client: 'Cliente',
+  LabProfile: 'Papeles',
 }
 
 /** Nombre del tipo de registro; uno que el frontend aún no conoce se muestra tal cual en vez de esconderse. */
@@ -239,6 +243,7 @@ function withOrder(s: Snapshot): Snapshot {
     if ('price' in s) return { [`precio de «${s.work}»`]: typeof s.price === 'number' ? formatPrice(s.price) : 'Sin precio' }
     return { trabajo: s.work, ...(typeof s.unitPrice === 'number' && { precio: formatPrice(s.unitPrice) }) }
   }
+  if (s && typeof s.version === 'number') return { factura: `Versión ${s.version} · ${formatPrice(s.total as number)}` }
   if (s && 'receipt' in s) return { comprobante: s.receipt }
   if (s && typeof s.payment === 'number') return { abono: paymentText(s) }
   if (s && 'discount' in s) return { descuento: typeof s.discount === 'number' ? formatPrice(s.discount) : 'Sin descuento' }
@@ -248,7 +253,15 @@ function withOrder(s: Snapshot): Snapshot {
   return { ...rest, cliente: client, ficha: clientId ? 'Unida' : 'Sin unir' }
 }
 
-const CLIENT_FIELD_LABEL: Record<string, string> = { name: 'nombre', type: 'tipo', rethus: 'ReTHUS', clinic: 'clínica', phone: 'celular', email: 'correo' }
+const CLIENT_FIELD_LABEL: Record<string, string> = {
+  code: 'código',
+  name: 'nombre',
+  type: 'tipo',
+  rethus: 'ReTHUS',
+  clinic: 'clínica',
+  phone: 'celular',
+  email: 'correo',
+}
 
 /** Ficha de cliente: campos y tipo en palabras. */
 function withClient(s: Snapshot): Snapshot {
@@ -302,6 +315,9 @@ const PLAIN_FIELD: Record<string, { label: string; read: (v: unknown, refs: Audi
   materialId: { label: 'referencia', read: (_, r) => r.reference ?? r.missing },
   number: { label: 'número', read: (v) => v },
   name: { label: 'nombre', read: (v) => v },
+  phone: { label: 'celular', read: (v) => v },
+  address: { label: 'dirección', read: (v) => v },
+  footerNote: { label: 'nota de la factura', read: (v) => v },
   email: { label: 'correo', read: (v) => v },
   code: { label: 'código', read: (v) => v },
   date: { label: 'fecha', read: (v) => (typeof v === 'string' ? fdate(v.slice(0, 10)) : v) },

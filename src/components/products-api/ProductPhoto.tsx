@@ -1,23 +1,12 @@
 // ===== Foto del producto: ver, subir, cambiar y quitar =====
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ImageOff, Trash2, Upload } from 'lucide-react'
 import { useApp } from '../../store/store'
 import { Alert, Button, Card, ConfirmDialog, Spinner } from '../ui'
 import { errorMessage } from '../QueryState'
+import { useObjectUrl } from '../useObjectUrl'
 import { PHOTO_ACCEPT, photoError } from '../../domain/productsApi'
 import { useProductPhotoQuery, useRemoveProductPhoto, useUploadProductPhoto } from '../../services/queries/products'
-
-/** Dirección temporal de una imagen descargada; se libera al cambiar o al salir. */
-function useObjectUrl(blob: Blob | undefined) {
-  const [url, setUrl] = useState<string>()
-  useEffect(() => {
-    if (!blob) return setUrl(undefined)
-    const next = URL.createObjectURL(blob)
-    setUrl(next)
-    return () => URL.revokeObjectURL(next)
-  }, [blob])
-  return url
-}
 
 export function ProductPhoto({ id, title, hasPhoto }: { id: string; title: string; hasPhoto: boolean }) {
   const { toast } = useApp()

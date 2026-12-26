@@ -11,7 +11,7 @@ const toast = vi.fn()
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-const base = { rethus: null, clinic: null, phone: null, email: null, active: true }
+const base = { code: 'CD001', rethus: null, clinic: null, phone: null, email: null, active: true }
 
 const ORDER = {
   id: 'o31',
@@ -40,7 +40,7 @@ beforeEach(() => {
   orderQueries = []
   clients = [
     { ...base, id: 'c1', name: 'Dra. Ana Pérez', type: 'DOCTOR', clinic: 'Clínica Demo' },
-    { ...base, id: 'c2', name: 'Luis Gómez', type: 'DENTAL_TECHNICIAN' },
+    { ...base, id: 'c2', code: 'CT001', name: 'Luis Gómez', type: 'DENTAL_TECHNICIAN' },
     { ...base, id: 'c3', name: 'Pérez Apagado', type: 'DOCTOR', active: false },
   ]
   vi.stubGlobal(
@@ -74,7 +74,7 @@ describe('ClientsFromApi', () => {
   it('busca mientras se escribe', async () => {
     const { user } = renderWithQueries(<ClientsFromApi />)
     expect((await screen.findAllByText('Luis Gómez')).length).toBeGreaterThan(0)
-    await user.type(screen.getByPlaceholderText('Buscar por nombre, clínica, celular o correo'), 'perez')
+    await user.type(screen.getByPlaceholderText('Buscar por nombre, código, clínica, celular o correo'), 'perez')
     expect(screen.queryByText('Luis Gómez')).not.toBeInTheDocument()
     expect(screen.getAllByText('Dra. Ana Pérez').length).toBeGreaterThan(0)
   })

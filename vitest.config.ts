@@ -37,6 +37,7 @@ export default defineConfig({
         'src/components/clients-api/**/*.{ts,tsx}',
         'src/components/payments-api/**/*.{ts,tsx}',
         'src/components/PageBar.tsx',
+        'src/components/useObjectUrl.ts',
         'src/pages/Payments.tsx',
         'src/components/combobox/**/*.{ts,tsx}',
         'src/pages/VerifyFlow.tsx',
