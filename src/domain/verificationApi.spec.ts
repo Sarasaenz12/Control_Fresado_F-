@@ -80,7 +80,6 @@ describe('etiquetas', () => {
       PENDING: 'Pendiente',
       VERIFIED: 'Verificado',
       DISCREPANCY: 'Con discrepancia',
-      PENDING_QUOTE: 'En cotización',
       REJECTED: 'Rechazado',
     })
     expect(ORDER_VERIFICATION_LABEL).toEqual({

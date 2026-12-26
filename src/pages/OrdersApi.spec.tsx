@@ -170,7 +170,7 @@ describe('OrdersPage con la API', () => {
         <DiscsPage />
       </QueryClientProvider>,
     )
-    expect(await screen.findByText('Aún no hay discos numerados')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no hay referencias')).toBeInTheDocument()
   })
 
   it('la ficha de un disco sale del servidor', async () => {

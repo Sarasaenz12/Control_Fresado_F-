@@ -29,7 +29,6 @@ export interface VerificationStatusApi {
     physical: number
     verifiedLines: number
     totalLines: number
-    pendingQuoteLines: number
     percent: number
   }
 }

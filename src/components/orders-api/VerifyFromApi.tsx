@@ -120,11 +120,7 @@ function Works({ o, lines, onPick }: { o: OrderApi; lines: LineAssessmentApi[]; 
                 {teeth && <span className="font-normal text-ink-3"> · dientes {teeth}</span>}
               </span>
               <span className="mt-0.5 block text-xs text-ink-2">
-                {ok
-                  ? `Autorizadas ${l.requested} · fresadas ${l.valid} · ${differenceText(l.difference).toLowerCase()}`
-                  : l.status === 'REJECTED'
-                    ? 'Trabajo rechazado'
-                    : 'Espera la respuesta de su cotización'}
+                {ok ? `Autorizadas ${l.requested} · fresadas ${l.valid} · ${differenceText(l.difference).toLowerCase()}` : 'Trabajo rechazado'}
               </span>
             </span>
             <Badge tone={LINE_STATUS_TONE[l.status]}>{LINE_STATUS_LABEL[l.status]}</Badge>

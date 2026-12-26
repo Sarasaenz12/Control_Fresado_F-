@@ -72,7 +72,6 @@ const boardCard = (orderId: string, orderNumber: string, dueDate: string) => ({
   workType: 'Corona',
   pieces: 1,
   authorization: 'AUTHORIZED',
-  blocked: false,
 })
 
 function server(routes: Record<string, unknown>) {

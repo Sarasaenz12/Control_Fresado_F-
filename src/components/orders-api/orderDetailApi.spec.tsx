@@ -109,7 +109,7 @@ function server(fail?: { status: number; code: string; message: string }, tracki
         return json(200, {
           status: 'PENDING',
           lines: [],
-          progress: { requested: 0, valid: 0, physical: 0, verifiedLines: 0, totalLines: 0, pendingQuoteLines: 0, percent: 0 },
+          progress: { requested: 0, valid: 0, physical: 0, verifiedLines: 0, totalLines: 0, percent: 0 },
         })
       if (path.endsWith('/verifications') || path === '/api/discs' || path === '/api/users') return json(200, [])
       if (path === '/api/audit') {

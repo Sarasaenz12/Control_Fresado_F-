@@ -57,6 +57,7 @@ function BoardCard({
 }) {
   const main = options.find((m) => m.kind !== 'back')
   const back = options.find((m) => m.kind === 'back')
+  const quoting = card.authorization === 'PENDING_QUOTE'
   return (
     <article data-card className={cx('rounded-xl border bg-surface p-3 shadow-sm', card.priority === 'PRIME' ? 'border-accent' : 'border-line')}>
       <div className="flex items-center justify-between gap-2">
@@ -73,10 +74,10 @@ function BoardCard({
         {card.client} · {AREA_LABEL[card.area]} · recibida {fdate(card.receivedAt)}
       </p>
       <p className={cx('text-xs', late ? 'font-semibold text-bad' : 'text-ink-2')}>Compromiso {fdate(card.dueDate)}</p>
-      {(card.blocked || late || card.missingInfo) && (
+      {(quoting || late || card.missingInfo) && (
         <div className="mt-2 flex flex-wrap gap-1">
           {late && <Badge tone="bad">Atrasada</Badge>}
-          {card.blocked && <Badge tone="mute">Pendiente de cotización</Badge>}
+          {quoting && <Badge tone="mute">Por cotizar</Badge>}
           {card.missingInfo && <Badge tone="warn">Falta información</Badge>}
         </div>
       )}
@@ -185,7 +186,7 @@ export function ProductionBoardFromApi({ technician = '' }: { technician?: strin
                       key={c.procedureId}
                       card={c}
                       late={isLate(s, c, day)}
-                      options={moveOptions(s, c, role)}
+                      options={moveOptions(s, role)}
                       onMove={(m) => onMove(c, m)}
                       moving={movingId === c.procedureId}
                       assignable={sharing}

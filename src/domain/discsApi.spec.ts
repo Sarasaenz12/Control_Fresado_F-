@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { DISC_STATUS_API_LABEL, discListCounts, discMillingStats, discTitle, filterDiscList, periodDuration, periodsOfUse } from './discsApi'
+import { DISC_STATUS_API_LABEL, discListCounts, discMillingStats, discTitle, filterDiscList, groupDiscs, periodDuration, periodsOfUse } from './discsApi'
 
-const disc = (id: string, number: string | null, status: 'AVAILABLE' | 'IN_USE' | 'RETIRED' | 'DELETED', over = {}) => ({
+const disc = (id: string, number: string | null, status: 'AVAILABLE' | 'IN_USE' | 'RETIRED' | 'DELETED', over: object = {}) => ({
   id,
   number,
   status,
   historicalCode: null as string | null,
+  referenceId: 'r1',
   reference: '98×18 A2',
   ...over,
 })
@@ -35,6 +36,42 @@ describe('lista de discos', () => {
     expect(discTitle(all[4])).toBe('ZR-00175')
     expect(discTitle(all[2])).toBe('Sin número')
     expect(DISC_STATUS_API_LABEL.IN_USE).toBe('En uso')
+  })
+})
+
+describe('discos por referencia', () => {
+  const ref = (id: string, name: string, brand = 'Aidite') => ({ id, name, material: 'Zirconio', brand, discType: 'ST' })
+  const refs = [ref('r2', '98×20 B1', 'Upcera'), ref('r1', '98×18 A2'), ref('r3', '98×25 C1')]
+  const all = [
+    disc('a', '#238', 'IN_USE', { referenceId: 'r1' }),
+    disc('b', '#224', 'RETIRED', { referenceId: 'r1' }),
+    disc('c', null, 'AVAILABLE', { referenceId: 'r1' }),
+    disc('d', 'PM10', 'IN_USE', { referenceId: 'r2', reference: '98×20 B1' }),
+    disc('z', '#90', 'RETIRED', { referenceId: 'old', reference: '98×12 D2' }),
+  ]
+  const groups = (status: 'ALL' | 'IN_USE' | 'AVAILABLE' | 'RETIRED', q = '') =>
+    groupDiscs(all, refs, { status, q }).map((g) => [g.name, g.discs.map((d) => d.id)])
+
+  it('cada referencia lleva sus discos por número; salen también las que no tienen y las desactivadas', () => {
+    expect(groups('ALL')).toEqual([
+      ['98×12 D2', ['z']],
+      ['98×18 A2', ['b', 'a']],
+      ['98×20 B1', ['d']],
+      ['98×25 C1', []],
+    ])
+    expect(groupDiscs(all, refs, { status: 'ALL', q: '' })[1]).toMatchObject({ specs: 'Zirconio · Aidite · ST', unnumbered: 1 })
+  })
+  it('un número deja solo ese disco; algo de la referencia la deja completa', () => {
+    expect(groups('ALL', '#238')).toEqual([['98×18 A2', ['a']]])
+    expect(groups('ALL', '98*18')).toEqual([['98×18 A2', ['b', 'a']]])
+    expect(groups('ALL', 'upcera')).toEqual([['98×20 B1', ['d']]])
+    expect(groups('ALL', '98x25 c1')).toEqual([['98×25 C1', []]])
+  })
+  it('por estado solo salen las referencias que tienen discos así', () => {
+    expect(groups('IN_USE')).toEqual([
+      ['98×18 A2', ['a']],
+      ['98×20 B1', ['d']],
+    ])
   })
 })
 

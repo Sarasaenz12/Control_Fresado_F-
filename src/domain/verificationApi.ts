@@ -3,7 +3,7 @@
 
 import type { VerifyEntry } from './verification'
 
-export type LineStatusApi = 'PENDING' | 'VERIFIED' | 'DISCREPANCY' | 'PENDING_QUOTE' | 'REJECTED'
+export type LineStatusApi = 'PENDING' | 'VERIFIED' | 'DISCREPANCY' | 'REJECTED'
 export type OrderVerificationApi = 'PENDING' | 'PARTIAL' | 'DISCREPANCIES' | 'COMPLETE' | 'NOT_REQUIRED'
 type Tone = 'ok' | 'warn' | 'bad' | 'mute' | 'brand'
 
@@ -11,13 +11,12 @@ export const LINE_STATUS_LABEL: Record<LineStatusApi, string> = {
   PENDING: 'Pendiente',
   VERIFIED: 'Verificado',
   DISCREPANCY: 'Con discrepancia',
-  PENDING_QUOTE: 'En cotización',
   REJECTED: 'Rechazado',
 }
-export const LINE_STATUS_TONE: Record<LineStatusApi, Tone> = { PENDING: 'mute', VERIFIED: 'ok', DISCREPANCY: 'bad', PENDING_QUOTE: 'warn', REJECTED: 'mute' }
+export const LINE_STATUS_TONE: Record<LineStatusApi, Tone> = { PENDING: 'mute', VERIFIED: 'ok', DISCREPANCY: 'bad', REJECTED: 'mute' }
 
-/** Solo lo autorizado se verifica; lo que espera cotización o se rechazó, no. */
-export const isVerifiable = (s: LineStatusApi) => s !== 'PENDING_QUOTE' && s !== 'REJECTED'
+/** Lo rechazado no se verifica; lo que espera cotización sí: cotizar no frena el fresado (Sara, 25-dic-2026). */
+export const isVerifiable = (s: LineStatusApi) => s !== 'REJECTED'
 
 /** Pantalla donde se verifica la orden o, si se dice, uno de sus trabajos. */
 export const verifyPath = (orderId: string, procedureId?: string) => `/ordenes/${orderId}/verificar${procedureId ? `?linea=${procedureId}` : ''}`
