@@ -990,6 +990,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discrepancies/resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discrepancias que ya se corrigieron, la más reciente primero, con las cantidades que tenían */
+        get: operations["VerificationOverviewController_resolvedDiscrepancies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/verification/overview": {
         parameters: {
             query?: never;
@@ -3558,6 +3575,23 @@ export interface operations {
         };
     };
     VerificationOverviewController_discrepancies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerificationOverviewController_resolvedDiscrepancies: {
         parameters: {
             query?: never;
             header?: never;

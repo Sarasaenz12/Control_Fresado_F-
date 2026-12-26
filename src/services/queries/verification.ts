@@ -102,6 +102,13 @@ export interface DiscrepancyApi {
   valid: number
   difference: number
   discrepancy: 'SHORTAGE' | 'EXCESS'
+  /** Cuándo apareció; null si no quedó en el historial. */
+  detectedAt: string | null
+}
+
+/** Una discrepancia que ya se corrigió, con las cantidades que tenía (`GET /api/discrepancies/resolved`). */
+export interface ResolvedDiscrepancyApi extends DiscrepancyApi {
+  resolvedAt: string
 }
 
 /** Un reproceso con su orden y su procedimiento (`GET /api/reprocesses`). */
@@ -110,6 +117,8 @@ export interface ReprocessListItemApi extends ReprocessApi {
   client: string
   area: OrderAreaApi
   workType: string
+  /** Disco del fresado que se repitió. */
+  originalDiscId: string | null
 }
 
 /** Lo fresado y reprocesado con un disco, con su orden (`GET /api/discs/:id/milling`). */
@@ -141,6 +150,7 @@ export const verificationKeys = {
   list: (orderId: string) => [...verificationKeys.all, orderId, 'list'] as const,
   reprocesses: (orderId: string) => [...verificationKeys.all, orderId, 'reprocesses'] as const,
   discrepancies: () => [...verificationKeys.all, 'discrepancies'] as const,
+  resolvedDiscrepancies: () => [...verificationKeys.all, 'discrepancies', 'resolved'] as const,
   allReprocesses: () => [...verificationKeys.all, 'reprocesses'] as const,
   disc: (discId: string) => [...verificationKeys.all, 'disc', discId] as const,
   overview: () => [...verificationKeys.all, 'overview'] as const,
@@ -192,6 +202,11 @@ export const fetchVerificationOverview = (): Promise<VerificationOverviewApi> =>
 export const useVerificationOverviewQuery = () => useQuery({ queryKey: verificationKeys.overview(), queryFn: fetchVerificationOverview })
 
 export const useDiscrepanciesQuery = (enabled = true) => useQuery({ queryKey: verificationKeys.discrepancies(), queryFn: fetchDiscrepancies, enabled })
+
+export const fetchResolvedDiscrepancies = (): Promise<ResolvedDiscrepancyApi[]> =>
+  api.unwrap<ResolvedDiscrepancyApi[]>(api.client.GET('/api/discrepancies/resolved' as never, {} as never) as never)
+
+export const useResolvedDiscrepanciesQuery = () => useQuery({ queryKey: verificationKeys.resolvedDiscrepancies(), queryFn: fetchResolvedDiscrepancies })
 
 export const useAllReprocessesQuery = () => useQuery({ queryKey: verificationKeys.allReprocesses(), queryFn: fetchAllReprocesses })
 
