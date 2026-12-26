@@ -2,12 +2,14 @@
 // Los procedimientos son los productos (Sara, 22-dic-2026): cada cliente tiene los de su catálogo, con su nombre.
 import type { ClientTypeApi } from './clientsApi'
 import { PRODUCT_CATEGORY_LABEL, starsLabel, type ProductApi } from './productsApi'
-import { matchesWords } from './search'
+import { matchesWords, plain } from './search'
 
 export interface CatalogProcedure {
   id: string
   name: string
   material: string | null
+  /** Pesos por unidad; null = «A cotizar». */
+  price: number | null
   /** «Coronas · Zirconia · ★★★» */
   summary: string
 }
@@ -23,6 +25,7 @@ export function catalogProcedures(products: ProductApi[], type: ClientTypeApi): 
           id: p.id,
           name: version.name,
           material: p.material,
+          price: version.price ?? null,
           summary: [PRODUCT_CATEGORY_LABEL[p.category], p.material, starsLabel(p.aestheticLevel)].filter(Boolean).join(' · '),
         },
       ]
@@ -32,3 +35,8 @@ export function catalogProcedures(products: ProductApi[], type: ClientTypeApi): 
 
 /** Por nombre y material. La categoría no: «corona» traería también cofias y apoyos, que van en Coronas. */
 export const filterProcedures = (list: CatalogProcedure[], q: string) => list.filter((p) => matchesWords(`${p.name} ${p.material ?? ''}`, q))
+
+const nameKey = (name: string) => plain(name.trim().replace(/\s+/g, ' '))
+
+/** El precio de hoy por el nombre, como lo busca el servidor; null = no está en el catálogo o no tiene precio fijo. */
+export const catalogPrice = (list: CatalogProcedure[], name: string) => list.find((p) => nameKey(p.name) === nameKey(name))?.price ?? null

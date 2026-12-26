@@ -90,6 +90,9 @@ describe('cobro de una orden en el historial', () => {
       { field: 'trabajo', before: 'Corona', after: 'Carilla' },
       { field: 'precio', before: '$100.000', after: '$80.000' },
     ])
+    expect(change({ work: 'Corona', price: null }, { work: 'Corona', price: 90000 })).toEqual([
+      { field: 'precio de «Corona»', before: 'Sin precio', after: '$90.000' },
+    ])
     expect(change({ discount: null }, { discount: 30000 })).toEqual([{ field: 'descuento', before: 'Sin descuento', after: '$30.000' }])
   })
 })

@@ -176,6 +176,11 @@ export const setUnits = ({ id, procedureId, units }: { id: string; procedureId: 
     api.client.PUT('/api/orders/{id}/procedures/{procedureId}/units', { params: { path: { id, procedureId } }, body: { units } } as never) as never,
   )
 
+export const setMissingPrice = ({ id, procedureId, unitPrice }: { id: string; procedureId: string; unitPrice: number }): Promise<OrderApi> =>
+  api.unwrap<OrderApi>(
+    api.client.PUT('/api/orders/{id}/procedures/{procedureId}/price', { params: { path: { id, procedureId } }, body: { unitPrice } } as never) as never,
+  )
+
 interface QuotedWork<B> {
   id: string
   procedureId: string
@@ -206,6 +211,9 @@ export const removeDiscount = ({ id }: { id: string }): Promise<OrderApi> =>
 
 /** Corregir la cantidad que se cobra de un trabajo; `null` vuelve a la que calcula el servidor. */
 export const useSetUnits = () => useOrderMutation(setUnits)
+
+/** Poner el precio de un trabajo que no lo tiene; después ya no se cambia por aquí. */
+export const useSetMissingPrice = () => useOrderMutation(setMissingPrice)
 
 /** Descuento puntual sobre el total (solo Camila, con motivo). */
 export const useSetDiscount = () => useOrderMutation(setDiscount)
