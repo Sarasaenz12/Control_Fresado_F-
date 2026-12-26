@@ -3,31 +3,12 @@
 // más existencias. El aviso de stock bajo solo vive dentro de la app.
 import React, { useState } from 'react'
 import { PackageSearch } from 'lucide-react'
-import { Badge, Button, DataTable, Select } from './ui'
+import { Button, DataTable, Select } from './ui'
 import { QueryState } from './QueryState'
+import { StockStatus } from './StockStatus'
 import { EMPTY_STOCK_FILTER, sizeOptions, stockQuery, visibleStock, type StockApiFilter } from '../domain/stockApi'
 import { useCatalogQuery } from '../services/queries/catalogs'
-import { useReferencesQuery, useStockQuery, type StockRow } from '../services/queries/inventory'
-
-function StockStatus({ row }: { row: StockRow }) {
-  if (row.available <= 0)
-    return (
-      <Badge tone="bad" dot>
-        Agotado
-      </Badge>
-    )
-  if (row.lowStock)
-    return (
-      <Badge tone="warn" dot>
-        Stock bajo
-      </Badge>
-    )
-  return (
-    <Badge tone="ok" dot>
-      Disponible
-    </Badge>
-  )
-}
+import { useReferencesQuery, useStockQuery } from '../services/queries/inventory'
 
 const activeOptions = (items: { id: string; name: string; active: boolean }[] = []) =>
   items.filter((i) => i.active).map((i) => ({ value: i.id, label: i.name }))
@@ -113,7 +94,7 @@ function StockTable({ query, onlyLow, q, filtered }: { query: ReturnType<typeof 
                 { key: 'a', label: 'Disponibles', align: 'right', render: (r) => <b className="text-base">{r.available}</b> },
                 { key: 'u', label: 'En uso', align: 'right', render: (r) => r.inUse },
                 { key: 'r', label: 'Retirados', align: 'right', render: (r) => r.retired },
-                { key: 'min', label: 'Mínimo', align: 'right', render: (r) => (r.minStock === null ? 'General' : r.minStock) },
+                { key: 'min', label: 'Mínimo', align: 'right', render: (r) => (r.usesGeneralMin ? `${r.minStock} (general)` : (r.minStock ?? '—')) },
                 { key: 's', label: 'Estado', render: (r) => <StockStatus row={r} /> },
               ]}
               mobileCard={(r) => (
