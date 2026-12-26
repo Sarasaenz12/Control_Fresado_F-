@@ -59,7 +59,7 @@ export const updateReference = ({ id, ...body }: ReferencePatch): Promise<Refere
 
 export const useCatalogQuery = (kind: CatalogKindApi) => useQuery({ queryKey: catalogKeys.list(kind), queryFn: () => fetchCatalog(kind) })
 
-export const useAllReferencesQuery = () => useQuery({ queryKey: catalogKeys.allReferences(), queryFn: fetchAllReferences })
+export const useAllReferencesQuery = (enabled = true) => useQuery({ queryKey: catalogKeys.allReferences(), queryFn: fetchAllReferences, enabled })
 
 /** Toda escritura refresca inventario entero: un nombre o un mínimo nuevo se ve en existencias y selectores. */
 function useInventoryMutation<V, R>(mutationFn: (v: V) => Promise<R>) {

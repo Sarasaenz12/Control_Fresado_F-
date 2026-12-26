@@ -58,6 +58,30 @@ describe('HistoryFromApi', () => {
     expect(timeline.getByText('Motivo: Disco equivocado')).toBeInTheDocument()
   })
 
+  it('un reproceso se lee con el número de orden y de disco, sin códigos internos', async () => {
+    const reprocess = entry('r', {
+      action: 'REPROCESS_CREATED',
+      entity: 'Reprocess',
+      before: null,
+      after: { orderId: 'o1', procedureId: 'p1', originalVerificationId: 'v1', discId: 'd1', pieces: 1 },
+    })
+    const routes: Record<string, unknown> = {
+      '/api/audit': { items: [reprocess], total: 1 },
+      '/api/orders/o1': { id: 'o1', number: '00026', procedures: [{ id: 'p1', workType: 'Corona' }] },
+      '/api/discs': [{ id: 'd1', number: '#161', historicalCode: null, status: 'IN_USE' }],
+      '/api/users': [],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (req: Request) => json(200, routes[new URL(req.url).pathname])),
+    )
+    renderWithQueries(<HistoryFromApi />)
+    expect(await screen.findByText('#161')).toBeInTheDocument()
+    expect(await screen.findByText('00026')).toBeInTheDocument()
+    expect(screen.getByText('Corona')).toBeInTheDocument()
+    expect(screen.queryByText(/discId|orderId|v1/)).toBeNull()
+  })
+
   it('filtra por acción en el servidor y vuelve a la primera página', async () => {
     const lastQuery = server(() => ({ items: [entry('a')], total: 1 }))
     renderWithQueries(<HistoryFromApi />)

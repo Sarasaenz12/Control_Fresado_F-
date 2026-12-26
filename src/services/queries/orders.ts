@@ -122,7 +122,7 @@ export const setProcedureAuthorization = (id: string, procedureId: string, autho
 export const changeOrderArea = (id: string, area: OrderAreaApi): Promise<OrderApi> =>
   api.unwrap<OrderApi>(api.client.PUT('/api/orders/{id}/area', { params: { path: { id } }, body: { area } } as never) as never)
 
-export const useOrderQuery = (id: string) => useQuery({ queryKey: orderKeys.detail(id), queryFn: () => fetchOrder(id) })
+export const useOrderQuery = (id: string, enabled = true) => useQuery({ queryKey: orderKeys.detail(id), queryFn: () => fetchOrder(id), enabled })
 
 /** Historial de una orden: lo suyo y lo de sus procedimientos, de la bitácora del servidor. */
 export const useOrderHistoryQuery = (order: OrderApi) => useQuery({ queryKey: orderKeys.history(order.id), queryFn: () => fetchOrderAudit(order) })

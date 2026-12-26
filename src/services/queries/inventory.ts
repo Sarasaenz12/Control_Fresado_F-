@@ -177,7 +177,7 @@ export const useIntakesQuery = () => useQuery({ queryKey: inventoryKeys.intakes(
 export const useReferencesQuery = () => useQuery({ queryKey: inventoryKeys.references(), queryFn: fetchReferences })
 
 /** Proveedores ya registrados, para sugerirlos al escribir. */
-export const useSuppliersQuery = () => useQuery({ queryKey: inventoryKeys.suppliers(), queryFn: fetchSuppliers })
+export const useSuppliersQuery = (enabled = true) => useQuery({ queryKey: inventoryKeys.suppliers(), queryFn: fetchSuppliers, enabled })
 
 /** Registra un ingreso; al terminar refresca todo inventario (existencias, ingresos y proveedores). */
 /** Ingreso registrado. `attachmentError`: el ingreso quedó, pero su factura no se pudo subir. */

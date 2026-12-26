@@ -218,8 +218,8 @@ describe('OrderDetailFromApi', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar a clínica' }))
     expect(await within(history()).findByText('Área de la orden cambiada')).toBeInTheDocument()
     expect(within(history()).getByText('Camila')).toBeInTheDocument()
-    expect(within(history()).getByText('LAB')).toBeInTheDocument()
-    expect(within(history()).getByText('CLINIC')).toBeInTheDocument()
+    expect(within(history()).getByText('Laboratorio')).toBeInTheDocument()
+    expect(within(history()).getByText('Clínica')).toBeInTheDocument()
   })
 
   it('un error al cambiar el área se ve en el diálogo', async () => {
