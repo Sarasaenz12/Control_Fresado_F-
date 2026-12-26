@@ -100,10 +100,10 @@ describe('OrdersFromApi', () => {
     await vi.waitFor(() => expect(calls.at(-1)).toMatchObject({ number: '26', offset: '0' }))
     await user.selectOptions(screen.getByLabelText('Área'), 'CLINIC')
     await user.selectOptions(screen.getByLabelText('Prioridad'), 'PRIME')
-    await user.click(screen.getByLabelText('Con cotización pendiente'))
+    await user.click(screen.getByLabelText('Por cotizar'))
     await user.selectOptions(screen.getByLabelText('Orden'), 'urgency')
     await vi.waitFor(() =>
-      expect(calls.at(-1)).toMatchObject({ number: '26', area: 'CLINIC', priority: 'PRIME', authorization: 'PENDING_QUOTE', sort: 'urgency', offset: '0' }),
+      expect(calls.at(-1)).toMatchObject({ number: '26', area: 'CLINIC', priority: 'PRIME', quote: 'WAITING', sort: 'urgency', offset: '0' }),
     )
     await user.click(screen.getByRole('button', { name: 'Limpiar' }))
     await vi.waitFor(() => expect(calls.at(-1)).toEqual({ limit: '50', offset: '0' }))

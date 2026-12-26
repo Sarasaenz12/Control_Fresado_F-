@@ -16,6 +16,7 @@ const proc = (id: string, workType: string, pieces: number, authorization = 'AUT
   color: null,
   authorization,
   price: { status: 'NO_PRICE', units: pieces, unitPrice: null, amount: null },
+  quote: null,
   ...extra,
 })
 const base = () => ({
@@ -29,7 +30,10 @@ const base = () => ({
   paymentStatus: null,
   receivedAt: '2026-12-15T14:00:00.000Z',
   dueDate: '2000-01-01',
-  procedures: [proc('p1', 'Puente', 3, 'AUTHORIZED', { teeth: '11,21', color: 'A2' }), proc('p2', 'Carilla', 1, 'PENDING_QUOTE')],
+  procedures: [
+    proc('p1', 'Puente', 3, 'AUTHORIZED', { teeth: '11,21', color: 'A2' }),
+    proc('p2', 'Carilla', 1, 'PENDING_QUOTE', { price: { status: 'TO_QUOTE', units: 1, unitPrice: null, amount: null } }),
+  ],
   pricing: { subtotal: 0, prime: 0, discount: null, total: 0, toQuote: 1, unpriced: 1 },
   countablePieces: 4,
   pendingQuote: true,
@@ -140,6 +144,17 @@ describe('OrderDetailFromApi', () => {
     await user.selectOptions((await screen.findAllByLabelText('Autorización de Puente'))[0], 'REJECTED')
     expect(await screen.findByText('1 pieza(s) cuentan de 4 pedidas · 1 en cotización · 3 rechazada(s)')).toBeInTheDocument()
     expect(puts).toEqual([{ path: '/api/orders/o1/procedures/p1/authorization', body: { authorization: 'REJECTED' } }])
+  })
+
+  it('un trabajo por cotizar no ofrece «Autorizado»: se autoriza con la respuesta de su cotización', async () => {
+    server()
+    renderWithQueries(<OrderDetailFromApi id="o1" />)
+    const options = (select: HTMLElement) =>
+      within(select)
+        .getAllByRole('option')
+        .map((x) => x.textContent)
+    expect(options((await screen.findAllByLabelText('Autorización de Carilla'))[0])).toEqual(['Pendiente de cotización', 'Rechazado'])
+    expect(options(screen.getAllByLabelText('Autorización de Puente')[0])).toContain('Autorizado')
   })
 
   it('si el servidor rechaza el cambio, lo dice', async () => {

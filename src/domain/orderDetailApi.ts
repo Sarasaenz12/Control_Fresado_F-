@@ -10,6 +10,15 @@ export const AUTHORIZATION_LABEL: Record<AuthorizationApi, string> = {
   REJECTED: 'Rechazado',
 }
 
+/**
+ * Lo que Camila puede elegir en un trabajo. Uno por cotizar se autoriza con la respuesta de su cotización, no aquí;
+ * si ya estaba autorizado (le cambiaron el valor en producción), se sigue viendo así.
+ */
+export const authorizationOptions = (p: { authorization: AuthorizationApi; price: { status: string } }) =>
+  (Object.keys(AUTHORIZATION_LABEL) as AuthorizationApi[])
+    .filter((a) => a !== 'AUTHORIZED' || a === p.authorization || p.price.status !== 'TO_QUOTE')
+    .map((value) => ({ value, label: AUTHORIZATION_LABEL[value] }))
+
 /** Piezas pedidas, las que cuentan (los rechazados salen del conteo), las que esperan cotización y las rechazadas. */
 export function procedureSummary(procs: { pieces: number; authorization: AuthorizationApi }[]) {
   const sum = (ok: (a: AuthorizationApi) => boolean) => procs.filter((x) => ok(x.authorization)).reduce((t, x) => t + x.pieces, 0)

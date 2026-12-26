@@ -1195,6 +1195,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{orderId}/procedures/{procedureId}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Escribe o corrige el valor por unidad; si ya se había aceptado pide motivo y vuelve a esperar respuesta */
+        put: operations["QuotingController_setValue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{orderId}/procedures/{procedureId}/quote/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anota si el cliente aceptó o no, o la aprueba sin preguntarle (APPROVED, con motivo) */
+        post: operations["QuotingController_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/form-log/run": {
         parameters: {
             query?: never;
@@ -2431,6 +2465,7 @@ export interface operations {
                 area?: "LAB" | "CLINIC";
                 priority?: "NORMAL" | "PRIME";
                 authorization?: "AUTHORIZED" | "PENDING_QUOTE" | "REJECTED";
+                quote?: "WAITING";
                 number?: string;
                 client?: string;
                 clientId?: string;
@@ -3562,6 +3597,7 @@ export interface operations {
                 area?: "LAB" | "CLINIC";
                 priority?: "NORMAL" | "PRIME";
                 authorization?: "AUTHORIZED" | "PENDING_QUOTE" | "REJECTED";
+                quote?: "WAITING";
                 number?: string;
                 client?: string;
                 clientId?: string;
@@ -3674,6 +3710,61 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    QuotingController_setValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                procedureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    unitPrice: number;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    QuotingController_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                procedureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    answer: "ACCEPTED" | "APPROVED" | "REJECTED";
+                    reason?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {

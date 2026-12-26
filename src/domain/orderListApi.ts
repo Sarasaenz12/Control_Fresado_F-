@@ -49,7 +49,7 @@ export function orderListParams(q: OrderListQuery, clientId?: string) {
     ...(q.to && { to: q.to }),
     ...(q.area && { area: q.area }),
     ...(q.priority && { priority: q.priority }),
-    ...(q.pendingQuote && { authorization: 'PENDING_QUOTE' as const }),
+    ...(q.pendingQuote && { quote: 'WAITING' as const }),
     // `recent` es el orden por defecto del servidor: solo se pide el otro.
     ...(q.sort === 'urgency' && { sort: 'urgency' as const }),
     limit: PAGE_SIZE,

@@ -27,7 +27,7 @@ describe('orderListParams', () => {
     expect(orderListParams({ ...EMPTY_ORDER_QUERY, area: 'CLINIC', priority: 'PRIME', pendingQuote: true, sort: 'recent', page: 2 })).toEqual({
       area: 'CLINIC',
       priority: 'PRIME',
-      authorization: 'PENDING_QUOTE',
+      quote: 'WAITING',
       limit: PAGE_SIZE,
       offset: 2 * PAGE_SIZE,
     })

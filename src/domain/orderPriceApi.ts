@@ -23,9 +23,8 @@ export interface OrderPricingApi {
 }
 
 export const workPriceText = (p: WorkPriceApi) => {
-  if (p.status === 'TO_QUOTE') return 'A cotizar'
-  if (p.unitPrice === null || p.amount === null) return 'Sin precio'
-  return `${p.units} × ${formatPrice(p.unitPrice)} = ${formatPrice(p.amount)}`
+  if (p.unitPrice === null) return p.status === 'TO_QUOTE' ? 'A cotizar' : 'Sin precio'
+  return `${p.units} × ${formatPrice(p.unitPrice)} = ${formatPrice(p.units * p.unitPrice)}`
 }
 
 const works = (n: number) => `${n} ${n === 1 ? 'trabajo' : 'trabajos'}`
@@ -33,7 +32,8 @@ const works = (n: number) => `${n} ${n === 1 ? 'trabajo' : 'trabajos'}`
 /** Por qué el total todavía no es el definitivo; null = está completo. */
 export function pricingNotice({ toQuote, unpriced }: OrderPricingApi): string | null {
   const parts = [
-    toQuote > 0 && `Falta cotizar ${works(toQuote)}: el total puede cambiar.`,
+    toQuote > 0 &&
+      `${works(toQuote)} ${toQuote === 1 ? 'espera' : 'esperan'} cotización y no ${toQuote === 1 ? 'está sumado' : 'están sumados'}: el total puede cambiar.`,
     unpriced > 0 && `${works(unpriced)} no ${unpriced === 1 ? 'tiene precio y no está sumado' : 'tienen precio y no están sumados'}.`,
   ].filter(Boolean)
   return parts.length ? parts.join(' ') : null
