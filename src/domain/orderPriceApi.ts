@@ -2,6 +2,10 @@
 // El servidor calcula todo; aquí solo se muestra y se valida lo que se escribe. Los tipos reflejan `WorkPrice` y
 // `OrderPricing` del backend.
 import { statusNoteError } from './orderDetailApi'
+import { catalogPrice, type CatalogProcedure } from './orderCatalog'
+import type { ProcedureDraft } from './manualOrderApi'
+import type { ClientTypeApi } from './clientsApi'
+import type { OrderPriorityApi } from './orderListApi'
 import { formatPrice, parsePrice } from './productsApi'
 
 export interface WorkPriceApi {
@@ -37,6 +41,35 @@ export function pricingNotice({ toQuote, unpriced }: OrderPricingApi): string | 
     unpriced > 0 && `${works(unpriced)} no ${unpriced === 1 ? 'tiene precio y no está sumado' : 'tienen precio y no están sumados'}.`,
   ].filter(Boolean)
   return parts.length ? parts.join(' ') : null
+}
+
+// ---------- Mientras se escribe la orden ----------
+// Adelanta la misma cuenta del servidor (`order-price.ts`), que es quien la guarda.
+
+const PRIME_PERCENT = 30
+
+/** Dientes distintos escritos o, si no los dice, las piezas. */
+const draftUnits = ({ teeth, pieces }: ProcedureDraft) => new Set(teeth.match(/\d{2}/g)).size || unitsValue(pieces)
+
+/** Lo que costará un trabajo con el catálogo de hoy; null = todavía falta el procedimiento o la cantidad. */
+export function estimateWork(draft: ProcedureDraft, catalog: CatalogProcedure[]): WorkPriceApi | null {
+  const units = draftUnits(draft)
+  if (!draft.workType.trim() || units === null) return null
+  const unitPrice = catalogPrice(catalog, draft.workType)
+  return unitPrice === null ? { status: 'TO_QUOTE', units, unitPrice, amount: null } : { status: 'PRICED', units, unitPrice, amount: units * unitPrice }
+}
+
+export function estimateOrder(works: (WorkPriceApi | null)[], priority: OrderPriorityApi): OrderPricingApi {
+  const subtotal = works.reduce((sum, w) => sum + (w?.amount ?? 0), 0)
+  const prime = priority === 'PRIME' ? Math.round((subtotal * PRIME_PERCENT) / 100) : 0
+  return { subtotal, prime, discount: null, total: subtotal + prime, toQuote: works.filter((w) => w?.status === 'TO_QUOTE').length, unpriced: 0 }
+}
+
+/** De qué lista son los precios de una orden: la de su cliente o, sin ficha, la de la letra del número. */
+export function priceListOf(number: string, clientType?: ClientTypeApi): ClientTypeApi | undefined {
+  if (clientType) return clientType
+  if (number.startsWith('D')) return 'DOCTOR'
+  return number.startsWith('T') ? 'DENTAL_TECHNICIAN' : undefined
 }
 
 /** Cantidad a cobrar: entero de 1 a 999, como lo valida el servidor. */

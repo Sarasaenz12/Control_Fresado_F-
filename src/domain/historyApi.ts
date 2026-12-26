@@ -51,6 +51,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_QUOTE_VALUED: 'Valor de la cotización',
   ORDER_QUOTE_ANSWERED: 'Respuesta de la cotización',
   ORDER_UNITS_CHANGED: 'Cantidad a cobrar corregida',
+  ORDER_PRICE_SET: 'Precio puesto',
   ORDER_DISCOUNT_CHANGED: 'Descuento cambiado',
   ORDER_PAYMENT_RECORDED: 'Abono anotado',
   ORDER_PAYMENT_VOIDED: 'Abono anulado',
@@ -230,6 +231,7 @@ function withOrder(s: Snapshot): Snapshot {
     // La cantidad dice de qué trabajo es: como el trabajo no cambió, no saldría en la entrada.
     if ('quote' in s) return { [`cotización de «${s.work}»`]: quoteText(s) }
     if ('units' in s) return { [`cantidad de «${s.work}»`]: s.units }
+    if ('price' in s) return { [`precio de «${s.work}»`]: typeof s.price === 'number' ? formatPrice(s.price) : 'Sin precio' }
     return { trabajo: s.work, ...(typeof s.unitPrice === 'number' && { precio: formatPrice(s.unitPrice) }) }
   }
   if (s && 'receipt' in s) return { comprobante: s.receipt }

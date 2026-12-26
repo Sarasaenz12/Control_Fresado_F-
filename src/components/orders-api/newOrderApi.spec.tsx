@@ -29,7 +29,11 @@ const PRODUCTS = [
     material: 'Zirconia',
     aestheticLevel: 3,
     hasPhoto: false,
-    versions: { DOCTOR: { name: 'Corona Zirconio', active: true }, DENTAL_TECHNICIAN: { name: 'Corona base* Zirconio', active: true }, PUBLIC: null },
+    versions: {
+      DOCTOR: { name: 'Corona Zirconio', active: true, price: 100000 },
+      DENTAL_TECHNICIAN: { name: 'Corona base* Zirconio', active: true },
+      PUBLIC: null,
+    },
   },
 ]
 
@@ -124,6 +128,23 @@ describe('NewOrderFromApi', () => {
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ clientId: 'c2', procedures: [{ workType: 'Corona base* Zirconio', pieces: 1 }] })
+  })
+
+  it('muestra lo que costará cada trabajo y el total, y avisa lo que se cotiza', async () => {
+    server()
+    const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    await user.type(screen.getByLabelText('Cliente'), 'demo')
+    await user.click(await screen.findByRole('option', { name: /Dra. Demo/ }))
+    await user.type(screen.getByLabelText('Procedimiento 1'), 'Corona Zirconio')
+    await user.type(screen.getByLabelText('Dientes 1'), '11,12')
+    expect(await screen.findByText('2 × $100.000 = $200.000')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Prioridad'), 'PRIME')
+    const summary = within(screen.getByRole('region', { name: 'Precio de la orden' }))
+    expect(summary.getByText('$260.000')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Agregar procedimiento' }))
+    await user.type(screen.getByLabelText('Procedimiento 2'), 'Placa')
+    expect(screen.getByText('A cotizar')).toBeInTheDocument()
+    expect(summary.getByText(/1 trabajo espera cotización/)).toBeInTheDocument()
   })
 
   it('ofrece los colores del inventario, sin los apagados, y deja escribir otro', async () => {
