@@ -40,15 +40,17 @@ export function OrderWorks({ o }: { o: OrderApi }) {
               Dientes {p.teeth ?? '—'} · color {p.color ?? '—'}
             </p>
           </div>
-          {line && isVerifiable(line.status) ? (
-            <Badge tone={LINE_STATUS_TONE[line.status]}>{LINE_STATUS_LABEL[line.status]}</Badge>
-          ) : (
-            <Badge tone={p.authorization === 'PENDING_QUOTE' ? 'warn' : 'mute'}>{AUTHORIZATION_LABEL[p.authorization]}</Badge>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {line && <Badge tone={LINE_STATUS_TONE[line.status]}>{LINE_STATUS_LABEL[line.status]}</Badge>}
+            {/* Esperar el precio no frena el fresado: se avisa junto al avance. */}
+            {(p.authorization === 'PENDING_QUOTE' || !line) && (
+              <Badge tone={p.authorization === 'PENDING_QUOTE' ? 'warn' : 'mute'}>{AUTHORIZATION_LABEL[p.authorization]}</Badge>
+            )}
+          </div>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Solicitadas" value={p.pieces} />
-          <Stat label="Autorizadas" value={p.authorization === 'AUTHORIZED' ? p.pieces : 0} />
+          <Stat label="Autorizadas" value={p.authorization === 'REJECTED' ? 0 : p.pieces} />
           {line && isVerifiable(line.status) && (
             <>
               <Stat label="Fresadas" value={line.valid} />

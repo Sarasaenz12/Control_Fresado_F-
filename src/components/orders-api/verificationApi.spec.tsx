@@ -113,7 +113,7 @@ function server(state: State) {
         return json(200, {
           status: valid ? 'COMPLETE' : 'PENDING',
           lines: state.lines,
-          progress: { requested: 2, valid, physical: valid, verifiedLines: 0, totalLines: 1, pendingQuoteLines: 0, percent: valid ? 100 : 0 },
+          progress: { requested: 2, valid, physical: valid, verifiedLines: 0, totalLines: 1, percent: valid ? 100 : 0 },
         })
       }
       if (path === '/api/orders/o1') return json(200, ORDER)
@@ -130,13 +130,13 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('VerificationFromApi', () => {
   it('muestra el estado, el avance y cada procedimiento; solo los autorizados se verifican', async () => {
-    server({ lines: [line('p1', 'Corona', 2, 0, 'PENDING'), line('p2', 'Carilla', 1, 0, 'PENDING_QUOTE')], verifications: [] })
+    server({ lines: [line('p1', 'Corona', 2, 0, 'PENDING'), line('p2', 'Carilla', 1, 0, 'REJECTED')], verifications: [] })
     renderWithQueries(<VerificationFromApi orderId="o1" />)
     expect(screen.getByText('Cargando la verificación…')).toBeInTheDocument()
     expect(await screen.findByText('Sin verificar')).toBeInTheDocument()
     expect(screen.getByText('0 de 2 pieza(s) válidas · 0%')).toBeInTheDocument()
     expect(screen.getByText('0 de 2 válidas · Faltan 2')).toBeInTheDocument()
-    expect(screen.getByText('En cotización')).toBeInTheDocument()
+    expect(screen.getByText('Rechazado')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Verificar Corona' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Verificar Carilla' })).not.toBeInTheDocument()
   })
@@ -289,7 +289,7 @@ describe('VerifyFromApi', () => {
   const next = () => screen.getByRole('button', { name: 'Ver resumen' })
 
   it('primero se elige el trabajo; el que espera cotización no se puede', async () => {
-    server({ lines: [line('p1', 'Corona', 2, 0, 'PENDING'), line('p2', 'Carilla', 1, 0, 'PENDING_QUOTE')], verifications: [] })
+    server({ lines: [line('p1', 'Corona', 2, 0, 'PENDING'), line('p2', 'Carilla', 1, 0, 'REJECTED')], verifications: [] })
     const { user } = renderWithQueries(<VerifyFromApi orderId="o1" />)
     expect(await screen.findByRole('button', { name: /Carilla/ })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: /Corona/ }))

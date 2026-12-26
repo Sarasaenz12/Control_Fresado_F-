@@ -26,7 +26,6 @@ const card = (procedureId: string, over: object = {}) => ({
   color: null as string | null,
   changed: null as string | null,
   authorization: 'AUTHORIZED',
-  blocked: false,
   missingInfo: null as string | null,
   technician: { id: 't1', name: 'Edgar' } as { id: string; name: string } | null,
   ...over,
@@ -37,7 +36,7 @@ function server() {
   const board: Record<string, ReturnType<typeof card>[]> = {
     RECEIVED: [card('p1', { priority: 'PRIME' }), card('p2', { workType: 'Puente', client: 'Otro', area: 'CLINIC', dueDate: '2000-01-03' })],
     IN_PRODUCTION: [
-      card('p3', { blocked: true, authorization: 'PENDING_QUOTE', workType: 'Carilla' }),
+      card('p3', { authorization: 'PENDING_QUOTE', workType: 'Carilla' }),
       card('p4', { missingInfo: 'falta el STL del 22', teeth: '11,21', color: 'A2', changed: 'color: A1 → A2' }),
     ],
     READY: [],
@@ -58,8 +57,7 @@ function server() {
       }
       const [, , , , , , procedureId] = new URL(req.url).pathname.split('/')
       state.moves.push({ procedureId, ...body })
-      if (state.fail)
-        return json(422, { status: 422, code: 'PROCEDURE_NOT_AUTHORIZED', message: 'El procedimiento está pendiente de cotización: no se puede mover.' })
+      if (state.fail) return json(422, { status: 422, code: 'PROCEDURE_NOT_AUTHORIZED', message: 'El procedimiento está rechazado: no se puede mover.' })
       for (const s of Object.keys(board)) {
         const i = board[s].findIndex((c) => c.procedureId === procedureId)
         if (i >= 0) board[body.state].push(...board[s].splice(i, 1))
@@ -101,13 +99,13 @@ describe('ProductionBoardFromApi', () => {
     expect(within(cardOf('Orden 00005')).queryByText('Atrasada')).not.toBeInTheDocument()
   })
 
-  it('lo pendiente de cotización se ve pero no tiene botón para avanzar', async () => {
+  it('lo pendiente de cotización se ve marcado y avanza como los demás', async () => {
     server()
     renderWithQueries(<ProductionBoardFromApi />)
     await screen.findByText('Orden 00003')
-    const blocked = cardOf('Orden 00003')
-    expect(within(blocked).getByText('Pendiente de cotización')).toBeInTheDocument()
-    expect(within(blocked).queryByRole('button')).not.toBeInTheDocument()
+    const quoting = cardOf('Orden 00003')
+    expect(within(quoting).getByText('Por cotizar')).toBeInTheDocument()
+    expect(within(quoting).getByRole('button', { name: 'Marcar Lista' })).toBeInTheDocument()
   })
 
   it('la tarjeta de una orden con información pendiente lo avisa con el texto, y se mueve igual', async () => {
@@ -169,7 +167,7 @@ describe('ProductionBoardFromApi', () => {
     await screen.findByText('Orden 00001')
     await user.click(within(cardOf('Orden 00001')).getByRole('button', { name: 'Pasar a En producción' }))
     await vi.waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'bad', body: 'El procedimiento está pendiente de cotización: no se puede mover.' })),
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'bad', body: 'El procedimiento está rechazado: no se puede mover.' })),
     )
   })
 

@@ -21,7 +21,7 @@ export function DiscsPage() {
     <div className="anim-in">
       <PageHeader
         title="Discos"
-        subtitle="Cada disco identificado, con su estado. Abre uno para ver su ingreso, sus entregas y lo que se fresó con él."
+        subtitle="Abre una referencia para ver sus discos, y un disco para ver su ingreso, sus entregas y lo que se fresó con él."
         actions={
           <Button icon={Boxes} onClick={() => go('/inventario')}>
             Ver inventario

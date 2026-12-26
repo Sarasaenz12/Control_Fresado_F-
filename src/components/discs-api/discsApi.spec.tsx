@@ -51,34 +51,47 @@ afterEach(() => {
 })
 
 describe('DiscListFromApi', () => {
-  it('muestra los discos identificados con su estado, filtra, busca y abre la ficha', async () => {
+  const reference = (id: string, name: string) => ({ id, name, material: 'Zirconio', brand: 'Aidite', discType: 'ST' })
+
+  it('cada referencia se abre y muestra sus discos; el disco lleva a su ficha', async () => {
     server({
       'GET /api/discs': [
         disc('a', '#230', 'IN_USE'),
-        disc('b', '#228', 'RETIRED'),
+        disc('b', '#228', 'RETIRED', { historicalCode: 'ZR-00175' }),
         disc('c', null, 'AVAILABLE'),
-        disc('e', null, 'RETIRED', { historicalCode: 'ZR-00175' }),
+        disc('d', '#300', 'IN_USE', { referenceId: 'r2', reference: '98×20 B1' }),
       ],
+      'GET /api/inventory/references': [reference('r1', '98×18 A2'), reference('r2', '98×20 B1'), reference('r3', '98×25 C1')],
     })
     const { user } = renderWithQueries(<DiscListFromApi />)
     expect(screen.getByText('Cargando discos…')).toBeInTheDocument()
-    expect((await screen.findAllByText('#230')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('ZR-00175').length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: 'Retirados 2' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'En uso 1' }))
-    expect(screen.queryAllByText('#228')).toHaveLength(0)
-    await user.click(screen.getByRole('button', { name: 'Todos 3' }))
-    await user.type(screen.getByPlaceholderText(/Número/), 'zzz')
-    expect(screen.getByText('Ningún disco coincide')).toBeInTheDocument()
-    await user.clear(screen.getByPlaceholderText(/Número/))
-    await user.click(screen.getAllByText('#228')[0])
-    expect(location.hash).toContain('/discos/b')
+    const a2 = await screen.findByRole('button', { name: /98×18 A2.*Zirconio · Aidite · ST.*2 discos.*1 sin número/ })
+    expect(screen.queryByText('#230')).not.toBeInTheDocument()
+    await user.click(a2)
+    const inside = within(screen.getByRole('list', { name: 'Discos de 98×18 A2' }))
+    expect(inside.getAllByRole('link').map((l) => l.textContent)).toEqual(['#228antes ZR-00175Retirado', '#230En uso'])
+    expect(inside.getByRole('link', { name: /#230/ })).toHaveAttribute('href', '#/discos/a')
+    await user.click(screen.getByRole('button', { name: /98×25 C1/ }))
+    expect(screen.getByText(/Aún no tiene discos numerados/)).toBeInTheDocument()
   })
 
-  it('sin discos numerados lo dice', async () => {
-    server({ 'GET /api/discs': [disc('c', null, 'AVAILABLE')] })
+  it('al buscar o filtrar por estado, lo que coincide sale abierto', async () => {
+    server({ 'GET /api/discs': [disc('a', '#230', 'IN_USE'), disc('b', '#228', 'RETIRED')], 'GET /api/inventory/references': [reference('r1', '98×18 A2')] })
+    const { user } = renderWithQueries(<DiscListFromApi />)
+    await user.type(await screen.findByPlaceholderText(/Número/), '228')
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /#228/ })).toBeInTheDocument()
+    await user.clear(screen.getByPlaceholderText(/Número/))
+    await user.click(screen.getByRole('button', { name: 'En uso 1' }))
+    expect(screen.getByRole('link', { name: /#230/ })).toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText(/Número/), 'zzz')
+    expect(screen.getByText('Ningún disco coincide')).toBeInTheDocument()
+  })
+
+  it('sin referencias lo dice', async () => {
+    server({ 'GET /api/discs': [], 'GET /api/inventory/references': [] })
     renderWithQueries(<DiscListFromApi />)
-    expect(await screen.findByText('Aún no hay discos numerados')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no hay referencias')).toBeInTheDocument()
   })
 })
 

@@ -1,8 +1,8 @@
 // ===== Tablero de producción contra el servidor (puro) =====
 // Una tarjeta por procedimiento, en columnas Recibida → En producción → Lista → Entregada. El servidor ya las entrega
 // agrupadas y ordenadas (Prime primero, luego la más antigua): aquí solo se filtra, se cuenta y se decide el siguiente
-// paso según el rol. Lo pendiente de cotización se ve pero no se mueve (P9a); el rechazado ni llega. El servidor es la
-// autoridad.
+// paso según el rol. Lo pendiente de cotización se mueve igual (Sara, 25-dic-2026); el rechazado ni llega. El servidor es
+// la autoridad.
 import type { OrderAreaApi, OrderPriorityApi } from './orderListApi'
 import type { RoleApi } from './usersApi'
 
@@ -38,9 +38,8 @@ export interface BoardCardApi {
   color: string | null
   /** Qué cambiaron en la orden desde que se está haciendo («color: A1 → A2»); null = nada. */
   changed: string | null
+  /** Por cotizar se marca en la tarjeta, pero se mueve igual. */
   authorization: 'AUTHORIZED' | 'PENDING_QUOTE' | 'REJECTED'
-  /** Pendiente de cotización: se ve en el tablero pero no se mueve. */
-  blocked: boolean
   /** Qué le falta a la orden («Falta información»); null = nada. Solo avisa: la tarjeta se mueve igual. */
   missingInfo: string | null
   /** Técnico que hace la orden; nulo = sin asignar. */
@@ -73,10 +72,8 @@ const REOPEN: MoveOption = { to: 'READY', label: 'Reabrir', kind: 'reopen' }
 
 /**
  * Qué movimientos ofrece una tarjeta según su estado y el rol (las mismas reglas que valida el servidor).
- * Lo pendiente de cotización no se mueve para nadie (P9a).
  */
-export function moveOptions(state: ProductionStateApi, card: Pick<BoardCardApi, 'blocked'>, role: RoleApi): MoveOption[] {
-  if (card.blocked) return []
+export function moveOptions(state: ProductionStateApi, role: RoleApi): MoveOption[] {
   if (state === 'DELIVERED') return role === 'ADMIN' ? [REOPEN] : []
   return [ADVANCE[state], BACK[state]].filter((m): m is MoveOption => m !== undefined)
 }

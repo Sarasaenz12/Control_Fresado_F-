@@ -7,7 +7,7 @@ describe('procedureSummary', () => {
   it('piezas pedidas, autorizadas, en cotización y rechazadas', () => {
     expect(procedureSummary([p(2, 'AUTHORIZED'), p(3, 'PENDING_QUOTE'), p(1, 'REJECTED')])).toEqual({
       requested: 6,
-      authorized: 2,
+      authorized: 5,
       quoting: 3,
       rejected: 1,
     })

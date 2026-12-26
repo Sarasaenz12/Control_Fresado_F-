@@ -1,6 +1,6 @@
 // ===== Discos leídos del servidor: lista y ficha (puro) =====
-// La lista muestra los discos ya identificados (con número o código histórico): los disponibles sin número se manejan
-// como cantidades por referencia en Inventario. La ficha cuenta solo lo vigente: lo revertido se ve, pero no suma.
+// La lista va por referencia (Sara, 25-dic-2026): dentro de cada una, sus discos con número o código histórico. Los que
+// aún no tienen número solo se cuentan: se numeran en Inventario, al entregarlos. La ficha cuenta solo lo vigente: lo revertido se ve, pero no suma.
 
 type Status = 'AVAILABLE' | 'IN_USE' | 'RETIRED' | 'DELETED'
 
@@ -23,17 +23,83 @@ interface DiscLike {
 export const discTitle = (d: Pick<DiscLike, 'number' | 'historicalCode'>) => d.number ?? d.historicalCode ?? 'Sin número'
 
 const identified = (d: DiscLike) => d.number !== null || d.historicalCode !== null
-const norm = (s: string) => s.toLowerCase().trim()
+/** Sin mayúsculas, y con las medidas escritas de una sola forma: `98x18`, `98*18` y `98×18` son lo mismo. */
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/(\d)\s*[x*×]\s*(?=\d)/g, '$1×')
 
 export type DiscListStatus = 'ALL' | 'IN_USE' | 'AVAILABLE' | 'RETIRED'
 
-export function filterDiscList<D extends DiscLike>(discs: D[], f: { status: DiscListStatus; q: string }) {
+const byName = (a: string, b: string) => a.localeCompare(b, 'es', { numeric: true })
+
+export interface DiscListFilter {
+  status: DiscListStatus
+  q: string
+}
+
+/** Los identificados que coinciden, por número (para la búsqueda general). */
+export function filterDiscList<D extends DiscLike>(discs: D[], f: DiscListFilter) {
   const q = norm(f.q)
   return discs
     .filter(identified)
     .filter((d) => f.status === 'ALL' || d.status === f.status)
     .filter((d) => !q || [d.number, d.historicalCode, d.reference].some((x) => x !== null && norm(x).includes(q)))
-    .sort((a, b) => discTitle(a).localeCompare(discTitle(b), 'es', { numeric: true }))
+    .sort((a, b) => byName(discTitle(a), discTitle(b)))
+}
+
+interface ReferenceLike {
+  id: string
+  name: string
+  material: string
+  brand: string
+  discType: string
+}
+
+export interface DiscGroup<D> {
+  id: string
+  /** Medida corta: `98×18 A2`. */
+  name: string
+  /** `Zirconio · Aidite · ST`; vacío si la referencia ya no está activa. */
+  specs: string
+  /** Los identificados que pasan el filtro, por número. */
+  discs: D[]
+  /** Disponibles que todavía no tienen número. */
+  unnumbered: number
+}
+
+/**
+ * Cada referencia con sus discos. Buscar un número deja solo ese disco; buscar algo de la referencia (medida, color,
+ * marca) deja la referencia con todos los suyos. Sin filtros salen todas, también las que aún no tienen discos.
+ */
+export function groupDiscs<D extends DiscLike & { referenceId: string }>(discs: D[], references: ReferenceLike[], f: DiscListFilter): DiscGroup<D>[] {
+  const q = norm(f.q)
+  const has = (x: string | null) => x !== null && norm(x).includes(q)
+  // Un disco puede ser de una referencia que se desactivó: también se muestra.
+  const names = new Map([...discs.map((d) => [d.referenceId, d.reference] as const), ...references.map((r) => [r.id, r.name] as const)])
+  return [...names]
+    .map(([id, name]) => {
+      const ref = references.find((r) => r.id === id)
+      const specs = ref ? [ref.material, ref.brand, ref.discType].join(' · ') : ''
+      const own = discs.filter((d) => d.referenceId === id)
+      const refFound = has(`${name} ${specs}`)
+      return {
+        id,
+        name,
+        specs,
+        refFound,
+        unnumbered: own.filter((d) => !identified(d) && d.status === 'AVAILABLE').length,
+        discs: own
+          .filter(identified)
+          .filter((d) => f.status === 'ALL' || d.status === f.status)
+          .filter((d) => refFound || has(d.number) || has(d.historicalCode))
+          .sort((a, b) => byName(discTitle(a), discTitle(b))),
+      }
+    })
+    .filter((g) => g.discs.length > 0 || (f.status === 'ALL' && g.refFound))
+    .sort((a, b) => byName(a.name, b.name) || byName(a.specs, b.specs))
+    .map(({ id, name, specs, unnumbered, discs: own }) => ({ id, name, specs, unnumbered, discs: own }))
 }
 
 export function discListCounts(discs: DiscLike[]): Record<DiscListStatus, number> {

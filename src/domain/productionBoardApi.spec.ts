@@ -29,7 +29,6 @@ const card = (over: Partial<BoardCardApi> = {}): BoardCardApi => ({
   color: null,
   changed: null,
   authorization: 'AUTHORIZED',
-  blocked: false,
   missingInfo: null,
   technician: { id: 't1', name: 'Edgar' },
   ...over,
@@ -63,24 +62,20 @@ describe('técnico de la orden', () => {
 
 describe('moveOptions', () => {
   it('cada estado avanza al siguiente y, desde En producción y Lista, se puede regresar al anterior', () => {
-    expect(moveOptions('RECEIVED', card(), 'TECHNICIAN')).toEqual([{ to: 'IN_PRODUCTION', label: 'Pasar a En producción', kind: 'advance' }])
-    expect(moveOptions('IN_PRODUCTION', card(), 'TECHNICIAN')).toEqual([
+    expect(moveOptions('RECEIVED', 'TECHNICIAN')).toEqual([{ to: 'IN_PRODUCTION', label: 'Pasar a En producción', kind: 'advance' }])
+    expect(moveOptions('IN_PRODUCTION', 'TECHNICIAN')).toEqual([
       { to: 'READY', label: 'Marcar Lista', kind: 'advance' },
       { to: 'RECEIVED', label: 'Regresar a Recibida', kind: 'back' },
     ])
-    expect(moveOptions('READY', card(), 'TECHNICIAN')).toEqual([
+    expect(moveOptions('READY', 'TECHNICIAN')).toEqual([
       { to: 'DELIVERED', label: 'Entregar', kind: 'advance' },
       { to: 'IN_PRODUCTION', label: 'Regresar a En producción', kind: 'back' },
     ])
   })
 
   it('Entregada es final para Edgar; Camila la reabre a Lista con motivo', () => {
-    expect(moveOptions('DELIVERED', card(), 'TECHNICIAN')).toEqual([])
-    expect(moveOptions('DELIVERED', card(), 'ADMIN')).toEqual([{ to: 'READY', label: 'Reabrir', kind: 'reopen' }])
-  })
-
-  it('lo pendiente de cotización no se mueve, ni siquiera para Camila', () => {
-    expect(moveOptions('IN_PRODUCTION', card({ blocked: true, authorization: 'PENDING_QUOTE' }), 'ADMIN')).toEqual([])
+    expect(moveOptions('DELIVERED', 'TECHNICIAN')).toEqual([])
+    expect(moveOptions('DELIVERED', 'ADMIN')).toEqual([{ to: 'READY', label: 'Reabrir', kind: 'reopen' }])
   })
 })
 
