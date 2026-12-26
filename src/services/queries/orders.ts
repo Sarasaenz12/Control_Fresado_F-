@@ -9,6 +9,7 @@ import type { OrderAreaApi, OrderPriorityApi, PaymentStatusApi, orderListParams 
 import type { ProductionStateApi } from '../../domain/productionBoardApi'
 import type { AuthorizationApi } from '../../domain/orderDetailApi'
 import type { QuoteAnswerBody, QuoteStatusApi, QuoteValueBody } from '../../domain/quoteApi'
+import type { BalanceApi } from '../../domain/paymentsApi'
 import type { DiscountBody, OrderPricingApi, WorkPriceApi } from '../../domain/orderPriceApi'
 
 export interface ProcedureApi {
@@ -36,8 +37,9 @@ export interface OrderApi {
   technicianId: string | null
   area: OrderAreaApi
   priority: OrderPriorityApi
-  /** Informativo; null = no informado. */
-  paymentStatus: PaymentStatusApi | null
+  /** Según sus abonos o, si aún no hay, según el formulario. */
+  paymentStatus: PaymentStatusApi
+  balance: BalanceApi
   /** Instante de recepción (ISO 8601). */
   receivedAt: string
   /** Fecha comprometida, `AAAA-MM-DD`. */

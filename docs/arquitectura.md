@@ -83,10 +83,12 @@ test/        constructores de estado ficticio para pruebas
 `domain/access.ts` dice qué rutas ve cada rol (`canAccess`) y cuál es su inicio (`homeOf`); de ahí salen el menú (`layout/nav.ts`), las pestañas de Órdenes y el «Sin acceso» (`RoleRouter` en `App.tsx`). Un componente pregunta con `useIsAdmin()` de `auth/role.ts` para ocultar lo que es solo de Camila. Oculta, no protege: el servidor revisa cada petición, y lo que el rol no puede ver tampoco se le pide.
 
 - **Administración (Camila):** todo.
-- **Recepción (Leidy, 22-dic-2026):** Órdenes (Pendientes e Historial), Clientes y Producción. Crea órdenes, agrega y edita clientes, avisa «Falta información», cancela y reabre órdenes. No ve la verificación ni el historial de la orden, no cambia el área ni la autorización, no apaga clientes y no devuelve a producción lo entregado.
+- **Recepción (Leidy, 22-dic-2026):** Órdenes (Pendientes e Historial), Clientes, Producción y Pagos. Crea órdenes, anota y anula abonos, agrega y edita clientes, avisa «Falta información», cancela y reabre órdenes. No ve la verificación ni el historial de la orden, no cambia el área ni la autorización, no apaga clientes y no devuelve a producción lo entregado.
 - **Laboratorio (Edgar):** solo el tablero, y en él solo las órdenes que le asignaron.
 
 **Técnico de la orden (23-dic-2026):** Camila y Leidy lo eligen con `TechnicianSelect`, en la ficha de la orden y en la tarjeta. El tablero filtra por técnico (`/produccion?tecnico=ninguno` abre las que no tienen), y la campana y el menú cuentan las que están sin asignar. Con un solo técnico y todo asignado, el tablero no muestra ni filtro ni selector.
+
+**Pagos (26-dic-2026):** Camila y Leidy. `/pagos` lista las órdenes por cobrar, por estado y por devolver; desde ahí o desde la orden (`OrderPayments`) se abona el 50 %, el saldo u otro valor. El saldo y el estado los calcula el servidor (`balance`); `domain/paymentsApi.ts` solo los dice en palabras y revisa lo que se escribe. Un abono se anula con motivo, no se corrige. Lo que falta para el 50 % se avisa y no frena nada. Si el comprobante no se puede subir, el abono queda y se avisa.
 
 **Editar una orden (23-dic-2026):** en la ficha, Camila y Leidy agregan, cambian o quitan trabajos (`WorkModals`, con los mismos campos de la orden nueva: `ProcedureRow`). Los botones salen solo en trabajos en Recibida o En producción; si el técnico ya lo está haciendo se avisa antes de guardar, y en su tarjeta sale «Cambió la orden: color: A1 → A2» hasta que la mueva. La tarjeta muestra también dientes y color.
 

@@ -92,7 +92,7 @@ describe('App para la recepción (Leidy)', () => {
     expect(await screen.findByRole('heading', { name: 'Órdenes' }, { timeout: 5000 })).toBeInTheDocument()
     expect(window.location.hash).toBe('#/ordenes')
     const menu = [...document.querySelectorAll('aside a')].map((a) => a.textContent)
-    expect(menu).toEqual(['Órdenes', 'Producción', 'Clientes'])
+    expect(menu).toEqual(['Órdenes', 'Producción', 'Pagos', 'Clientes'])
     expect(screen.getByRole('button', { name: 'Nueva orden' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Por revisar/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Revisión documental/ })).not.toBeInTheDocument()

@@ -1,5 +1,5 @@
 // ===== Qué pantallas ve cada rol (puro) =====
-// Camila (ADMIN) ve todo. Leidy (RECEPTION) ve órdenes, clientes y producción (Sara, 22-dic-2026). Edgar (TECHNICIAN)
+// Camila (ADMIN) ve todo. Leidy (RECEPTION) ve órdenes, clientes, producción y pagos (Sara, 22 y 26-dic-2026). Edgar (TECHNICIAN)
 // solo ve el tablero (P7). La interfaz solo oculta; el servidor es la autoridad y rechaza lo que el rol no puede hacer.
 import type { RoleApi } from './usersApi'
 
@@ -14,5 +14,5 @@ export function canAccess(role: RoleApi, path: string): boolean {
   if (role === 'ADMIN') return true
   if (role === 'TECHNICIAN') return path === '/' || path === '/produccion'
   if (ADMIN_ORDER_PATHS.some((p) => under(path, p)) || /^\/ordenes\/[^/]+\/verificar$/.test(path)) return false
-  return path === '/' || ['/ordenes', '/clientes', '/produccion'].some((p) => under(path, p))
+  return path === '/' || ['/ordenes', '/clientes', '/produccion', '/pagos'].some((p) => under(path, p))
 }

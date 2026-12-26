@@ -1,8 +1,9 @@
-// ===== Información de la orden: sus datos y lo que se cobra =====
+// ===== Información de la orden: sus datos, lo que se cobra y lo que se ha pagado =====
 import { Card } from '../ui'
 import { go } from '../../store/store'
 import { fdate, today } from '../../domain/labels'
-import { AREA_LABEL, dueTone, PAYMENT_LABEL, PRIORITY_LABEL } from '../../domain/orderListApi'
+import { AREA_LABEL, dueTone, PRIORITY_LABEL } from '../../domain/orderListApi'
+import { OrderPayments } from '../payments-api'
 import { TechnicianSelect } from '../production-api'
 import { OrderPricing } from './OrderPricing'
 import type { OrderApi } from '../../services/queries/orders'
@@ -17,7 +18,6 @@ export function OrderInfo({ o, onEditClient }: { o: OrderApi; onEditClient: () =
     ['Prioridad', PRIORITY_LABEL[o.priority]],
     ['Recibida', fdate(o.receivedAt)],
     ['Compromiso', <span className={DUE_CLASS[dueTone(o.dueDate, today())]}>{fdate(o.dueDate)}</span>],
-    ['Pago', o.paymentStatus ? PAYMENT_LABEL[o.paymentStatus] : 'No informado'],
   ]
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -31,7 +31,10 @@ export function OrderInfo({ o, onEditClient }: { o: OrderApi; onEditClient: () =
           ))}
         </dl>
       </Card>
-      <OrderPricing o={o} />
+      <div className="space-y-4">
+        <OrderPricing o={o} />
+        <OrderPayments o={o} />
+      </div>
     </div>
   )
 }

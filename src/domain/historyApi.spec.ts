@@ -79,6 +79,18 @@ describe('cobro de una orden en el historial', () => {
   })
 })
 
+describe('abono en el historial', () => {
+  it('se lee completo, también al anularlo, y el comprobante por su nombre', () => {
+    const payment = { payment: 150000, method: 'TRANSFER', paidOn: '2026-12-26' }
+    const [added] = auditChanges({ entity: 'Order', before: null, after: { ...payment, reference: 'Nequi' } })
+    expect(added).toMatchObject({ field: 'abono', before: null, after: expect.stringMatching(/^\$150\.000 · Transferencia · .* · Nequi$/) })
+    expect(auditChanges({ entity: 'Order', before: payment, after: null })[0]).toMatchObject({ field: 'abono', after: null })
+    expect(auditChanges({ entity: 'Order', before: null, after: { payment: 150000, receipt: 'pago.pdf' } })).toEqual([
+      { field: 'comprobante', before: null, after: 'pago.pdf' },
+    ])
+  })
+})
+
 describe('cotización en el historial', () => {
   it('dice el valor anterior, el nuevo y la respuesta', () => {
     const work = 'Barra'

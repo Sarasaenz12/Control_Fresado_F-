@@ -10,7 +10,8 @@ const order = (n: number, extra: object = {}) => ({
   client: `Cliente ${n}`,
   area: 'LAB',
   priority: 'NORMAL',
-  paymentStatus: null,
+  paymentStatus: 'PENDING',
+  balance: { paid: 0, due: 0, toHalf: 0, toReturn: 0, totalIsFinal: true, reported: false },
   receivedAt: '2026-12-15T14:00:00.000Z',
   dueDate: '2099-12-31',
   procedures: [],
@@ -75,7 +76,7 @@ describe('OrdersFromApi', () => {
     expect(screen.getAllByText('Cotización').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Cancelada').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Falta información').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Parcialmente pagada').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Pago parcial').length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('Página siguiente')).not.toBeInTheDocument()
   })
 

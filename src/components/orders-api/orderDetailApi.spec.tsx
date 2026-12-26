@@ -27,7 +27,8 @@ const base = () => ({
   technicianId: 't1' as string | null,
   area: 'LAB',
   priority: 'PRIME',
-  paymentStatus: null,
+  paymentStatus: 'PENDING',
+  balance: { paid: 0, due: 0, toHalf: 0, toReturn: 0, totalIsFinal: true, reported: false },
   receivedAt: '2026-12-15T14:00:00.000Z',
   dueDate: '2000-01-01',
   procedures: [
@@ -117,6 +118,7 @@ function server(fail?: { status: number; code: string; message: string }, tracki
         const items = audit.filter((e) => e.entityId === id)
         return json(200, { items, total: items.length })
       }
+      if (path === '/api/orders/o1/payments') return json(200, [])
       if (path === '/api/orders/o1') return json(200, order)
       if (path === '/api/orders/zz') return json(404, { status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' })
       return json(200, { items: [order], total: 1 })
@@ -134,7 +136,7 @@ describe('OrderDetailFromApi', () => {
     expect(screen.getByText('Cargando la orden…')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Orden 00027' })).toBeInTheDocument()
     expect(screen.getByText('1 pieza(s) en cotización')).toBeInTheDocument()
-    expect(screen.getByText('No informado')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Pagos de la orden' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Precio de la orden' })).toBeInTheDocument()
     expect(screen.getByText('Cotización pendiente')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Procedimientos' }))

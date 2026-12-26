@@ -1,4 +1,18 @@
-import { LayoutDashboard, ClipboardList, Disc3, AlertTriangle, RotateCcw, BarChart3, History, Settings, Boxes, Factory, Tags, Users } from 'lucide-react'
+import {
+  LayoutDashboard,
+  ClipboardList,
+  Disc3,
+  AlertTriangle,
+  RotateCcw,
+  BarChart3,
+  History,
+  Settings,
+  Boxes,
+  Factory,
+  Tags,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import { USE_API } from '../services/dataSource'
 import { canAccess, homeOf } from '../domain/access'
 import type { RoleApi } from '../domain/usersApi'
@@ -10,8 +24,13 @@ export const NAV = [
     items: [
       { to: '/', label: 'Inicio', icon: LayoutDashboard },
       { to: '/ordenes', label: 'Órdenes', icon: ClipboardList },
-      // El tablero solo existe con el servidor.
-      ...(USE_API ? [{ to: '/produccion', label: 'Producción', icon: Factory }] : []),
+      // El tablero y los pagos solo existen con el servidor.
+      ...(USE_API
+        ? [
+            { to: '/produccion', label: 'Producción', icon: Factory },
+            { to: '/pagos', label: 'Pagos', icon: Wallet },
+          ]
+        : []),
     ],
   },
   {
