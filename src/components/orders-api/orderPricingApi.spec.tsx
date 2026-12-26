@@ -84,7 +84,7 @@ describe('precio de la orden', () => {
     expect(screen.getByText('Sin precio')).toBeInTheDocument()
     expect(screen.getByText('Rechazado, no se cobra')).toBeInTheDocument()
     expect(screen.getByText(/el total puede cambiar/)).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Poner precio a Carilla'])
   })
 
   it('recepción corrige la cantidad y no puede hacer descuentos', async () => {
@@ -135,5 +135,52 @@ describe('precio de la orden', () => {
   it('una orden cancelada no se cambia', () => {
     open(order({ cancellation: { at: '2026-12-16T14:00:00.000Z', reason: 'Prueba' } }))
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('trabajo sin precio', () => {
+  const old = (over: Partial<OrderApi> = {}) =>
+    order({ procedures: [work('p1', 'Corona', { price: { status: 'NO_PRICE', units: 3, unitPrice: null, amount: null } })], ...over })
+  const catalog = (o: OrderApi) => {
+    const sent: unknown[] = []
+    const version = { name: 'Corona', active: true, price: 120000 }
+    const products = [{ id: 'x', category: 'CROWN', material: null, aestheticLevel: null, hasPhoto: false, versions: { DOCTOR: version } }]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (req: Request) => {
+        const { pathname } = new URL(req.url)
+        if (req.method === 'PUT') sent.push([pathname, await req.json()])
+        const body = pathname.endsWith('/products') ? products : pathname.endsWith('/clients') ? [{ id: 'c1', type: 'DOCTOR' }] : o
+        return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+      }),
+    )
+    const view = renderWithQueries(
+      <SessionContext.Provider value={{ id: 'u1', name: 'Prueba', email: 'p@lab.test', role: 'RECEPTION' }}>
+        <OrderPricing o={o} />
+      </SessionContext.Provider>,
+    )
+    return { ...view, sent }
+  }
+  const path = '/api/orders/o1/procedures/p1/price'
+
+  it('propone el precio de hoy del catálogo y lo guarda', async () => {
+    const { user, sent } = catalog(old())
+    await user.click(screen.getByRole('button', { name: 'Poner precio a Corona' }))
+    await vi.waitFor(() => expect(screen.getByLabelText('Valor por unidad, en pesos')).toHaveValue('120.000'))
+    await user.click(screen.getByRole('button', { name: 'Guardar precio' }))
+    await closed()
+    expect(sent).toEqual([[path, { unitPrice: 120000 }]])
+  })
+
+  it('deja escribir el que se cobró, y lo exige si no hay catálogo', async () => {
+    const { user, sent } = catalog(old({ clientId: null }))
+    await user.click(screen.getByRole('button', { name: 'Poner precio a Corona' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar precio' }))
+    expect(screen.getByText('Escribe el valor en pesos, sin centavos.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Valor por unidad, en pesos'), '90.000')
+    expect(screen.getByText('$270.000')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar precio' }))
+    await closed()
+    expect(sent).toEqual([[path, { unitPrice: 90000 }]])
   })
 })

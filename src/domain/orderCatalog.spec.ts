@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogProcedures, filterProcedures } from './orderCatalog'
+import { catalogPrice, catalogProcedures, filterProcedures } from './orderCatalog'
 import type { ProductApi, VersionApi } from './productsApi'
 
 const version = (name: string, active = true): VersionApi => ({ name, description: '', note: null, facts: [], active, price: 1000 })
@@ -30,6 +30,12 @@ describe('procedimientos del catálogo para una orden', () => {
 
   it('«corona» no trae lo que solo está en la categoría Coronas', () => {
     expect(filterProcedures(catalogProcedures(products, 'DENTAL_TECHNICIAN'), 'corona').map((p) => p.id)).toEqual(['p1'])
+  })
+
+  it('da el precio por el nombre, sin importar tildes, mayúsculas ni espacios', () => {
+    const list = catalogProcedures(products, 'DOCTOR')
+    expect(catalogPrice(list, ' carilla  ESTETICA ')).toBe(1000)
+    expect(catalogPrice(list, 'Corona')).toBeNull()
   })
 
   it('busca por palabras en cualquier orden, también por material y sin tildes', () => {

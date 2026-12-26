@@ -1,11 +1,10 @@
 // ===== Procedimiento de una orden: sale del catálogo del cliente elegido =====
 // Doctores y técnicos tienen catálogos distintos. Lo que no esté en el catálogo se puede escribir igual.
-import { useMemo } from 'react'
 import { Combobox } from '../combobox'
 import { errorMessage } from '../QueryState'
-import { catalogProcedures, filterProcedures } from '../../domain/orderCatalog'
+import { filterProcedures } from '../../domain/orderCatalog'
 import type { ClientTypeApi } from '../../domain/clientsApi'
-import { useProductsQuery } from '../../services/queries/products'
+import { useOrderCatalog } from '../../services/queries/orderCatalog'
 
 const CATALOG_LABEL: Record<ClientTypeApi, string> = { DOCTOR: 'doctores', DENTAL_TECHNICIAN: 'técnicos' }
 
@@ -23,8 +22,7 @@ export function ProcedurePicker({
   clientType?: ClientTypeApi
   error?: string
 }) {
-  const query = useProductsQuery()
-  const catalog = useMemo(() => (clientType && query.data ? catalogProcedures(query.data, clientType) : []), [query.data, clientType])
+  const { query, catalog = [] } = useOrderCatalog(clientType)
   const chosen = catalog.find((p) => p.name === value)
   // Ya elegido, la lista vuelve a mostrar todo: sirve para cambiarlo sin borrar el nombre.
   const found = chosen ? catalog : filterProcedures(catalog, value)
