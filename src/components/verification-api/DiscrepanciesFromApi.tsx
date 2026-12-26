@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2 } from 'lucide-react'
 import { go } from '../../store/store'
-import { DataTable, Kpi, SearchInput, Segmented } from '../ui'
+import { DataTable, Kpi, SearchInput, Segmented, cx } from '../ui'
 import { QueryState } from '../QueryState'
 import { fdatetime } from '../../domain/labels'
 import { AREA_LABEL } from '../../domain/orderListApi'
@@ -13,7 +13,8 @@ import { differenceText } from '../../domain/verificationApi'
 import { discrepancyKpis, filterDiscrepancies, type DiscrepancyFilter } from '../../domain/verificationOverview'
 import { useDiscrepanciesQuery, useResolvedDiscrepanciesQuery, type DiscrepancyApi, type ResolvedDiscrepancyApi } from '../../services/queries/verification'
 
-const DIFF_CLASS = (d: DiscrepancyApi) => (d.difference < 0 ? 'font-semibold text-bad' : 'font-semibold text-warn')
+/** Rojo si falta, naranja si sobra; gris si ya se resolvió. */
+const DIFF_CLASS = (d: Row) => cx('font-semibold', d.resolvedAt ? 'text-ink-3' : d.difference < 0 ? 'text-bad' : 'text-warn')
 const open = (d: DiscrepancyApi) => go(`/ordenes/${d.orderId}?tab=discrepancias`)
 
 type Row = DiscrepancyApi & Partial<Pick<ResolvedDiscrepancyApi, 'resolvedAt'>>
