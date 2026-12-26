@@ -107,7 +107,7 @@ function DiscFile({ disc: d }: { disc: DiscApi }) {
             isEmpty={(h) => !h.uses.length}
             loadingLabel="Cargando entregas…"
             emptyTitle={history.data?.historical ? 'Se usó antes de Vantia' : 'Aún no se ha entregado'}
-            emptyBody={history.data?.historical ? 'Lo que se conoce está al lado, en «Ingreso».' : 'Se entrega desde Inventario, con su número ya asignado.'}
+            emptyBody={history.data?.historical ? 'Lo que se conoce está en «Ingreso».' : 'Se entrega desde Inventario, con su número ya asignado.'}
           >
             {(h) => {
               // Un disco reutilizable vuelve a disponible con el mismo número: cada entrega abre un periodo nuevo (P4).
