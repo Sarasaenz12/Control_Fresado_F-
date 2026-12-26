@@ -1,6 +1,8 @@
 // ===== Discos: consultas al servidor (los usuarios están en `users.ts`) =====
 // Los cuerpos de respuesta aún no están en el OpenAPI: los tipos reflejan `DiscView`, y `DeliveryView` del backend.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { HistoricalBody } from '../../domain/historicalDiscApi'
+import type { OrderAreaApi } from '../../domain/orderListApi'
 import { api } from '../api'
 import type { DiscSeries } from '../../domain/deliveryDraft'
 import type { ReturnOutcome } from '../../domain/returnDraft'
@@ -52,7 +54,10 @@ export interface DiscUseApi {
 
 /** De qué ingreso salió el disco y por qué manos pasó (`GET /api/discs/:id/history`). */
 export interface DiscHistoryApi {
-  intake: { id: string; supplier: string; invoiceNumber: string; date: string }
+  /** Null en un disco histórico: su compra no está documentada. */
+  intake: { id: string; supplier: string; invoiceNumber: string; date: string } | null
+  /** Lo que se sabe de antes de Vantia; null en los demás. */
+  historical: { area: OrderAreaApi; deliveredOn: string | null; endedOn: string | null; notes: string | null } | null
   /** Los más recientes primero. */
   uses: DiscUseApi[]
 }
@@ -113,6 +118,15 @@ export const assignDiscNumber = (id: string, body: { series: DiscSeries; sequenc
 
 export const deliverDisc = (id: string, recipientId: string): Promise<DeliveryResult> =>
   api.unwrap<DeliveryResult>(api.client.POST('/api/discs/{id}/delivery', { params: { path: { id } }, body: { recipientId } } as never) as never)
+
+export const registerHistoricalDisc = (body: HistoricalBody): Promise<DiscApi> =>
+  api.unwrap<DiscApi>(api.client.POST('/api/discs/historical', { body } as never) as never)
+
+/** Registra un disco que ya existía antes de Vantia; no suma existencias. */
+export function useRegisterHistoricalDisc() {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: registerHistoricalDisc, onSuccess: () => client.invalidateQueries({ queryKey: inventoryKeys.all }) })
+}
 
 export const fetchDisc = (id: string): Promise<DiscApi> =>
   api.unwrap<DiscApi>(api.client.GET('/api/discs/{id}', { params: { path: { id } } } as never) as never)

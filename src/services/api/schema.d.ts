@@ -369,6 +369,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discs/historical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra un disco que ya estaba en uso o retirado antes de Vantia, sin ingreso; no suma existencias */
+        post: operations["DiscsController_registerHistorical"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/discs/{id}/number": {
         parameters: {
             query?: never;
@@ -2422,6 +2439,54 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DiscsController_registerHistorical: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default null */
+                    number?: {
+                        /** @enum {string} */
+                        series: "NUMERIC" | "PM" | "J";
+                        sequence: number;
+                    } | null;
+                    /** @default null */
+                    code?: string | null;
+                    /** Format: uuid */
+                    referenceId: string;
+                    /** @enum {string} */
+                    area: "LAB" | "CLINIC";
+                    /** @enum {string} */
+                    status: "IN_USE" | "RETIRED";
+                    /**
+                     * Format: date
+                     * @default null
+                     */
+                    deliveredOn?: string | null;
+                    /**
+                     * Format: date
+                     * @default null
+                     */
+                    endedOn?: string | null;
+                    /** @default null */
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

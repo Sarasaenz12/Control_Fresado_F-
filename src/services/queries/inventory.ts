@@ -80,6 +80,7 @@ export interface ReferenceOption {
   material: string
   brand: string
   discType: string
+  color: string
   minStock: number | null
   code: string | null
   active: boolean
@@ -102,6 +103,12 @@ export interface CreateIntakeBody {
 export const fetchIntakes = (): Promise<IntakeSummary[]> => api.unwrap<IntakeSummary[]>(api.client.GET('/api/inventory/intakes') as never)
 
 export const fetchReferences = (): Promise<ReferenceOption[]> => api.unwrap<ReferenceOption[]>(api.client.GET('/api/inventory/references') as never)
+
+/** Una sola, aunque esté desactivada: un disco viejo puede ser de ella. */
+export const fetchReference = (id: string): Promise<ReferenceOption> =>
+  api.unwrap<ReferenceOption>(api.client.GET('/api/inventory/references/{id}', { params: { path: { id } } }) as never)
+
+export const useReferenceQuery = (id: string) => useQuery({ queryKey: [...inventoryKeys.references(), id], queryFn: () => fetchReference(id) })
 
 export const fetchSuppliers = (): Promise<CatalogOption[]> =>
   api.unwrap<CatalogOption[]>(api.client.GET('/api/inventory/catalogs/{kind}', { params: { path: { kind: 'suppliers' } } }) as never)

@@ -16,6 +16,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   DISC_NUMBER_ASSIGNED: 'Número de disco asignado',
   DISC_NUMBER_CORRECTED: 'Número de disco corregido',
   DISC_HISTORICAL_CODE_SET: 'Código histórico registrado',
+  DISC_HISTORICAL_REGISTERED: 'Disco histórico registrado',
   DISC_DELIVERED: 'Disco entregado',
   DISC_RETURNED: 'Disco devuelto',
   INTAKE_CREATED: 'Ingreso de discos',
