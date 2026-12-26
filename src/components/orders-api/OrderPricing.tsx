@@ -1,6 +1,6 @@
 // ===== Precio de la orden =====
 // Lo ven Camila y Leidy; el técnico del laboratorio no entra a esta ficha. Las dos cotizan y corrigen la cantidad que se
-// cobra, nunca el precio, que sale del catálogo el día en que se pidió. El descuento es solo de Camila.
+// cobra, nunca el precio, que sale del catálogo el día en que se pidió; solo lo ponen donde no hay ninguno. El descuento es solo de Camila.
 import { useState } from 'react'
 import { Pencil, Tag, Trash2 } from 'lucide-react'
 import { useIsAdmin } from '../../auth/role'
@@ -9,10 +9,11 @@ import { Alert, Button, Card, Field, Modal } from '../ui'
 import { errorMessage } from '../QueryState'
 import { discountBody, pricingNotice, unitsValue, workPriceText, type DiscountErrors } from '../../domain/orderPriceApi'
 import { formatPrice } from '../../domain/productsApi'
+import { MissingPriceModal } from './MissingPriceModal'
 import { WorkQuote } from './WorkQuote'
 import { useRemoveDiscount, useSetDiscount, useSetUnits, type OrderApi, type ProcedureApi } from '../../services/queries/orders'
 
-type Editing = { kind: 'discount' } | { kind: 'units'; work: ProcedureApi }
+type Editing = { kind: 'discount' } | { kind: 'units' | 'price'; work: ProcedureApi }
 
 export function OrderPricing({ o }: { o: OrderApi }) {
   const isAdmin = useIsAdmin()
@@ -36,6 +37,11 @@ export function OrderPricing({ o }: { o: OrderApi }) {
                 ) : (
                   <span className="ml-auto flex items-center gap-1 font-medium">
                     {workPriceText(p.price)}
+                    {canEdit && p.price.status === 'NO_PRICE' && (
+                      <Button size="sm" icon={Tag} onClick={() => setEditing({ kind: 'price', work: p })} aria-label={`Poner precio a ${p.workType}`}>
+                        Poner precio
+                      </Button>
+                    )}
                     {canEdit && p.price.unitPrice !== null && p.quote !== 'NEEDS_VALUE' && (
                       <Button
                         size="sm"
@@ -78,6 +84,7 @@ export function OrderPricing({ o }: { o: OrderApi }) {
       </Card>
       {editing?.kind === 'discount' && <DiscountModal o={o} onClose={close} />}
       {editing?.kind === 'units' && <UnitsModal o={o} work={editing.work} onClose={close} />}
+      {editing?.kind === 'price' && <MissingPriceModal o={o} work={editing.work} onClose={close} />}
     </div>
   )
 }

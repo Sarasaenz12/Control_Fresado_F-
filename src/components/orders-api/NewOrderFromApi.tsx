@@ -19,7 +19,10 @@ import {
   type OrderErrors,
   type ProcedureDraft,
 } from '../../domain/manualOrderApi'
+import { estimateOrder, estimateWork, pricingNotice } from '../../domain/orderPriceApi'
+import { formatPrice } from '../../domain/productsApi'
 import { useClientsQuery } from '../../services/queries/clients'
+import { useOrderCatalog } from '../../services/queries/orderCatalog'
 import { useCreateOrder } from '../../services/queries/orders'
 
 const options = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }))
@@ -38,13 +41,21 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
       setD((current) => ({ ...current, [k]: v }))
   const setProcedure = (i: number, p: ProcedureDraft) => set('procedures')(d.procedures.map((x, j) => (j === i ? p : x)))
   const total = totalPieces(d.procedures)
+  const { catalog } = useOrderCatalog(clientType)
+  const prices = d.procedures.map((p) => (catalog ? estimateWork(p, catalog) : null))
+  const estimate = estimateOrder(prices, d.priority)
+  const notice = pricingNotice(estimate)
   const save = () => {
     const r = createOrderBody(d)
     setErrors(r.ok ? {} : r.errors)
     if (!r.ok) return
     create.mutate(r.body, {
       onSuccess: (order) => {
-        toast({ tone: 'ok', title: `Orden ${order.number} creada`, body: 'Sus procedimientos quedan autorizados; marca en la ficha lo que esté para cotizar.' })
+        toast({
+          tone: 'ok',
+          title: `Orden ${order.number} creada`,
+          body: 'Sus procedimientos quedan autorizados. Lo que no tiene precio fijo se cotiza en la ficha.',
+        })
         onClose()
         go('/ordenes/' + order.id)
       },
@@ -100,6 +111,7 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
               p={p}
               clientType={clientType}
               errors={errors}
+              price={prices[i]}
               onChange={(next) => setProcedure(i, next)}
               onRemove={d.procedures.length > 1 ? () => set('procedures')(d.procedures.filter((_, j) => j !== i)) : undefined}
             />
@@ -108,6 +120,21 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
             Agregar procedimiento
           </Button>
         </div>
+        {prices.some(Boolean) && (
+          <div role="region" aria-label="Precio de la orden" className="space-y-2 border-t border-line pt-3 text-sm">
+            {estimate.prime > 0 && (
+              <p className="flex justify-between gap-3">
+                <span className="text-ink-3">Recargo Prime (30 %)</span>
+                <span className="font-medium">{formatPrice(estimate.prime)}</span>
+              </p>
+            )}
+            <p className="flex justify-between gap-3 text-base font-semibold">
+              <span>Total</span>
+              <span>{formatPrice(estimate.total)}</span>
+            </p>
+            {notice && <Alert tone="warn">{notice}</Alert>}
+          </div>
+        )}
       </div>
     </Modal>
   )
