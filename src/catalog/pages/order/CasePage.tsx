@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
-import type { CaseMethod, OrderLine } from '../../domain/cart'
+import { stepAfter, type CaseMethod, type OrderLine } from '../../domain/cart'
 import { CASE_ACCEPT, fileSize, isScan } from '../../domain/caseFiles'
-import { go, PATHS } from '../../router'
+import { go, PATHS, stepPath } from '../../router'
 import { OrderFrame } from './OrderFrame'
 import { Choices, Question } from './Question'
 
@@ -30,7 +30,7 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
   const take = (list: FileList | null) => setRejected(addFiles([...(list ?? [])]))
   const next = () => {
     if (!method || (withoutScans && !warned)) return setWarned(true)
-    go(PATHS.details)
+    go(stepPath(stepAfter({ page: 'case' }, cart, lines)))
   }
   return (
     <OrderFrame

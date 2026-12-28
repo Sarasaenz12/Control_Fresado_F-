@@ -211,14 +211,22 @@
   }
 
   /* --- tarjetas --- */
+  /* Cada parte de la tarjeta (foto, nombre, estrellas, precio, texto y botón) queda a la misma altura en toda la fila,
+     aunque una tenga el nombre más largo o no lleve estrellas. Cada tarjeta ocupa dos columnas para poder centrar las
+     que sobran en la última fila. */
   .cards {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 18px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: 18px;
   }
   .card {
-    flex: 0 0 calc((100% - 36px) / 3);
+    grid-column: span 2;
+    grid-row: span 8;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    /* No es `row-gap`: separaría también las partes de la tarjeta. */
+    margin-bottom: 18px;
     background: linear-gradient(180deg, var(--panel2), var(--panel));
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -243,12 +251,31 @@
     opacity: 1;
   }
   .ct {
+    grid-row: span 7;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
     padding: 16px 16px 18px;
   }
   .ct .eyebrow {
+    grid-row: 1;
     font-size: 10px;
   }
+  .ct .badge {
+    grid-row: 3;
+    justify-self: start;
+    align-self: start;
+  }
+  .ct .link {
+    grid-row: 6;
+    justify-self: start;
+  }
+  .ct .add {
+    grid-row: 7;
+    align-self: start;
+  }
   .ct h2 {
+    grid-row: 2;
     font-family: var(--head);
     font-size: 15px;
     font-weight: 600;
@@ -256,12 +283,14 @@
     margin: 7px 0 2px;
   }
   .ct p {
+    grid-row: 5;
     font-size: 13.5px;
     line-height: 1.45;
     color: var(--muted);
     margin: 5px 0 10px;
   }
   .ct .money {
+    grid-row: 4;
     font-family: var(--head);
     font-size: 18px;
     color: var(--gold);
@@ -422,9 +451,22 @@
   }
 
   /* --- adaptación a pantallas --- */
+  @media (min-width: 901px) {
+    .card:last-child:nth-child(3n + 1) {
+      grid-column: 3 / span 2;
+    }
+    .card:nth-last-child(2):nth-child(3n + 1) {
+      grid-column: 2 / span 2;
+    }
+  }
   @media (max-width: 900px) {
-    .card {
-      flex-basis: calc((100% - 18px) / 2);
+    .cards {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 561px) and (max-width: 900px) {
+    .card:last-child:nth-child(odd) {
+      grid-column: 2 / span 2;
     }
   }
   @media (max-width: 780px) {
@@ -455,8 +497,11 @@
     }
   }
   @media (max-width: 560px) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .card {
-      flex-basis: 100%;
+      grid-column: auto;
     }
   }
 
@@ -486,7 +531,6 @@
     transform: none;
   }
   .card.in:hover {
-    transform: translateY(-6px);
     border-color: var(--gold);
     box-shadow:
       0 14px 36px rgba(0, 0, 0, 0.6),
@@ -788,6 +832,10 @@
   }
   .add a {
     font-size: 14px;
+  }
+  /* Vacío no ocupa lugar: si no, el botón queda corrido. */
+  .add span:empty {
+    position: absolute;
   }
   .acts {
     display: flex;
