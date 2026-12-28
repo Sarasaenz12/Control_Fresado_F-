@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useCart } from '../cart/CartProvider'
+import { AddToCart } from '../components/AddToCart'
 import { MenuFilters } from '../components/MenuFilters'
 import { MenuIntro } from '../components/MenuIntro'
 import { ProductCard } from '../components/ProductCard'
@@ -10,9 +12,6 @@ import { PATHS, replaceRoute, useStartAtTop } from '../router'
 import type { ProductsService } from '../services/productsService'
 import { ProductSheet } from './ProductSheet'
 import '../menu.css'
-
-/** El mismo formulario de los catálogos publicados, mientras el pedido se hace por aquí. */
-const ORDER_FORM_URL = 'https://forms.gle/ambXwxibeqfEpbhJA'
 
 interface CatalogProps {
   service: ProductsService
@@ -28,6 +27,8 @@ export function Catalog({ service, kind, signedIn, productId }: CatalogProps) {
   const { products, error, retry } = useProducts(service, !patients)
   const [filter, setFilter] = useState<ProductFilter>({ q: '', group: null })
   const found = useMemo(() => filterProducts(products ?? [], menu, filter), [products, menu, filter])
+  const { cart } = useCart()
+  const inCart = cart.lines.length
   const cards = useReveal<HTMLElement>(found)
   // Un doctor que les muestra el catálogo a sus pacientes sigue en esa vista al abrir y cerrar una ficha.
   const showing = patients && signedIn
@@ -60,7 +61,9 @@ export function Catalog({ service, kind, signedIn, productId }: CatalogProps) {
             </p>
             <section className="cards" ref={cards}>
               {found.map((p) => (
-                <ProductCard key={p.id} product={p} menu={menu} photo={photoOf(p)} href={pathOf(p.id)} />
+                <ProductCard key={p.id} product={p} menu={menu} photo={photoOf(p)} href={pathOf(p.id)}>
+                  {!patients && <AddToCart product={p} />}
+                </ProductCard>
               ))}
             </section>
           </>
@@ -69,9 +72,10 @@ export function Catalog({ service, kind, signedIn, productId }: CatalogProps) {
           {menu.footer} <a href={PATHS.dataPolicy}>Datos y cookies</a>
         </footer>
       </main>
-      {!patients && !sheetOpen && (
-        <a className="order-fab" href={ORDER_FORM_URL} target="_blank" rel="noopener" aria-label="Crea tu orden aquí (abre el formulario)">
-          <span className="msg">Crea tu orden aquí</span>
+      {/* En la guía para pacientes sale solo si quien mira, sin haber entrado, ya agregó algo. */}
+      {(!patients || (!signedIn && inCart > 0)) && !sheetOpen && (
+        <a className="order-fab" href={PATHS.cart}>
+          <span className="msg">{inCart > 0 ? `Continúa tu orden (${inCart})` : 'Crea tu orden aquí'}</span>
           <span className="hand" aria-hidden="true">
             👆
           </span>

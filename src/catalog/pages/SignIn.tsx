@@ -5,8 +5,8 @@ import { useSubmit } from '../components/useSubmit'
 import { PATHS } from '../router'
 import { useSession } from '../session/SessionProvider'
 
-/** `reason`: por qué se le pide entrar, cuando venía a otra cosa. `productId`: lo que estaba mirando. */
-export function SignIn({ reason, productId }: { reason?: string; productId?: string }) {
+/** `reason`: por qué se le pide entrar, cuando venía a otra cosa. `place`: lo que estaba mirando. */
+export function SignIn({ reason, place }: { reason?: string; place?: string }) {
   const { service, setProfile } = useSession()
   const { busy, error, run } = useSubmit()
   const [email, setEmail] = useState('')
@@ -26,7 +26,7 @@ export function SignIn({ reason, productId }: { reason?: string; productId?: str
       </form>
       <p className="links">
         <a href={PATHS.forgot}>Olvidé mi contraseña</a>
-        <a href={PATHS.register(productId)}>Crear una cuenta</a>
+        <a href={PATHS.register(place)}>Crear una cuenta</a>
       </p>
       <p className="links">
         <a href={PATHS.home}>Ver el catálogo sin entrar</a>

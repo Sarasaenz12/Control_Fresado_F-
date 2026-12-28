@@ -771,7 +771,24 @@
     }
   }
 
-  /* --- lo que no estaba en los catálogos: entrar y salir --- */
+  /* --- lo que no estaba en los catálogos: agregar al carrito, entrar y salir --- */
+  .add {
+    /* Por encima del enlace que cubre toda la tarjeta. */
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 14px;
+  }
+  .add .btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .add a {
+    font-size: 14px;
+  }
   .acts {
     display: flex;
     align-items: center;

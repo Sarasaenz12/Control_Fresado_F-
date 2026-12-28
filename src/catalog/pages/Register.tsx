@@ -6,12 +6,12 @@ import { CLIENT_TYPE_LABEL, MIN_PASSWORD, newRegistration, onlyDigits, registrat
 import { PATHS } from '../router'
 import { useSession } from '../session/SessionProvider'
 
-export function Register({ productId }: { productId?: string }) {
+export function Register({ place }: { place?: string }) {
   const [type, setType] = useState<ClientType | null>(null)
-  return type ? <RegistrationForm type={type} onBack={() => setType(null)} /> : <WhoAreYou onAnswer={setType} productId={productId} />
+  return type ? <RegistrationForm type={type} onBack={() => setType(null)} /> : <WhoAreYou onAnswer={setType} place={place} />
 }
 
-function WhoAreYou({ onAnswer, productId }: { onAnswer: (type: ClientType) => void; productId?: string }) {
+function WhoAreYou({ onAnswer, place }: { onAnswer: (type: ClientType) => void; place?: string }) {
   return (
     <Frame eyebrow="Crear cuenta" title="Cuéntanos quién eres" lead="Así te mostramos tu catálogo con tus precios.">
       <p className="q" id="question">
@@ -26,7 +26,7 @@ function WhoAreYou({ onAnswer, productId }: { onAnswer: (type: ClientType) => vo
         </button>
       </div>
       <p className="links">
-        <a href={PATHS.signIn(productId)}>Ya tengo cuenta</a>
+        <a href={PATHS.signIn(place)}>Ya tengo cuenta</a>
       </p>
     </Frame>
   )

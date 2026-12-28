@@ -24,6 +24,25 @@ export const PRODUCT_CATEGORY_LABEL = {
 } as const
 export type ProductCategoryApi = keyof typeof PRODUCT_CATEGORY_LABEL
 
+/** Qué se le pregunta al cliente al pedirlo en el catálogo. */
+export const PRODUCT_QUESTIONS_LABEL = {
+  CROWN: 'Dientes, diente o implante, apoyos y color',
+  TOOTH: 'Dientes, apoyos y color',
+  PER_TOOTH: 'Dientes y color',
+  SUPPORT: 'Es un apoyo adicional: dientes y color',
+  COLOR_SERVICE: 'Es la toma de color: cantidad',
+  ANODIZING: 'Color del anodizado y cantidad',
+  ABUTMENT: 'Cantidad, con los requisitos del abutment',
+  MODEL_SCAN: 'Cantidad de modelos e indicaciones',
+  PATIENT_SCAN: 'Día del escaneo al paciente',
+  QUANTITY: 'Solo la cantidad',
+} as const
+export type ProductQuestionsApi = keyof typeof PRODUCT_QUESTIONS_LABEL
+
+/** Las de siempre de cada categoría: las mismas que pone el servidor si nadie las elige. */
+export const usualQuestions = (category: ProductCategoryApi): ProductQuestionsApi =>
+  category === 'CROWN' ? 'CROWN' : ['VENEER', 'INLAY', 'PROVISIONAL'].includes(category) ? 'TOOTH' : 'QUANTITY'
+
 export interface VersionApi {
   name: string
   /** La frase corta de la tarjeta del catálogo. */
@@ -41,6 +60,7 @@ export interface VersionApi {
 export interface ProductApi {
   id: string
   category: ProductCategoryApi
+  questions: ProductQuestionsApi
   material: string | null
   /** Estrellas del catálogo, de 1 a 5; nulo = no aplica. */
   aestheticLevel: number | null
@@ -86,6 +106,7 @@ export interface VersionDraft {
 
 export interface ProductDraft {
   category: ProductCategoryApi
+  questions: ProductQuestionsApi
   material: string
   /** Valor del selector: vacío = no aplica. */
   aestheticLevel: string
@@ -105,6 +126,7 @@ const versionDraft = (v: VersionApi | null): VersionDraft => ({
 
 export const toDraft = (p: ProductApi | null): ProductDraft => ({
   category: p?.category ?? 'CROWN',
+  questions: p?.questions ?? usualQuestions('CROWN'),
   material: p?.material ?? '',
   aestheticLevel: String(p?.aestheticLevel ?? ''),
   versions: {
@@ -162,7 +184,12 @@ const versionBody = (v: VersionDraft, priced: boolean): VersionBody => ({
   ...(priced ? { price: v.quoteOnly ? null : parsePrice(v.price) } : {}),
 })
 
-const productBody = (d: ProductDraft) => ({ category: d.category, material: d.material.trim() || null, aestheticLevel: Number(d.aestheticLevel) || null })
+const productBody = (d: ProductDraft) => ({
+  category: d.category,
+  questions: d.questions,
+  material: d.material.trim() || null,
+  aestheticLevel: Number(d.aestheticLevel) || null,
+})
 
 export const createBody = (d: ProductDraft) => ({
   ...productBody(d),
@@ -175,7 +202,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function pendingChanges(d: ProductDraft, p: ProductApi) {
   const product = productBody(d)
   return {
-    product: same(product, { category: p.category, material: p.material, aestheticLevel: p.aestheticLevel }) ? null : product,
+    product: same(product, { category: p.category, questions: p.questions, material: p.material, aestheticLevel: p.aestheticLevel }) ? null : product,
     versions: relevant(d, p)
       .filter(({ key, priced }) => !p.versions[key] || !same(versionBody(d.versions[key], priced), versionBody(versionDraft(p.versions[key]), priced)))
       .map(({ key, priced }) => ({ audience: key, body: versionBody(d.versions[key], priced) })),

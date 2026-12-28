@@ -6,6 +6,7 @@ import { QueryState, errorMessage } from '../QueryState'
 import {
   AUDIENCES,
   PRODUCT_CATEGORY_LABEL,
+  PRODUCT_QUESTIONS_LABEL,
   audienceLabel,
   createBody,
   draftErrors,
@@ -13,9 +14,11 @@ import {
   productTitle,
   starsLabel,
   toDraft,
+  usualQuestions,
   type ProductApi,
   type ProductCategoryApi,
   type ProductDraft,
+  type ProductQuestionsApi,
 } from '../../domain/productsApi'
 import { SaveProductError, useCreateProduct, useProductQuery, useSaveProduct } from '../../services/queries/products'
 import { NotChargedNotice } from './NotChargedNotice'
@@ -25,6 +28,7 @@ import { VersionFields } from './VersionFields'
 
 const STARS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: starsLabel(n) }))
 const CATEGORIES = Object.entries(PRODUCT_CATEGORY_LABEL).map(([value, label]) => ({ value, label }))
+const QUESTIONS = Object.entries(PRODUCT_QUESTIONS_LABEL).map(([value, label]) => ({ value, label }))
 
 /** Mensaje de un guardado que falló: dice en qué versión, porque las demás pudieron quedar guardadas. */
 function saveErrorMessage(error: unknown) {
@@ -116,7 +120,15 @@ function ProductForm({
       <Card title="Datos comunes" subtitle="Valen para las tres versiones.">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Categoría" required>
-            <Select value={draft.category} onChange={(v) => setDraft({ ...draft, category: v as ProductCategoryApi })} options={CATEGORIES} />
+            <Select
+              value={draft.category}
+              onChange={(v) => {
+                const category = v as ProductCategoryApi
+                // Uno nuevo toma las preguntas de su categoría; en uno que ya existe las cambia solo Camila.
+                setDraft({ ...draft, category, ...(product ? {} : { questions: usualQuestions(category) }) })
+              }}
+              options={CATEGORIES}
+            />
           </Field>
           <Field label="Material" error={errors.material}>
             <input className="input" value={draft.material} onChange={(e) => setDraft({ ...draft, material: e.target.value })} />
@@ -130,6 +142,9 @@ function ProductForm({
             />
           </Field>
         </div>
+        <Field className="mt-3" label="Qué se le pregunta al cliente" hint="Al pedirlo en el catálogo." required>
+          <Select value={draft.questions} onChange={(v) => setDraft({ ...draft, questions: v as ProductQuestionsApi })} options={QUESTIONS} />
+        </Field>
       </Card>
       <div className="grid items-start gap-4 lg:grid-cols-3">
         {AUDIENCES.map((a) => (

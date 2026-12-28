@@ -2,15 +2,20 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { accountService, onSessionExpired, productsService } from './api'
+import { createFileBox } from './cart/cartStorage'
+import { CartProvider } from './cart/CartProvider'
 import { SessionProvider } from './session/SessionProvider'
 import './styles.css'
 
 const deps = { service: accountService, onSessionExpired }
+const fileBox = createFileBox()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SessionProvider deps={deps}>
-      <App products={productsService} />
+      <CartProvider fileBox={fileBox}>
+        <App products={productsService} />
+      </CartProvider>
     </SessionProvider>
   </StrictMode>,
 )

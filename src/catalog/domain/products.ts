@@ -2,9 +2,14 @@
 
 export type Category = 'CROWN' | 'VENEER' | 'INLAY' | 'PROVISIONAL' | 'TITANIUM' | 'SERVICE' | 'DIAGNOSTIC'
 
+/** Qué se le pregunta al pedirlo (`questions.ts`). */
+export type ProductQuestions =
+  'CROWN' | 'TOOTH' | 'PER_TOOTH' | 'SUPPORT' | 'COLOR_SERVICE' | 'ANODIZING' | 'ABUTMENT' | 'MODEL_SCAN' | 'PATIENT_SCAN' | 'QUANTITY'
+
 export interface CatalogProduct {
   id: string
   category: Category
+  questions: ProductQuestions
   material: string | null
   /** Estrellas, de 1 a 5; nulo = no aplica. */
   aestheticLevel: number | null
@@ -20,11 +25,14 @@ export interface CatalogProduct {
   quoteOnly?: boolean
 }
 
+const PESOS = new Intl.NumberFormat('es-CO', { useGrouping: true, maximumFractionDigits: 0 })
+/** `255.000 COP`, siempre con el formato de Colombia, sin importar el idioma del navegador. */
+export const money = (pesos: number) => `${PESOS.format(pesos)} COP`
+
 /** `255.000 COP`, «A cotizar», o nulo si quien mira no ha entrado. */
 export function priceLabel({ price }: Pick<CatalogProduct, 'price'>) {
   if (price === undefined) return null
-  // A mano, para que no dependa del idioma del navegador.
-  return price === null ? 'A cotizar' : `${String(price).replace(/\B(?=(\d{3})+$)/g, '.')} COP`
+  return price === null ? 'A cotizar' : money(price)
 }
 
 /** Una foto casi 4:3 llena el recuadro; las demás van completas sobre un fondo difuminado, para no cortarlas. */

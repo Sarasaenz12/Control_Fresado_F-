@@ -5,6 +5,7 @@ import type { CatalogProduct } from './products'
 const product = (over: Partial<CatalogProduct>): CatalogProduct => ({
   id: 'p1',
   category: 'CROWN',
+  questions: 'CROWN',
   material: null,
   aestheticLevel: null,
   hasPhoto: false,

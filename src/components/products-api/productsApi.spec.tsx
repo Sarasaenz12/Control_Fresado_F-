@@ -63,6 +63,7 @@ beforeEach(() => {
   product = {
     id: 'p1',
     category: 'CROWN',
+    questions: 'CROWN',
     material: 'Zirconio',
     aestheticLevel: 4,
     hasPhoto: false,
@@ -159,6 +160,17 @@ describe('ProductDetailFromApi', () => {
     await waitFor(() => expect(writes.map((w) => w.path)).toEqual(['/api/products/p1/versions/dental-technician']))
   })
 
+  it('en un producto que ya existe las preguntas al cliente solo cambian si se eligen', async () => {
+    const { user } = await openProduct()
+    const questions = screen.getByLabelText(/Qué se le pregunta al cliente/)
+    await user.selectOptions(screen.getByLabelText(/Categoría/), 'VENEER')
+    expect(questions).toHaveValue('CROWN')
+    await user.selectOptions(questions, 'PER_TOOTH')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toMatchObject({ path: '/api/products/p1', body: { category: 'VENEER', questions: 'PER_TOOTH' } })
+  })
+
   it('la versión pública no pide precio', async () => {
     const { user } = await openProduct()
     await user.click(section('Público').getByRole('switch'))
@@ -207,6 +219,10 @@ describe('ProductDetailFromApi', () => {
 describe('NewProductFromApi', () => {
   it('pide al menos una versión y crea solo las encendidas', async () => {
     const { user } = renderWithQueries(<NewProductFromApi />)
+    // Las preguntas al cliente siguen a la categoría mientras el producto es nuevo.
+    await user.selectOptions(screen.getByLabelText(/^Categoría/), 'PROVISIONAL')
+    expect(screen.getByLabelText(/^Qué se le pregunta al cliente/)).toHaveValue('TOOTH')
+    await user.selectOptions(screen.getByLabelText(/^Qué se le pregunta al cliente/), 'PER_TOOTH')
     await user.type(screen.getByLabelText('Material'), 'PMMA')
     await user.selectOptions(screen.getByLabelText(/Nivel estético/), '★★★')
     await user.click(screen.getByRole('button', { name: 'Crear producto' }))
@@ -221,7 +237,8 @@ describe('NewProductFromApi', () => {
         method: 'POST',
         path: '/api/products',
         body: {
-          category: 'CROWN',
+          category: 'PROVISIONAL',
+          questions: 'PER_TOOTH',
           material: 'PMMA',
           aestheticLevel: 3,
           versions: { DOCTOR: { name: 'Provisional', summary: '', description: '', note: null, facts: [], active: true, price: 45000 } },

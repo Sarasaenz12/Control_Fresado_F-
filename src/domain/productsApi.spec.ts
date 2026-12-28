@@ -20,6 +20,7 @@ const text = { summary: '', description: '', note: null, facts: [] as string[], 
 const crown: ProductApi = {
   id: 'p1',
   category: 'CROWN',
+  questions: 'CROWN',
   material: 'Zirconio',
   aestheticLevel: 4,
   hasPhoto: false,
@@ -114,6 +115,7 @@ describe('qué se guarda', () => {
   it('la categoría y el material van aparte; un material vacío es «sin material»', () => {
     expect(pendingChanges({ ...toDraft(crown), category: 'VENEER', material: ' ' }, crown).product).toEqual({
       category: 'VENEER',
+      questions: 'CROWN',
       material: null,
       aestheticLevel: 4,
     })
@@ -125,6 +127,7 @@ describe('qué se guarda', () => {
     d.versions.DOCTOR = { ...d.versions.DOCTOR, active: true, name: 'Corona', quoteOnly: true }
     expect(createBody(d)).toEqual({
       category: 'CROWN',
+      questions: 'CROWN',
       material: null,
       aestheticLevel: null,
       versions: {
@@ -142,6 +145,7 @@ describe('estrellas', () => {
 
   it('cambiar o quitar el nivel se guarda con los datos comunes', () => {
     expect(pendingChanges({ ...toDraft(crown), aestheticLevel: '5' }, crown).product).toMatchObject({ aestheticLevel: 5 })
+    expect(pendingChanges({ ...toDraft(crown), questions: 'TOOTH' }, crown).product).toMatchObject({ questions: 'TOOTH' })
     expect(pendingChanges({ ...toDraft(crown), aestheticLevel: '' }, crown).product).toMatchObject({ aestheticLevel: null })
   })
 })
