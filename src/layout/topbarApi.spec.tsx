@@ -54,7 +54,7 @@ describe('AlertsBellFromApi', () => {
 
 describe('GlobalSearchFromApi', () => {
   const routes = {
-    '/api/clients': () => json(200, [{ id: 'c1', name: 'Dra. Laura Demo', type: 'DOCTOR', active: true, clinic: null, phone: null, email: null }]),
+    '/api/clients': () => json(200, [{ id: 'c1', name: 'Dra. Laura Demo', type: 'DOCTOR', active: true, address: null, phone: null, email: null }]),
     '/api/discs': () => json(200, [{ id: 'd1', number: '#229', status: 'IN_USE', historicalCode: null, referenceId: 'r1', reference: '98×16 A1' }]),
     '/api/orders': (p: URLSearchParams) =>
       json(200, {

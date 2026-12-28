@@ -7,7 +7,7 @@ const client = (over: Partial<ClientApi> = {}): ClientApi => ({
   name: 'Dra. Ana Pérez',
   type: 'DOCTOR',
   rethus: null,
-  clinic: null,
+  address: null,
   phone: null,
   email: null,
   active: true,
@@ -24,8 +24,10 @@ describe('formulario del cliente', () => {
     expect(clientErrors({ ...toClientDraft(client()), email: 'ana@' })).toEqual({ email: 'Revisa el correo.' })
   })
 
-  it('no toca el ReTHUS que el cliente escribió en el catálogo', () => {
-    expect(clientBody(toClientDraft(client({ rethus: '1234567' })))).not.toHaveProperty('rethus')
+  it('conserva el ReTHUS que el cliente escribió en el catálogo, y avisa si se corrige a medias', () => {
+    const draft = toClientDraft(client({ rethus: '1234567' }))
+    expect(clientBody(draft).rethus).toBe('1234567')
+    expect(clientErrors({ ...draft, rethus: '123' })).toEqual({ rethus: 'El ReTHUS tiene al menos 7 dígitos.' })
   })
 
   it('envía lo vacío como nulo; al pasar a técnico quita el ReTHUS, que es solo de doctores', () => {
@@ -33,7 +35,7 @@ describe('formulario del cliente', () => {
       name: 'Ana',
       type: 'DENTAL_TECHNICIAN',
       rethus: null,
-      clinic: null,
+      address: null,
       phone: '300',
       email: null,
     })
@@ -43,12 +45,12 @@ describe('formulario del cliente', () => {
 describe('buscar clientes', () => {
   const list = [
     client(),
-    client({ id: 'c2', name: 'Luis Gómez', type: 'DENTAL_TECHNICIAN', clinic: 'Laboratorio Sol' }),
+    client({ id: 'c2', name: 'Luis Gómez', type: 'DENTAL_TECHNICIAN', address: 'Calle Sol 5' }),
     client({ id: 'c3', name: 'Pérez Viejo', active: false }),
   ]
   const ids = (q: string, onlyActive?: boolean) => filterClients(list, q, onlyActive).map((c) => c.id)
 
-  it('encuentra por nombre o clínica, sin tildes ni mayúsculas y en cualquier orden', () => {
+  it('encuentra por nombre o dirección, sin tildes ni mayúsculas y en cualquier orden', () => {
     expect(ids('perez ana')).toEqual(['c1'])
     expect(ids('SOL')).toEqual(['c2'])
     expect(ids('')).toEqual(['c1', 'c2', 'c3'])
@@ -59,6 +61,6 @@ describe('buscar clientes', () => {
   })
 
   it('resume quién es para no confundir dos nombres iguales', () => {
-    expect(clientSummary(client({ clinic: 'Clínica Demo', phone: '300' }))).toBe('Doctor · Clínica Demo · 300')
+    expect(clientSummary(client({ address: 'Calle 1 # 2-3', phone: '300' }))).toBe('Doctor · Calle 1 # 2-3 · 300')
   })
 })

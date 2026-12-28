@@ -15,7 +15,7 @@ export interface ClientApi {
   type: ClientTypeApi
   /** Lo escribe el cliente al registrarse en el catálogo; nulo = no se sabe. */
   rethus: string | null
-  clinic: string | null
+  address: string | null
   phone: string | null
   email: string | null
   /** Apagado: no se puede elegir en órdenes nuevas. */
@@ -25,7 +25,8 @@ export interface ClientApi {
 export interface ClientDraft {
   name: string
   type: ClientTypeApi | ''
-  clinic: string
+  rethus: string
+  address: string
   phone: string
   email: string
 }
@@ -33,18 +34,21 @@ export interface ClientDraft {
 export const toClientDraft = (c: ClientApi | null, name = ''): ClientDraft => ({
   name: c?.name ?? name,
   type: c?.type ?? '',
-  clinic: c?.clinic ?? '',
+  rethus: c?.rethus ?? '',
+  address: c?.address ?? '',
   phone: c?.phone ?? '',
   email: c?.email ?? '',
 })
 
-const MAX = { name: 100, clinic: 100, phone: 40, email: 254 }
+const MAX = { name: 100, rethus: 20, address: 200, phone: 40, email: 254 }
 
 /** Lo mismo que revisa el servidor, para avisar en el campo. El correo repetido lo decide él. */
 export function clientErrors(d: ClientDraft): Partial<Record<keyof ClientDraft, string>> {
   const errors: Partial<Record<keyof ClientDraft, string>> = {}
   if (!d.name.trim()) errors.name = 'Escribe el nombre.'
   if (!d.type) errors.type = 'Elige doctor o técnico.'
+  const digits = d.rethus.replace(/\D/g, '').length
+  if (d.type === 'DOCTOR' && d.rethus.trim() && digits < 7) errors.rethus = 'El ReTHUS tiene al menos 7 dígitos.'
   if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) errors.email = 'Revisa el correo.'
   for (const field of Object.keys(MAX) as (keyof typeof MAX)[]) {
     if (d[field].trim().length > MAX[field]) errors[field] = `Máximo ${MAX[field]} caracteres.`
@@ -55,9 +59,9 @@ export function clientErrors(d: ClientDraft): Partial<Record<keyof ClientDraft, 
 export const clientBody = (d: ClientDraft) => ({
   name: d.name.trim(),
   type: d.type as ClientTypeApi,
-  // El ReTHUS lo escribe el cliente al registrarse en el catálogo: aquí no se pide. Es solo de doctores.
-  ...(d.type === 'DENTAL_TECHNICIAN' && { rethus: null }),
-  clinic: d.clinic.trim() || null,
+  // Lo escribe el cliente al registrarse en el catálogo; aquí solo se corrige. Es solo de doctores.
+  rethus: (d.type === 'DOCTOR' && d.rethus.trim()) || null,
+  address: d.address.trim() || null,
   phone: d.phone.trim() || null,
   email: d.email.trim() || null,
 })
@@ -65,7 +69,7 @@ export type ClientBody = ReturnType<typeof clientBody>
 
 /** Clientes que tienen todas las palabras escritas, en cualquier orden. */
 export const filterClients = (clients: ClientApi[], q: string, onlyActive = false) =>
-  clients.filter((c) => (c.active || !onlyActive) && matchesWords([c.code, c.name, c.clinic, c.phone, c.email].filter(Boolean).join(' '), q))
+  clients.filter((c) => (c.active || !onlyActive) && matchesWords([c.code, c.name, c.address, c.phone, c.email].filter(Boolean).join(' '), q))
 
 /** Lo que distingue a dos clientes con el mismo nombre. */
-export const clientSummary = (c: ClientApi) => [CLIENT_TYPE_LABEL[c.type], c.clinic, c.phone].filter(Boolean).join(' · ')
+export const clientSummary = (c: ClientApi) => [CLIENT_TYPE_LABEL[c.type], c.address, c.phone].filter(Boolean).join(' · ')

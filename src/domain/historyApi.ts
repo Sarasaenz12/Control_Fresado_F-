@@ -262,6 +262,7 @@ const CLIENT_FIELD_LABEL: Record<string, string> = {
   name: 'nombre',
   type: 'tipo',
   rethus: 'ReTHUS',
+  address: 'dirección',
   clinic: 'clínica',
   phone: 'celular',
   email: 'correo',

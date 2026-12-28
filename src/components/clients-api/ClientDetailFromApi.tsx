@@ -32,7 +32,7 @@ function ClientFile({ client: c }: { client: ClientApi }) {
   const close = () => setEditing(false)
   const facts: [string, string | null][] = [
     ['Código', c.code],
-    ['Clínica', c.clinic],
+    ['Dirección', c.address],
     ['Celular', c.phone],
     ['Correo', c.email],
     ...(c.rethus ? ([['ReTHUS', c.rethus]] as [string, string][]) : []),
