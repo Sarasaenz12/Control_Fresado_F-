@@ -73,7 +73,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **Cada color lleva su muestra**, recortada de la imagen de su guía (`domain/shades.ts`): en el celular la guía completa es pequeña.
 - **Los STL se piden, pero no detienen el pedido**: como en el formulario, se pueden enviar después, y la página lo avisa.
 - **La boca en 3D** (`components/odontogram/`) es el «Selector de dientes VANTIA». Se baja solo al elegir dientes (unos 1,7 MB con
-  la librería). Los números y el campo escrito hacen lo mismo y quedan si el navegador no puede con 3D. El modelo
+  la librería). Los números y el campo escrito hacen lo mismo y quedan si no se alcanza a bajar o el navegador no puede con 3D. El modelo
   (`catalogo/public/modelos/boca-3d.glb`) es el original simplificado de 7,8 a 1,5 MB.
 - **Colores propios**: `styles.css` lo común, `menu.css` los productos y `account.css` la cuenta. No usa los del aplicativo.
 - El tipo y el ReTHUS solo se leen en la cuenta: los corrige Camila en la ficha del cliente.

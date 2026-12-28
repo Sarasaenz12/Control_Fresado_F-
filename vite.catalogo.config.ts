@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   root: 'catalogo',
   envDir: '..',
+  // Aparte de la del aplicativo: si la comparten, encender una página le daña los archivos a la otra.
+  cacheDir: '../node_modules/.vite-catalogo',
   plugins: [react()],
   server: { port: 5176, fs: { allow: ['..'] } },
   build: { outDir: '../dist-catalogo', emptyOutDir: true },
