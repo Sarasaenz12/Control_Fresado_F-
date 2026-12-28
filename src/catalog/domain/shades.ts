@@ -30,12 +30,13 @@ interface ShadeGuide {
 /** Lo que miden las cuatro imágenes. */
 export const IMAGE = { width: 1600, height: 533 }
 
+const NORMAL = { width: 68, height: 84 }
+const BIG = { width: 86, height: 94 }
+
 /** Los dientes de un grupo: su nombre, y dónde está el centro de cada uno. */
-function group(label: string, names: string, centers: number[], top: number, size = { width: 68, height: 84 }): ToneGroup {
+function group(label: string, names: string, centers: number[], top: number, size = NORMAL): ToneGroup {
   return { label, tones: names.split(' ').map((value, i) => ({ value, crop: { x: centers[i]! - size.width / 2, y: top, ...size } })) }
 }
-
-const BIG = { width: 86, height: 94 }
 
 export const GUIDES: ShadeGuide[] = [
   {

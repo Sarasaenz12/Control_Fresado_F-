@@ -67,6 +67,7 @@ group('qué se pregunta', () => {
     expect(missing(inMaterial('Zirconia'), a)).toEqual([])
     expect(missing(inMaterial('Resina fresada'), { ...a, wantsSupports: null })).toEqual([])
     expect(chargesOf(inMaterial('Zirconia'), answers(a), extras)[1]).toMatchObject({ productId: 'apoyo', units: 2 })
+    expect(matchingSupport({ ...crown, material: null }, extras)).toBeNull()
     // Una respuesta que quedó guardada de antes tampoco se cobra ni se lee.
     expect(chargesOf(inMaterial('Resina fresada'), answers(a), extras)).toHaveLength(1)
     expect(describe(inMaterial('Resina fresada'), answers(a), extras).map((r) => r.label)).not.toContain('Apoyos')
@@ -126,6 +127,13 @@ group('cómo se lee', () => {
         supportTeeth: [23],
       }),
     ).toEqual(['Dientes: 11, 21, 22', 'Va: Sobre implante: 22 · Sobre diente: 11, 21', 'Apoyos: 1 apoyo en 23 · Zirconia', 'Color: VITA A2'])
+  })
+
+  it('a medio responder no inventa lo que falta', () => {
+    const half = { teeth: [11], wantsSupports: true, supportTeeth: [12], guide: 'VITA_CLASSIC' } as const
+    expect(read(crown, { ...half, teeth: [11], supportTeeth: [12] })).toContain('Apoyos: 0 apoyos en 12 · Zirconia')
+    expect(read(crown, { ...half, teeth: [11], supportTeeth: [12] }).join()).not.toContain('VITA')
+    expect(chargesOf(crown, answers({ ...half, teeth: [11], supportTeeth: [12] }), extras)[1]).toMatchObject({ units: 0 })
   })
 
   it('un color que no sabe', () => {

@@ -160,6 +160,17 @@ describe('ProductDetailFromApi', () => {
     await waitFor(() => expect(writes.map((w) => w.path)).toEqual(['/api/products/p1/versions/dental-technician']))
   })
 
+  it('en un producto que ya existe las preguntas al cliente solo cambian si se eligen', async () => {
+    const { user } = await openProduct()
+    const questions = screen.getByLabelText(/Qué se le pregunta al cliente/)
+    await user.selectOptions(screen.getByLabelText(/Categoría/), 'VENEER')
+    expect(questions).toHaveValue('CROWN')
+    await user.selectOptions(questions, 'PER_TOOTH')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toMatchObject({ path: '/api/products/p1', body: { category: 'VENEER', questions: 'PER_TOOTH' } })
+  })
+
   it('la versión pública no pide precio', async () => {
     const { user } = await openProduct()
     await user.click(section('Público').getByRole('switch'))

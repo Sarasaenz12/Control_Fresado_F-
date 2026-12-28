@@ -1,6 +1,6 @@
 // El pedido de punta a punta, contra un servidor simulado. La boca en 3D no existe aquí: quedan los números.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { createApi } from '../../../services/api/client'
@@ -48,11 +48,13 @@ const CATALOG = [
 let signedIn: boolean
 let email: string
 let catalog: CatalogProduct[]
+let failing: boolean
 let box: ReturnType<typeof memoryFileBox>
 beforeEach(() => {
   signedIn = true
   email = doctor.email
   catalog = CATALOG
+  failing = false
   box = memoryFileBox()
   localStorage.clear()
   window.location.hash = ''
@@ -70,6 +72,7 @@ async function server(input: RequestInfo | URL, init?: RequestInit) {
   if (path.startsWith('auth/')) {
     return signedIn ? json(200, { client: { ...doctor, email }, accessToken: 't' }) : json(401, { status: 401, code: 'UNAUTHENTICATED', message: 'x' })
   }
+  if (failing) return json(500, { status: 500, code: 'INTERNAL', message: 'El servidor no responde.' })
   return json(200, path === 'products' ? catalog.map(({ price: _price, quoteOnly: _quote, ...p }) => p) : catalog)
 }
 function open(hash = '') {
@@ -133,7 +136,7 @@ describe('el carrito', () => {
     await user.click(screen.getByRole('link', { name: /Continúa tu orden \(2\)/ }))
     await user.click((await screen.findAllByRole('button', { name: 'Quitar Corona Zirconio' }))[0]!)
     await press(user, 'Quitar Corona Zirconio')
-    await title('Tu carrito está vacío')
+    expect(await title('Tu carrito está vacío')).toBeInTheDocument()
   })
 
   it('al cerrar la sesión se borra de este aparato, con los archivos', async () => {
@@ -274,6 +277,82 @@ describe('las preguntas', () => {
     expect(answerIn('Dientes').getByRole('button', { name: /^21,/ })).toHaveAttribute('aria-pressed', 'true')
     goTo('#/pedido/no-existe')
     await title('Tu carrito')
+  })
+
+  it('los archivos: hay que elegir cómo llega el caso, se pueden soltar encima y se dice cuál no sirve', async () => {
+    const { user } = open()
+    await start(user, 'Corona Zirconio')
+    await title('Corona Zirconio')
+    await answerCrown(user)
+    await press(user, 'Continuar')
+    await title('¿Qué nos vas a enviar?')
+    await press(user, 'Continuar')
+    expect(screen.getByText('Elige una de las dos.')).toBeInTheDocument()
+    await press(user, /^Archivos STL/)
+    expect(screen.queryByText('Elige una de las dos.')).not.toBeInTheDocument()
+
+    const zone = screen.getByText('Elegir archivos', { selector: 'strong' }).closest('label')!
+    fireEvent.dragOver(zone)
+    expect(zone).toHaveClass('over')
+    fireEvent.dragLeave(zone)
+    expect(zone).not.toHaveClass('over')
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'foto.jpg'), new File(['x'], 'programa.exe')] } })
+    expect(await screen.findByText('foto.jpg')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('«programa.exe» no se puede subir')
+    expect(box.items.map((i) => i.file.name)).toEqual(['foto.jpg'])
+
+    // Una foto no es un escaneo: avisa, y la segunda vez deja seguir.
+    await press(user, 'Continuar')
+    expect(screen.getByText(/Todavía no has subido ningún STL/)).toBeInTheDocument()
+    await press(user, 'Continuar sin los STL')
+    expect(await title('Revisa tu pedido')).toBeInTheDocument()
+  })
+
+  it('desde el resumen se quita un procedimiento, y sin ninguno vuelve al carrito', async () => {
+    const { user } = open()
+    await start(user, 'Abutment Personalizado')
+    await title('Abutment Personalizado')
+    await press(user, 'Continuar')
+    await title('¿Qué nos vas a enviar?')
+    await press(user, /^Archivos STL/)
+    goTo('#/pedido/resumen')
+    await title('Revisa tu pedido')
+    expect(screen.getByText('Todavía no has subido archivos.')).toBeInTheDocument()
+    // Todo está por cotizar: no hay suma que mostrar.
+    expect(screen.getByText('A cotizar', { selector: 'strong' })).toBeInTheDocument()
+    await press(user, 'Quitar Abutment Personalizado')
+    expect(await title('Tu carrito está vacío')).toBeInTheDocument()
+  })
+
+  it('«Ambas» pide primero los dientes, y sin toma de color en su lista VANTIA lo confirma', async () => {
+    catalog = CATALOG.filter((p) => p.questions !== 'COLOR_SERVICE')
+    const { user } = open()
+    await start(user, 'Corona Zirconio')
+    await title('Corona Zirconio')
+    await user.click(answerIn('Sobre diente o implante').getByRole('button', { name: 'Ambas' }))
+    expect(screen.getByText('Primero elige los dientes, arriba.')).toBeInTheDocument()
+    await user.click(answerIn('Apoyos adicionales').getByRole('button', { name: 'Sí' }))
+    // Desde vacío, el botón empieza en uno.
+    await press(user, 'Uno más')
+    expect(screen.getByLabelText('Cantidad de apoyos')).toHaveValue('1')
+    await press(user, /No estoy seguro/)
+    expect(screen.getByText(/VANTIA confirma el color/)).toBeInTheDocument()
+    expect(screen.queryByText('Servicio de toma de color')).not.toBeInTheDocument()
+  })
+
+  it('para seguir el pedido hay que haber entrado', async () => {
+    signedIn = false
+    open('#/pedido/resumen')
+    expect(await screen.findByText('Entra a tu cuenta para continuar tu pedido.')).toBeInTheDocument()
+  })
+
+  it('si el servidor no responde lo dice y deja intentar de nuevo', async () => {
+    failing = true
+    const { user } = open('#/carrito')
+    await title('No pudimos abrir tu pedido')
+    failing = false
+    await press(user, 'Intentar de nuevo')
+    expect(await title('Tu carrito está vacío')).toBeInTheDocument()
   })
 
   it('sin errores graves de accesibilidad', async () => {

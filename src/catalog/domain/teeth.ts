@@ -42,8 +42,9 @@ export function parseTeeth(text: string): { teeth: number[]; unknown: string[] }
   const teeth: number[] = []
   const unknown: string[] = []
   const parts = text
-    .replace(/\s*[-–]\s*/g, '-')
-    .split(/[\s,;.]+/)
+    .replace(/\s+/g, ' ')
+    .replace(/ ?[-–] ?/g, '-')
+    .split(/[ ,;.]+/)
     .filter(Boolean)
   for (const part of parts) {
     const numbers = part.split('-').map(Number)

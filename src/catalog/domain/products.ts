@@ -25,8 +25,9 @@ export interface CatalogProduct {
   quoteOnly?: boolean
 }
 
-/** `255.000 COP`. A mano, para que no dependa del idioma del navegador. */
-export const money = (pesos: number) => `${String(pesos).replace(/\B(?=(\d{3})+$)/g, '.')} COP`
+const PESOS = new Intl.NumberFormat('es-CO', { useGrouping: true, maximumFractionDigits: 0 })
+/** `255.000 COP`, siempre con el formato de Colombia, sin importar el idioma del navegador. */
+export const money = (pesos: number) => `${PESOS.format(pesos)} COP`
 
 /** `255.000 COP`, «A cotizar», o nulo si quien mira no ha entrado. */
 export function priceLabel({ price }: Pick<CatalogProduct, 'price'>) {
