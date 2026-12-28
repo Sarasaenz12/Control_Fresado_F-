@@ -119,6 +119,8 @@ function server(fail?: { status: number; code: string; message: string }, tracki
         return json(200, { items, total: items.length })
       }
       if (path === '/api/orders/o1/invoices') return json(200, [])
+      if (path === '/api/orders/o1/brief') return json(200, { observations: null, files: [] })
+      if (path === '/api/orders/o1/request') return json(200, { observations: null, paymentMethod: null, patient: null, consent: null })
       if (path === '/api/orders/o1/payments') return json(200, [])
       if (path === '/api/orders/o1') return json(200, order)
       if (path === '/api/orders/zz') return json(404, { status: 404, code: 'ORDER_NOT_FOUND', message: 'La orden no existe.' })

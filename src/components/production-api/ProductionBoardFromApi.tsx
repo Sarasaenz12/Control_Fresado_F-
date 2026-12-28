@@ -4,7 +4,7 @@
 // cada tarjeta avanza un paso o regresa uno (P6); una Entregada solo la reabre Camila, con motivo. Mover no toca los
 // fresados ni el pago: solo el estado de producción.
 import React, { useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Paperclip } from 'lucide-react'
 import { useApp } from '../../store/store'
 import { useAuth } from '../../auth/AuthProvider'
 import { Badge, Button, PageHeader, SearchInput, Segmented, Select, cx } from '../ui'
@@ -26,6 +26,7 @@ import {
   type MoveOption,
   type ProductionStateApi,
 } from '../../domain/productionBoardApi'
+import { OrderBriefModal } from '../request-api'
 import { ReopenWorkModal } from './ReopenWorkModal'
 import { TechnicianSelect } from './TechnicianSelect'
 import { useBoardQuery, useMoveProcedure, useTechniciansQuery } from '../../services/queries/production'
@@ -43,6 +44,7 @@ function BoardCard({
   late,
   options,
   onMove,
+  onBrief,
   moving,
   assignable,
 }: {
@@ -51,6 +53,7 @@ function BoardCard({
   late: boolean
   options: MoveOption[]
   onMove: (m: MoveOption) => void
+  onBrief: () => void
   moving: boolean
   /** Quien la ve puede cambiar su técnico. */
   assignable: boolean
@@ -87,6 +90,16 @@ function BoardCard({
         </p>
       )}
       {card.missingInfo && <p className="mt-1 text-xs text-warn">{card.missingInfo}</p>}
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={Paperclip}
+        className="mt-2"
+        onClick={onBrief}
+        aria-label={`Observaciones y archivos de la orden ${card.orderNumber}`}
+      >
+        Observaciones y archivos
+      </Button>
       {assignable && (
         <div className="mt-2">
           <TechnicianSelect orderId={card.orderId} orderNumber={card.orderNumber} technicianId={card.technician?.id ?? null} />
@@ -138,6 +151,7 @@ export function ProductionBoardFromApi({ technician = '' }: { technician?: strin
   const day = today()
   const move = useMoveProcedure()
   const [f, setF] = useState<BoardFilter>({ q: '', area: '', technician })
+  const [briefing, setBriefing] = useState<BoardCardApi | null>(null)
   const [reopening, setReopening] = useState<{ card: BoardCardApi; to: ProductionStateApi } | null>(null)
   const onMove = (card: BoardCardApi, m: MoveOption) => {
     if (m.kind === 'reopen') return setReopening({ card, to: m.to })
@@ -188,6 +202,7 @@ export function ProductionBoardFromApi({ technician = '' }: { technician?: strin
                       late={isLate(s, c, day)}
                       options={moveOptions(s, role)}
                       onMove={(m) => onMove(c, m)}
+                      onBrief={() => setBriefing(c)}
                       moving={movingId === c.procedureId}
                       assignable={sharing}
                     />
@@ -198,6 +213,7 @@ export function ProductionBoardFromApi({ technician = '' }: { technician?: strin
           )
         }}
       </QueryState>
+      {briefing && <OrderBriefModal orderId={briefing.orderId} orderNumber={briefing.orderNumber} onClose={() => setBriefing(null)} />}
       {reopening && <ReopenWorkModal card={reopening.card} to={reopening.to} onClose={() => setReopening(null)} />}
     </div>
   )
