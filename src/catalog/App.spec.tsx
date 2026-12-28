@@ -1,6 +1,6 @@
 // Las pantallas de la cuenta de punta a punta, contra un servidor simulado.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { createApi } from '../services/api/client'
@@ -21,7 +21,7 @@ const doctor: ClientProfile = {
   phone: '3000000000',
 }
 const PASSWORD = 'clave-de-prueba'
-const sheet = { material: null, aestheticLevel: null, hasPhoto: false, description: 'Descripción de prueba', note: null, facts: [] }
+const sheet = { material: null, aestheticLevel: null, hasPhoto: false, summary: 'Frase corta', description: 'Descripción de prueba', note: null, facts: [] }
 const crown: CatalogProduct = {
   ...sheet,
   id: 'p1',
@@ -135,7 +135,7 @@ describe('crear la cuenta', () => {
     await user.clear(screen.getByLabelText('Correo'))
     await user.type(screen.getByLabelText('Correo'), 'nueva@prueba.test')
     await user.click(create)
-    expect(await screen.findByText('Estos son tus precios.')).toBeInTheDocument()
+    await title('Catálogo para odontólogos y servicios especializados')
     expect(sent.find((s) => s.path === 'POST auth/register' && s.body!.email === 'nueva@prueba.test')!.body).toMatchObject({
       type: 'DOCTOR',
       rethus: '1234567',
@@ -212,59 +212,104 @@ describe('el perfil', () => {
 })
 
 describe('los productos', () => {
-  const cards = () => screen.getAllByRole('listitem').map((li) => within(li).getByRole('heading').textContent)
+  const cards = () => screen.queryAllByRole('article').map((card) => within(card).getByRole('heading').textContent)
+  const FOR_PATIENTS = 'Conoce los tratamientos para tu sonrisa'
+  const FOR_DOCTORS = 'Catálogo para odontólogos y servicios especializados'
 
-  it('quien no ha entrado los ve sin precio, los busca y los filtra', async () => {
+  it('quien no ha entrado ve la guía para pacientes, sin precios; la busca y la filtra', async () => {
     const { user, container } = open()
-    await title('Nuestros productos y servicios')
+    await title(FOR_PATIENTS)
+    expect(await screen.findByText('2 tratamientos')).toBeInTheDocument()
     expect(cards()).toEqual(['Corona Estética', 'Modelo impreso'])
-    expect(container.textContent).not.toMatch(/\$|A cotizar/)
+    expect(container.textContent).not.toMatch(/COP|A cotizar/)
     expect(paths()).not.toContain('GET me/products')
-    expect(container.querySelector('img[src="http://api.test/api/portal/products/p1/photo"]')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Servicios 1' }))
+    expect(screen.queryByRole('link', { name: /Crea tu orden/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Servicios adicionales 1' }))
     expect(cards()).toEqual(['Modelo impreso'])
+    // Al escribir se busca en todas las categorías.
     await user.type(screen.getByRole('searchbox'), 'corona')
-    expect(screen.getByText('Ningún producto coincide con tu búsqueda.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Todos 2' }))
     expect(cards()).toEqual(['Corona Estética'])
+    expect(screen.getByText('1 tratamiento')).toBeInTheDocument()
   })
 
-  it('al volver de la ficha la lista sigue filtrada y donde iba', async () => {
-    const scrollTo = vi.spyOn(window, 'scrollTo')
+  it('la foto se ve completa sobre su fondo; si es casi 4:3 llena el recuadro', async () => {
+    open()
+    const photo = await screen.findByRole<HTMLImageElement>('img', { name: 'Corona Estética' })
+    expect(photo).toHaveAttribute('src', 'http://api.test/api/portal/products/p1/photo')
+    const load = (width: number) => {
+      Object.defineProperties(photo, { naturalWidth: { value: width, configurable: true }, naturalHeight: { value: 750, configurable: true } })
+      fireEvent.load(photo)
+    }
+    load(2000)
+    expect(photo.parentElement!.querySelector('.bg')).toBeInTheDocument()
+    load(1000)
+    expect(photo.parentElement).toHaveClass('fill')
+    expect(photo.parentElement!.querySelector('.bg')).not.toBeInTheDocument()
+  })
+
+  it('la ficha se abre sobre la lista y se cierra con el botón, con Escape o tocando afuera', async () => {
     const { user } = open()
     await user.type(await screen.findByRole('searchbox'), 'estetica')
-    vi.stubGlobal('scrollY', 900)
-    await user.click(screen.getByRole('link', { name: /Corona Estética/ }))
-    await title('Corona Estética')
-    expect(screen.getByText('Descripción de prueba')).toBeInTheDocument()
-    expect(screen.getByText('Nota de prueba')).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: '← Todos los productos' }))
-    expect(await screen.findByRole('searchbox')).toHaveValue('estetica')
-    expect(scrollTo).toHaveBeenLastCalledWith(0, 900)
-    vi.unstubAllGlobals()
+    const link = screen.getByRole('link', { name: 'Conocer más: Corona Estética' })
+    const sheet = () => screen.findByRole('dialog', { name: 'Corona Estética' })
+    const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(link)
+    expect(within(await sheet()).getByText('Descripción de prueba')).toBeInTheDocument()
+    expect(within(await sheet()).getByText('Nota de prueba')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '✕ Cerrar' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: '✕ Cerrar' }))
+    await closed()
+    expect(link).toHaveFocus()
+    expect(screen.getByRole('searchbox')).toHaveValue('estetica')
+    await user.click(link)
+    await sheet()
+    await user.keyboard('{Escape}')
+    await closed()
+    await user.click(link)
+    await user.click((await sheet()).parentElement!)
+    await closed()
   })
 
   it('para ver el precio entra, y vuelve al producto que estaba mirando', async () => {
     const { user } = open('#/producto/p1')
-    await user.click(await screen.findByRole('link', { name: 'Entrar para ver el precio' }))
+    await user.click(await screen.findByRole('link', { name: /ver precio/ }))
     await user.click(await screen.findByRole('link', { name: 'Crear una cuenta' }))
     await user.click(await screen.findByRole('link', { name: 'Ya tengo cuenta' }))
     await user.type(await screen.findByLabelText('Correo'), doctor.email)
     await user.type(screen.getByLabelText('Contraseña'), PASSWORD)
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
-    await title('Corona Estética')
-    expect(await screen.findByText('$255.000')).toBeInTheDocument()
+    expect(within(await screen.findByRole('dialog', { name: 'Corona Estética' })).getByText('255.000 COP')).toBeInTheDocument()
   })
 
-  it('quien entró ve sus precios; si la sesión se cierra, dejan de verse', async () => {
+  it('un doctor ve sus precios y puede mostrarles a sus pacientes la guía sin precios', async () => {
     profile = doctor
-    open()
-    expect(await screen.findByText('$255.000')).toBeInTheDocument()
+    const { user, container } = open()
+    await title(FOR_DOCTORS)
+    expect(await screen.findByText('255.000 COP')).toBeInTheDocument()
     expect(screen.getByText('A cotizar')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mi cuenta' })).toBeInTheDocument()
+    expect(screen.getByText('Odontólogos · Coronas')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Crea tu orden/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Haz clic aquí' }))
+    await title(FOR_PATIENTS)
+    await user.click(await screen.findByRole('link', { name: 'Conocer más: Corona Estética' }))
+    await screen.findByRole('dialog')
+    expect(container.textContent).not.toMatch(/COP|A cotizar|ver precio/)
+    await user.click(screen.getByRole('button', { name: 'Ver otros tratamientos' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/pacientes'))
+    await user.click(screen.getByRole('link', { name: 'Volver a mi catálogo' }))
+    await title(FOR_DOCTORS)
+  })
+
+  it('un técnico ve su catálogo; si la sesión se cierra, los precios dejan de verse', async () => {
+    profile = { ...doctor, type: 'DENTAL_TECHNICIAN', rethus: null }
+    open()
+    await title('Catálogo para técnicos dentales y servicios especializados')
+    expect(screen.getByText(/\* Base hace referencia/)).toBeInTheDocument()
+    expect(screen.queryByText(/mostrárselo a tus pacientes/)).not.toBeInTheDocument()
+    expect(await screen.findByText('255.000 COP')).toBeInTheDocument()
     act(() => expire())
-    expect(await screen.findByRole('link', { name: 'Crear mi cuenta' })).toBeInTheDocument()
-    expect(screen.queryByText('$255.000')).not.toBeInTheDocument()
+    await title(FOR_PATIENTS)
+    expect(screen.queryByText('255.000 COP')).not.toBeInTheDocument()
   })
 
   it('avisa si no cargan o si el producto ya no está', async () => {
@@ -273,7 +318,7 @@ describe('los productos', () => {
     await screen.findByRole('alert')
     productsFail = false
     await user.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
-    await title('Este producto no está en tu catálogo')
+    expect(await screen.findByRole('dialog', { name: 'Este producto no está en tu catálogo' })).toBeInTheDocument()
   })
 })
 
@@ -341,7 +386,7 @@ it('las páginas no tienen errores graves de accesibilidad', async () => {
     act(() => {
       window.location.hash = page
     })
-    await screen.findByText('Coronas', { selector: '.eyebrow' })
+    await screen.findAllByText('Coronas', { selector: '.eyebrow' })
     expect(await serious()).toEqual([])
   }
 })

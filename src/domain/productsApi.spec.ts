@@ -16,7 +16,7 @@ import {
   type ProductDraft,
 } from './productsApi'
 
-const text = { description: '', note: null, facts: [] as string[], active: true }
+const text = { summary: '', description: '', note: null, facts: [] as string[], active: true }
 const crown: ProductApi = {
   id: 'p1',
   category: 'CROWN',
@@ -100,7 +100,10 @@ describe('qué se guarda', () => {
     const { product, versions } = pendingChanges(draftWith({ price: '270.000', facts: ' Uno \n\nDos' }), crown)
     expect(product).toBeNull()
     expect(versions).toEqual([
-      { audience: 'DOCTOR', body: { name: 'Corona en zirconio', description: '', note: null, facts: ['Uno', 'Dos'], active: true, price: 270000 } },
+      {
+        audience: 'DOCTOR',
+        body: { name: 'Corona en zirconio', summary: '', description: '', note: null, facts: ['Uno', 'Dos'], active: true, price: 270000 },
+      },
     ])
   })
 
@@ -125,8 +128,8 @@ describe('qué se guarda', () => {
       material: null,
       aestheticLevel: null,
       versions: {
-        DOCTOR: { name: 'Corona', description: '', note: null, facts: [], active: true, price: null },
-        PUBLIC: { name: 'Corona', description: '', note: null, facts: [], active: true },
+        DOCTOR: { name: 'Corona', summary: '', description: '', note: null, facts: [], active: true, price: null },
+        PUBLIC: { name: 'Corona', summary: '', description: '', note: null, facts: [], active: true },
       },
     })
   })

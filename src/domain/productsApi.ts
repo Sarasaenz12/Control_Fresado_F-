@@ -18,12 +18,16 @@ export const PRODUCT_CATEGORY_LABEL = {
   VENEER: 'Carillas',
   INLAY: 'Incrustaciones',
   PROVISIONAL: 'Provisionales',
-  SERVICE: 'Servicios',
+  TITANIUM: 'Componentes de titanio',
+  DIAGNOSTIC: 'Diagnóstico digital',
+  SERVICE: 'Servicios adicionales',
 } as const
 export type ProductCategoryApi = keyof typeof PRODUCT_CATEGORY_LABEL
 
 export interface VersionApi {
   name: string
+  /** La frase corta de la tarjeta del catálogo. */
+  summary: string
   description: string
   note: string | null
   facts: string[]
@@ -71,6 +75,7 @@ export function parsePrice(text: string): number | null {
 export interface VersionDraft {
   active: boolean
   name: string
+  summary: string
   description: string
   note: string
   /** Un detalle por línea. */
@@ -90,6 +95,7 @@ export interface ProductDraft {
 const versionDraft = (v: VersionApi | null): VersionDraft => ({
   active: v?.active ?? false,
   name: v?.name ?? '',
+  summary: v?.summary ?? '',
   description: v?.description ?? '',
   note: v?.note ?? '',
   facts: v?.facts.join('\n') ?? '',
@@ -118,9 +124,9 @@ const factList = (facts: string) =>
 const relevant = (d: ProductDraft, p: ProductApi | null) => AUDIENCES.filter((a) => d.versions[a.key].active || p?.versions[a.key])
 
 /** Topes del servidor (`products.dto.ts`). */
-const MAX = { name: 120, description: 600, note: 200, facts: 8, fact: 80, material: 60 }
+const MAX = { name: 120, summary: 160, description: 600, note: 200, facts: 8, fact: 80, material: 60 }
 
-export type DraftErrors = Partial<Record<'form' | 'material' | `${AudienceApi}.${'name' | 'price' | 'description' | 'note' | 'facts'}`, string>>
+export type DraftErrors = Partial<Record<'form' | 'material' | `${AudienceApi}.${'name' | 'price' | 'summary' | 'description' | 'note' | 'facts'}`, string>>
 
 export function draftErrors(d: ProductDraft, p: ProductApi | null): DraftErrors {
   const errors: DraftErrors = {}
@@ -133,6 +139,7 @@ export function draftErrors(d: ProductDraft, p: ProductApi | null): DraftErrors 
     const name = v.name.trim()
     if (!name) errors[`${key}.name`] = 'Escribe el nombre.'
     else if (name.length > MAX.name) errors[`${key}.name`] = tooLong(MAX.name)
+    if (v.summary.trim().length > MAX.summary) errors[`${key}.summary`] = tooLong(MAX.summary)
     if (v.description.trim().length > MAX.description) errors[`${key}.description`] = tooLong(MAX.description)
     if (v.note.trim().length > MAX.note) errors[`${key}.note`] = tooLong(MAX.note)
     const facts = factList(v.facts)
@@ -147,6 +154,7 @@ export function draftErrors(d: ProductDraft, p: ProductApi | null): DraftErrors 
 
 const versionBody = (v: VersionDraft, priced: boolean): VersionBody => ({
   name: v.name.trim(),
+  summary: v.summary.trim(),
   description: v.description.trim(),
   note: v.note.trim() || null,
   facts: factList(v.facts),

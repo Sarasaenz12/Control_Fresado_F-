@@ -3760,14 +3760,18 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    category: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "SERVICE";
+                    category: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "TITANIUM" | "DIAGNOSTIC" | "SERVICE";
                     /** @default null */
                     material?: string | null;
                     /** @default null */
                     aestheticLevel?: number | null;
+                    /** @default null */
+                    position?: number | null;
                     versions: {
                         DOCTOR?: {
                             name: string;
+                            /** @default  */
+                            summary?: string;
                             /** @default  */
                             description?: string;
                             /** @default null */
@@ -3781,6 +3785,8 @@ export interface operations {
                         DENTAL_TECHNICIAN?: {
                             name: string;
                             /** @default  */
+                            summary?: string;
+                            /** @default  */
                             description?: string;
                             /** @default null */
                             note?: string | null;
@@ -3792,6 +3798,8 @@ export interface operations {
                         };
                         PUBLIC?: {
                             name: string;
+                            /** @default  */
+                            summary?: string;
                             /** @default  */
                             description?: string;
                             /** @default null */
@@ -3847,9 +3855,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    category?: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "SERVICE";
+                    category?: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "TITANIUM" | "DIAGNOSTIC" | "SERVICE";
                     material?: string | null;
                     aestheticLevel?: number | null;
+                    position?: number | null;
                 };
             };
         };
@@ -3876,6 +3885,8 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
+                    /** @default  */
+                    summary?: string;
                     /** @default  */
                     description?: string;
                     /** @default null */

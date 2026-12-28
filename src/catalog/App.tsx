@@ -39,8 +39,11 @@ export function App({ products }: { products: ProductsService }) {
       // Ya entró: sigue con lo que estaba mirando.
       if (profile) return <GoTo hash={param ? PATHS.product(param) : PATHS.home} />
       return page === 'entrar' ? <SignIn productId={param} /> : <Register productId={param} />
-    default:
-      return <Catalog service={products} signedIn={profile !== null} productId={page === 'producto' ? param : null} />
+    default: {
+      const kind = profile && page !== 'pacientes' ? profile.type : 'PATIENTS'
+      const productId = page === 'producto' || page === 'pacientes' ? param || null : null
+      return <Catalog key={kind} service={products} kind={kind} signedIn={profile !== null} productId={productId} />
+    }
   }
 }
 

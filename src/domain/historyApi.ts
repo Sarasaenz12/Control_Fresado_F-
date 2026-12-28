@@ -198,6 +198,7 @@ function withDiscMovement(s: Snapshot, names: UserNames): Snapshot {
 
 const PRODUCT_FIELD_LABEL: Record<string, string> = {
   name: 'nombre',
+  summary: 'frase de la tarjeta',
   description: 'descripción',
   note: 'nota',
   facts: 'detalles',
@@ -209,10 +210,11 @@ const PRODUCT_FIELD_LABEL: Record<string, string> = {
 function withProduct(s: Snapshot): Snapshot {
   // Datos comunes: la bitácora trae solo los que cambiaron.
   if (typeof s?.category === 'string' || (s && 'aestheticLevel' in s)) {
-    const { category, aestheticLevel, ...rest } = s
+    const { category, aestheticLevel, position, ...rest } = s
     return {
       ...(category === undefined ? {} : { categoría: PRODUCT_CATEGORY_LABEL[category as ProductCategoryApi] ?? category }),
       ...(aestheticLevel === undefined ? {} : { estrellas: aestheticLevel }),
+      ...(position == null ? {} : { 'lugar en el catálogo': position }),
       ...rest,
     }
   }

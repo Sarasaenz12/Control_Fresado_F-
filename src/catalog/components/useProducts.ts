@@ -9,21 +9,21 @@ interface Loaded {
 }
 const LOADING: Loaded = { products: null, error: null }
 
-/** Los productos de quien mira. Si entra o sale se vuelven a pedir: cambian los precios. */
-export function useProducts(service: ProductsService, signedIn: boolean) {
+/** Los productos de quien mira: los de su lista de precios o los de los pacientes, sin precio. */
+export function useProducts(service: ProductsService, priced: boolean) {
   const [state, setState] = useState(LOADING)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let current = true
     setState(LOADING)
-    service.list(signedIn).then(
+    service.list(priced).then(
       (products) => current && setState({ products, error: null }),
       (cause: unknown) => current && setState({ products: null, error: toApiError(cause).message }),
     )
     return () => {
       current = false
     }
-  }, [service, signedIn, attempt])
+  }, [service, priced, attempt])
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
   return { ...state, retry }
 }

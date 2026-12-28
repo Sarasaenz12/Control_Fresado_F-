@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { catalogPrice, catalogProcedures, filterProcedures } from './orderCatalog'
 import type { ProductApi, VersionApi } from './productsApi'
 
-const version = (name: string, active = true): VersionApi => ({ name, description: '', note: null, facts: [], active, price: 1000 })
+const version = (name: string, active = true): VersionApi => ({ name, summary: '', description: '', note: null, facts: [], active, price: 1000 })
 const product = (id: string, over: Partial<ProductApi['versions']>, material: string | null = null): ProductApi => ({
   id,
   category: 'CROWN',

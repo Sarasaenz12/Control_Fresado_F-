@@ -29,7 +29,7 @@ export function SignIn({ reason, productId }: { reason?: string; productId?: str
         <a href={PATHS.register(productId)}>Crear una cuenta</a>
       </p>
       <p className="links">
-        <a href={PATHS.home}>Ver los productos sin entrar</a>
+        <a href={PATHS.home}>Ver el catálogo sin entrar</a>
       </p>
     </Frame>
   )

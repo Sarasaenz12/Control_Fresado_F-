@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
-import { PATHS } from '../router'
+import { PATHS, useStartAtTop } from '../router'
+import '../account.css'
 
 /** El marco de todas las páginas de la cuenta: logo, tarjeta y pie. */
 export function Frame({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
+  useStartAtTop()
   return (
-    <main className="wrap">
+    <main className="account">
       <a className="logo" href={PATHS.home}>
         <img src="/imagenes/vantia-logo.png" alt="VANTIA · Laboratorio Dental Digital" />
       </a>
