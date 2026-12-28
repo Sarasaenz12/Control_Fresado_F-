@@ -19,7 +19,7 @@ export function App() {
   if (status === 'loading') return <Frame title="Abriendo tu catálogo…" />
   if (status === 'offline') {
     return (
-      <Frame title="Sin conexión" lead="No pudimos comunicarnos con VANTIA. Tu sesión sigue abierta.">
+      <Frame title="Sin conexión" lead="No pudimos comunicarnos con VANTIA. Si ya habías entrado, tu sesión sigue abierta.">
         <button type="button" className="btn" onClick={retry}>
           Intentar de nuevo
         </button>
