@@ -16,7 +16,7 @@ export function ResetPassword({ token }: { token: string }) {
   if (done) {
     return (
       <Frame title="Contraseña cambiada" lead="Por seguridad cerramos tu cuenta en todos los dispositivos. Entra con la nueva.">
-        <a className="btn" href={PATHS.home}>
+        <a className="btn" href={PATHS.signIn()}>
           Entrar
         </a>
       </Frame>

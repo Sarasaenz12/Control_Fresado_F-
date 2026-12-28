@@ -5,14 +5,14 @@ import { useSubmit } from '../components/useSubmit'
 import { PATHS } from '../router'
 import { useSession } from '../session/SessionProvider'
 
-/** `reason`: por qué se le pide entrar, cuando venía a otra cosa. */
-export function SignIn({ reason }: { reason?: string }) {
+/** `reason`: por qué se le pide entrar, cuando venía a otra cosa. `productId`: lo que estaba mirando. */
+export function SignIn({ reason, productId }: { reason?: string; productId?: string }) {
   const { service, setProfile } = useSession()
   const { busy, error, run } = useSubmit()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   return (
-    <Frame eyebrow="Catálogo VANTIA" title="Entra a tu cuenta" lead={reason ?? 'Con tu cuenta ves tus precios y haces tus pedidos.'}>
+    <Frame eyebrow="Catálogo VANTIA" title="Entra a tu cuenta" lead={reason ?? 'Con tu cuenta ves tus precios.'}>
       {error && <Notice tone="bad">{error}</Notice>}
       <form
         onSubmit={(e) => {
@@ -26,7 +26,10 @@ export function SignIn({ reason }: { reason?: string }) {
       </form>
       <p className="links">
         <a href={PATHS.forgot}>Olvidé mi contraseña</a>
-        <a href={PATHS.register}>Crear una cuenta</a>
+        <a href={PATHS.register(productId)}>Crear una cuenta</a>
+      </p>
+      <p className="links">
+        <a href={PATHS.home}>Ver los productos sin entrar</a>
       </p>
     </Frame>
   )

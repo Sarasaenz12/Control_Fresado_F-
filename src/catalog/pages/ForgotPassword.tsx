@@ -30,7 +30,7 @@ export function ForgotPassword() {
         </form>
       )}
       <p className="links">
-        <a href={PATHS.home}>Volver a entrar</a>
+        <a href={PATHS.signIn()}>Volver a entrar</a>
       </p>
     </Frame>
   )

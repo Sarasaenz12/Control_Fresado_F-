@@ -3,15 +3,15 @@ import { Frame } from '../components/Frame'
 import { Notice, PasswordField, SubmitButton, TextField } from '../components/fields'
 import { useSubmit } from '../components/useSubmit'
 import { CLIENT_TYPE_LABEL, MIN_PASSWORD, newRegistration, onlyDigits, registrationErrors, type ClientType, type RegistrationDraft } from '../domain/account'
-import { PATHS, replaceRoute } from '../router'
+import { PATHS } from '../router'
 import { useSession } from '../session/SessionProvider'
 
-export function Register() {
+export function Register({ productId }: { productId?: string }) {
   const [type, setType] = useState<ClientType | null>(null)
-  return type ? <RegistrationForm type={type} onBack={() => setType(null)} /> : <WhoAreYou onAnswer={setType} />
+  return type ? <RegistrationForm type={type} onBack={() => setType(null)} /> : <WhoAreYou onAnswer={setType} productId={productId} />
 }
 
-function WhoAreYou({ onAnswer }: { onAnswer: (type: ClientType) => void }) {
+function WhoAreYou({ onAnswer, productId }: { onAnswer: (type: ClientType) => void; productId?: string }) {
   return (
     <Frame eyebrow="Crear cuenta" title="Cuéntanos quién eres" lead="Así te mostramos tu catálogo con tus precios.">
       <p className="q" id="question">
@@ -26,7 +26,7 @@ function WhoAreYou({ onAnswer }: { onAnswer: (type: ClientType) => void }) {
         </button>
       </div>
       <p className="links">
-        <a href={PATHS.home}>Ya tengo cuenta</a>
+        <a href={PATHS.signIn(productId)}>Ya tengo cuenta</a>
       </p>
     </Frame>
   )
@@ -42,10 +42,7 @@ function RegistrationForm({ type, onBack }: { type: ClientType; onBack: () => vo
   const submit = () => {
     setSubmitted(true)
     if (Object.keys(registrationErrors(draft)).length > 0) return
-    void run(async () => {
-      setProfile(await service.register(draft))
-      replaceRoute(PATHS.home)
-    })
+    void run(async () => setProfile(await service.register(draft)))
   }
   return (
     <Frame eyebrow={CLIENT_TYPE_LABEL[type]} title="Crea tu cuenta" lead="Entras de una vez, sin esperar aprobación.">

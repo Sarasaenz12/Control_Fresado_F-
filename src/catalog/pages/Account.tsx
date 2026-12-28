@@ -3,6 +3,7 @@ import { Frame } from '../components/Frame'
 import { Notice, SubmitButton, TextField } from '../components/fields'
 import { useSubmit } from '../components/useSubmit'
 import { CLIENT_TYPE_LABEL, profileErrors, toProfileDraft, type ClientProfile, type ProfileDraft } from '../domain/account'
+import { PATHS } from '../router'
 import { useSession } from '../session/SessionProvider'
 import { ResendConfirmation } from './ResendConfirmation'
 
@@ -34,6 +35,9 @@ export function Account({ profile }: { profile: ClientProfile }) {
   ]
   return (
     <Frame eyebrow="Mi cuenta" title={`Hola, ${profile.name}`}>
+      <a className="btn" href={PATHS.home}>
+        Ver los productos
+      </a>
       {!profile.emailVerified && <ResendConfirmation email={profile.email} />}
       <dl className="facts">
         {facts.map(([label, value]) => (

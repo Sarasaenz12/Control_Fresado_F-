@@ -1,16 +1,19 @@
+import { useEffect } from 'react'
 import { Frame } from './components/Frame'
 import { Account } from './pages/Account'
+import { Catalog } from './pages/Catalog'
 import { ConfirmEmail } from './pages/ConfirmEmail'
 import { DataPolicy } from './pages/DataPolicy'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { Register } from './pages/Register'
 import { ResetPassword } from './pages/ResetPassword'
 import { SignIn } from './pages/SignIn'
-import { useRoute } from './router'
+import { PATHS, replaceRoute, useRoute } from './router'
+import type { ProductsService } from './services/productsService'
 import { useSession } from './session/SessionProvider'
 
 /** Qué página toca según la dirección y si ya entró. */
-export function App() {
+export function App({ products }: { products: ProductsService }) {
   const { page, param } = useRoute()
   const { status, profile, retry } = useSession()
   if (page === 'datos') return <DataPolicy />
@@ -26,8 +29,22 @@ export function App() {
       </Frame>
     )
   }
-  const confirming = page === 'confirmar'
-  if (profile) return confirming ? <ConfirmEmail key={param} token={param} profile={profile} /> : <Account profile={profile} />
-  if (page === 'crear-cuenta') return <Register />
-  return <SignIn reason={confirming ? 'Entra a tu cuenta para confirmar tu correo.' : undefined} />
+  switch (page) {
+    case 'confirmar':
+      return profile ? <ConfirmEmail key={param} token={param} profile={profile} /> : <SignIn reason="Entra a tu cuenta para confirmar tu correo." />
+    case 'cuenta':
+      return profile ? <Account profile={profile} /> : <SignIn />
+    case 'entrar':
+    case 'crear-cuenta':
+      // Ya entró: sigue con lo que estaba mirando.
+      if (profile) return <GoTo hash={param ? PATHS.product(param) : PATHS.home} />
+      return page === 'entrar' ? <SignIn productId={param} /> : <Register productId={param} />
+    default:
+      return <Catalog service={products} signedIn={profile !== null} productId={page === 'producto' ? param : null} />
+  }
+}
+
+function GoTo({ hash }: { hash: string }) {
+  useEffect(() => replaceRoute(hash), [hash])
+  return null
 }

@@ -19,9 +19,18 @@ export function useRoute() {
   return route
 }
 
+/** Con `productId`, al entrar se vuelve al producto que estaba mirando. */
+const returningTo =
+  (page: string) =>
+  (productId = '') =>
+    productId ? `${page}/${productId}` : page
+
 export const PATHS = {
   home: '#/',
-  register: '#/crear-cuenta',
+  product: (id: string) => `#/producto/${id}`,
+  signIn: returningTo('#/entrar'),
+  register: returningTo('#/crear-cuenta'),
+  account: '#/cuenta',
   forgot: '#/olvide-mi-clave',
   dataPolicy: '#/datos',
 }

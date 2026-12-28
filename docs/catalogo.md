@@ -23,7 +23,10 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 
 | Dirección | Qué hace |
 |---|---|
-| `#/` | Sin sesión, entrar; con sesión, la cuenta (aquí irán los productos, paso 10) |
+| `#/` | Los productos, con buscador y categorías. Sin haber entrado, **sin precios** |
+| `#/producto/<id>` | La ficha de un producto |
+| `#/entrar` | Entrar. Con `/<id>` vuelve al producto que estaba mirando (igual en `#/crear-cuenta`) |
+| `#/cuenta` | Los datos del cliente y cerrar sesión |
 | `#/crear-cuenta` | «¿Eres odontólogo?» y el formulario. Al odontólogo se le exige el ReTHUS |
 | `#/olvide-mi-clave` | Pide el enlace. Responde lo mismo tenga cuenta o no |
 | `#/nueva-clave/<código>` | Escribe la contraseña nueva |
@@ -34,5 +37,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 
 - **La sesión queda iniciada** 90 días y se renueva cada vez que entra, también con la página instalada en el celular. En el dispositivo no se guarda la contraseña: solo una cookie que el código no puede leer. Sin internet se avisa y **no** se le pide entrar otra vez.
 - **Las direcciones van después de `#`**, así los códigos de los correos no llegan al servidor que entrega la página.
+- **El precio no se esconde en la pantalla: no llega.** Quien no ha entrado recibe del servidor los productos sin precio; al entrar se piden de nuevo con los de su lista.
+- **Los productos son los que Camila tiene prendidos** en Vantia. Quien no ha entrado ve los textos de doctor o, si no hay, los de técnico; el catálogo de los pacientes sigue aparte.
 - **Colores propios** (`src/catalog/styles.css`), los de la página de acceso de VANTIA; no usa los del aplicativo.
 - El tipo y el ReTHUS solo se leen en la cuenta: los corrige Camila en la ficha del cliente.
