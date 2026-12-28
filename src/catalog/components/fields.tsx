@@ -7,17 +7,13 @@ interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'on
   onChange: (value: string) => void
   help?: string
   error?: string
-  optional?: boolean
 }
 
-export function TextField({ label, value, onChange, help, error, optional = false, children, ...input }: TextFieldProps & { children?: ReactNode }) {
+export function TextField({ label, value, onChange, help, error, children, ...input }: TextFieldProps & { children?: ReactNode }) {
   const id = useId()
   return (
     <div className="field">
-      <label htmlFor={id}>
-        {label}
-        {optional && <small> (opcional)</small>}
-      </label>
+      <label htmlFor={id}>{label}</label>
       {help && (
         <p className="help" id={`${id}-help`}>
           {help}

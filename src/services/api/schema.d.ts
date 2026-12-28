@@ -3609,7 +3609,7 @@ export interface operations {
                     /** @default null */
                     rethus?: string | null;
                     /** @default null */
-                    clinic?: string | null;
+                    address?: string | null;
                     /** @default null */
                     phone?: string | null;
                     /**
@@ -3664,7 +3664,7 @@ export interface operations {
                     /** @enum {string} */
                     type?: "DOCTOR" | "DENTAL_TECHNICIAN";
                     rethus?: string | null;
-                    clinic?: string | null;
+                    address?: string | null;
                     phone?: string | null;
                     /** Format: email */
                     email?: string | null;
@@ -4970,8 +4970,7 @@ export interface operations {
                     type: "DOCTOR" | "DENTAL_TECHNICIAN";
                     /** @default null */
                     rethus?: string | null;
-                    /** @default null */
-                    clinic?: string | null;
+                    address: string;
                     phone: string;
                     /** @enum {boolean} */
                     acceptsDataPolicy: true;
@@ -5074,8 +5073,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    /** @default null */
-                    clinic?: string | null;
+                    address: string;
                     phone: string;
                 };
             };

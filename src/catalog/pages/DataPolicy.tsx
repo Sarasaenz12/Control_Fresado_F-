@@ -8,7 +8,7 @@ export function DataPolicy() {
       <Notice tone="info">Texto provisional: falta la versión revisada por un abogado.</Notice>
       <div className="prose">
         <h2>Qué guardamos</h2>
-        <p>Tu nombre, correo, celular, clínica y, si eres odontólogo, tu número de ReTHUS. La contraseña se guarda cifrada: nadie puede leerla.</p>
+        <p>Tu nombre, correo, celular, dirección y, si eres odontólogo, tu número de ReTHUS. La contraseña se guarda cifrada: nadie puede leerla.</p>
         <h2>Para qué</h2>
         <p>Para reconocerte, mostrarte tus precios, preparar tus pedidos y comunicarnos contigo sobre ellos.</p>
         <h2>Quién los ve</h2>

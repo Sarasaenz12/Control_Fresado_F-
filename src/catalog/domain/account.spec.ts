@@ -7,13 +7,22 @@ const complete = {
   name: ' Dra. Prueba ',
   email: ' Doctora@Prueba.test ',
   phone: '300 000 0000',
+  address: ' Calle 1 # 2-3 ',
   password: 'clave-de-prueba',
   acceptsDataPolicy: true,
 }
 
 describe('registro', () => {
-  it('pide todo menos la clínica', () => {
-    expect(Object.keys(registrationErrors(newRegistration('DOCTOR'))).sort()).toEqual(['acceptsDataPolicy', 'email', 'name', 'password', 'phone', 'rethus'])
+  it('pide todos los datos', () => {
+    expect(Object.keys(registrationErrors(newRegistration('DOCTOR'))).sort()).toEqual([
+      'acceptsDataPolicy',
+      'address',
+      'email',
+      'name',
+      'password',
+      'phone',
+      'rethus',
+    ])
     expect(registrationErrors(complete)).toEqual({})
   })
 
@@ -31,7 +40,7 @@ describe('registro', () => {
       name: 'Dra. Prueba',
       email: 'doctora@prueba.test',
       phone: '300 000 0000',
-      clinic: null,
+      address: 'Calle 1 # 2-3',
       password: 'clave-de-prueba',
       acceptsDataPolicy: true,
     })
@@ -44,9 +53,9 @@ it('la contraseña va de 10 a 72 caracteres', () => {
   expect(passwordError('x'.repeat(73))).toBeDefined()
 })
 
-it('el perfil no queda sin nombre ni celular', () => {
-  const draft = toProfileDraft({ email: 'a@b.test', emailVerified: true, name: 'Ana', type: 'DOCTOR', rethus: null, clinic: null, phone: null })
-  expect(profileErrors(draft)).toEqual({ phone: 'Escribe tu celular.' })
-  expect(profileBody({ ...draft, phone: ' 300 ', clinic: ' ' })).toEqual({ name: 'Ana', phone: '300', clinic: null })
+it('el perfil no queda sin celular ni dirección', () => {
+  const draft = toProfileDraft({ email: 'a@b.test', emailVerified: true, name: 'Ana', type: 'DOCTOR', rethus: null, address: null, phone: null })
+  expect(profileErrors(draft)).toEqual({ address: 'Escribe tu dirección.', phone: 'Escribe tu celular.' })
+  expect(profileBody({ ...draft, phone: ' 300 ', address: ' Calle 1 ' })).toEqual({ name: 'Ana', phone: '300', address: 'Calle 1' })
   expect(onlyDigits('12-3 a')).toBe('123')
 })

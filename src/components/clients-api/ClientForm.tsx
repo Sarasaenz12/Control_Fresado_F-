@@ -59,7 +59,7 @@ export function ClientForm({
           </Field>
         )}
         {client && isAdmin && draft.type === 'DOCTOR' && input('rethus', 'ReTHUS', { hint: 'Lo escribe el cliente al registrarse; aquí solo se corrige.' })}
-        {input('clinic', 'Clínica')}
+        {input('address', 'Dirección')}
         {input('phone', 'Celular', { type: 'tel' })}
         {input('email', 'Correo', { type: 'email', hint: 'Opcional.' })}
       </div>

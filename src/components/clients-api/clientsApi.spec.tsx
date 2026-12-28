@@ -11,7 +11,7 @@ const toast = vi.fn()
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-const base = { code: 'CD001', rethus: null, clinic: null, phone: null, email: null, active: true }
+const base = { code: 'CD001', rethus: null, address: null, phone: null, email: null, active: true }
 
 const ORDER = {
   id: 'o31',
@@ -39,7 +39,7 @@ beforeEach(() => {
   writes = []
   orderQueries = []
   clients = [
-    { ...base, id: 'c1', name: 'Dra. Ana Pérez', type: 'DOCTOR', clinic: 'Clínica Demo' },
+    { ...base, id: 'c1', name: 'Dra. Ana Pérez', type: 'DOCTOR', address: 'Calle 1 # 2-3' },
     { ...base, id: 'c2', code: 'CT001', name: 'Luis Gómez', type: 'DENTAL_TECHNICIAN' },
     { ...base, id: 'c3', name: 'Pérez Apagado', type: 'DOCTOR', active: false },
   ]
@@ -74,7 +74,7 @@ describe('ClientsFromApi', () => {
   it('busca mientras se escribe', async () => {
     const { user } = renderWithQueries(<ClientsFromApi />)
     expect((await screen.findAllByText('Luis Gómez')).length).toBeGreaterThan(0)
-    await user.type(screen.getByPlaceholderText('Buscar por nombre, código, clínica, celular o correo'), 'perez')
+    await user.type(screen.getByPlaceholderText('Buscar por nombre, código, dirección, celular o correo'), 'perez')
     expect(screen.queryByText('Luis Gómez')).not.toBeInTheDocument()
     expect(screen.getAllByText('Dra. Ana Pérez').length).toBeGreaterThan(0)
   })
@@ -91,7 +91,7 @@ describe('ClientsFromApi', () => {
     expect(writes[0]).toEqual({
       method: 'POST',
       path: '/api/clients',
-      body: { name: 'Marta Sol', type: 'DENTAL_TECHNICIAN', rethus: null, clinic: null, phone: null, email: null },
+      body: { name: 'Marta Sol', type: 'DENTAL_TECHNICIAN', rethus: null, address: null, phone: null, email: null },
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -107,7 +107,7 @@ describe('ClientDetailFromApi', () => {
   it('muestra sus datos y sus órdenes, y filtra por fecha', async () => {
     const { user } = renderWithQueries(<ClientDetailFromApi id="c1" />)
     expect(await screen.findByRole('heading', { name: 'Dra. Ana Pérez' })).toBeInTheDocument()
-    expect(screen.getByText('Clínica Demo')).toBeInTheDocument()
+    expect(screen.getByText('Calle 1 # 2-3')).toBeInTheDocument()
     expect((await screen.findAllByText('00031')).length).toBeGreaterThan(0)
     expect(orderQueries.at(-1)).toMatchObject({ clientId: 'c1' })
     // Todas son del mismo cliente: la columna sobra.

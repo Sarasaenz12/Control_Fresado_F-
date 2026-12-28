@@ -126,10 +126,6 @@ h1 {
   margin-bottom: 6px;
   font: 700 16px var(--head);
 }
-.field small {
-  font-weight: 600;
-  color: var(--muted);
-}
 .help {
   margin: 0 0 10px;
   color: var(--muted);

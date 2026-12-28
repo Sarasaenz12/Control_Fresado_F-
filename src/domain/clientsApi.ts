@@ -15,7 +15,7 @@ export interface ClientApi {
   type: ClientTypeApi
   /** Lo escribe el cliente al registrarse en el catálogo; nulo = no se sabe. */
   rethus: string | null
-  clinic: string | null
+  address: string | null
   phone: string | null
   email: string | null
   /** Apagado: no se puede elegir en órdenes nuevas. */
@@ -26,7 +26,7 @@ export interface ClientDraft {
   name: string
   type: ClientTypeApi | ''
   rethus: string
-  clinic: string
+  address: string
   phone: string
   email: string
 }
@@ -35,12 +35,12 @@ export const toClientDraft = (c: ClientApi | null, name = ''): ClientDraft => ({
   name: c?.name ?? name,
   type: c?.type ?? '',
   rethus: c?.rethus ?? '',
-  clinic: c?.clinic ?? '',
+  address: c?.address ?? '',
   phone: c?.phone ?? '',
   email: c?.email ?? '',
 })
 
-const MAX = { name: 100, rethus: 20, clinic: 100, phone: 40, email: 254 }
+const MAX = { name: 100, rethus: 20, address: 200, phone: 40, email: 254 }
 
 /** Lo mismo que revisa el servidor, para avisar en el campo. El correo repetido lo decide él. */
 export function clientErrors(d: ClientDraft): Partial<Record<keyof ClientDraft, string>> {
@@ -61,7 +61,7 @@ export const clientBody = (d: ClientDraft) => ({
   type: d.type as ClientTypeApi,
   // Lo escribe el cliente al registrarse en el catálogo; aquí solo se corrige. Es solo de doctores.
   rethus: (d.type === 'DOCTOR' && d.rethus.trim()) || null,
-  clinic: d.clinic.trim() || null,
+  address: d.address.trim() || null,
   phone: d.phone.trim() || null,
   email: d.email.trim() || null,
 })
@@ -69,7 +69,7 @@ export type ClientBody = ReturnType<typeof clientBody>
 
 /** Clientes que tienen todas las palabras escritas, en cualquier orden. */
 export const filterClients = (clients: ClientApi[], q: string, onlyActive = false) =>
-  clients.filter((c) => (c.active || !onlyActive) && matchesWords([c.code, c.name, c.clinic, c.phone, c.email].filter(Boolean).join(' '), q))
+  clients.filter((c) => (c.active || !onlyActive) && matchesWords([c.code, c.name, c.address, c.phone, c.email].filter(Boolean).join(' '), q))
 
 /** Lo que distingue a dos clientes con el mismo nombre. */
-export const clientSummary = (c: ClientApi) => [CLIENT_TYPE_LABEL[c.type], c.clinic, c.phone].filter(Boolean).join(' · ')
+export const clientSummary = (c: ClientApi) => [CLIENT_TYPE_LABEL[c.type], c.address, c.phone].filter(Boolean).join(' · ')

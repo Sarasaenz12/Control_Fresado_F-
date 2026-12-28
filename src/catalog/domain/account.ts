@@ -1,6 +1,6 @@
 // ===== Cuenta de un cliente del catálogo (puro) =====
 // Decidido por Sara (28-dic-2026): se pregunta «¿Eres odontólogo?»; al doctor se le exige el ReTHUS. Nombre, correo,
-// contraseña, celular y aceptar la política son obligatorios; la clínica no.
+// contraseña, celular, dirección y aceptar la política son obligatorios.
 
 export type ClientType = 'DOCTOR' | 'DENTAL_TECHNICIAN'
 export const CLIENT_TYPE_LABEL: Record<ClientType, string> = { DOCTOR: 'Odontólogo', DENTAL_TECHNICIAN: 'Técnico dental' }
@@ -12,14 +12,14 @@ export interface ClientProfile {
   name: string
   type: ClientType
   rethus: string | null
-  clinic: string | null
+  address: string | null
   phone: string | null
 }
 
 export interface ProfileDraft {
   name: string
   phone: string
-  clinic: string
+  address: string
 }
 
 export interface RegistrationDraft extends ProfileDraft {
@@ -46,12 +46,12 @@ export const newRegistration = (type: ClientType): RegistrationDraft => ({
   name: '',
   email: '',
   phone: '',
-  clinic: '',
+  address: '',
   password: '',
   acceptsDataPolicy: false,
 })
 
-export const toProfileDraft = (p: ClientProfile): ProfileDraft => ({ name: p.name, phone: p.phone ?? '', clinic: p.clinic ?? '' })
+export const toProfileDraft = (p: ClientProfile): ProfileDraft => ({ name: p.name, phone: p.phone ?? '', address: p.address ?? '' })
 
 /** Deja solo los campos con problema. */
 const found = <T>(errors: FieldErrors<T>) => Object.fromEntries(Object.entries(errors).filter(([, message]) => message)) as FieldErrors<T>
@@ -72,6 +72,7 @@ function rethusError({ type, rethus }: RegistrationDraft) {
 export const profileErrors = (d: ProfileDraft): FieldErrors<ProfileDraft> =>
   found<ProfileDraft>({
     name: d.name.trim() ? undefined : 'Escribe tu nombre.',
+    address: d.address.trim() ? undefined : 'Escribe tu dirección.',
     phone: onlyDigits(d.phone).length >= MIN_PHONE_DIGITS ? undefined : 'Escribe tu celular.',
   })
 
@@ -84,7 +85,7 @@ export const registrationErrors = (d: RegistrationDraft): FieldErrors<Registrati
     acceptsDataPolicy: d.acceptsDataPolicy ? undefined : 'Para crear la cuenta debes aceptar la política de datos.',
   })
 
-export const profileBody = (d: ProfileDraft) => ({ name: d.name.trim(), phone: d.phone.trim(), clinic: d.clinic.trim() || null })
+export const profileBody = (d: ProfileDraft) => ({ name: d.name.trim(), phone: d.phone.trim(), address: d.address.trim() })
 
 export const registrationBody = (d: RegistrationDraft) => ({
   ...profileBody(d),

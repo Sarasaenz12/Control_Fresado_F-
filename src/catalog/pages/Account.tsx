@@ -61,7 +61,15 @@ export function Account({ profile }: { profile: ClientProfile }) {
           onChange={(phone) => change({ phone })}
           error={errors.phone}
         />
-        <TextField label="Clínica" optional autoComplete="organization" maxLength={100} value={draft.clinic} onChange={(clinic) => change({ clinic })} />
+        <TextField
+          label="Dirección"
+          help="Con barrio y ciudad."
+          autoComplete="street-address"
+          maxLength={200}
+          error={errors.address}
+          value={draft.address}
+          onChange={(address) => change({ address })}
+        />
         {error && <Notice tone="bad">{error}</Notice>}
         {saved && <Notice tone="ok">Datos guardados.</Notice>}
         <SubmitButton busy={busy}>Guardar cambios</SubmitButton>

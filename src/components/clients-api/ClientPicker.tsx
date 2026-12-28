@@ -58,7 +58,7 @@ export function ClientPicker({ value, onChange, error }: { value: string; onChan
           label="Cliente"
           listLabel="Clientes"
           className="pl-9 pr-9"
-          placeholder="Escribe el nombre o la clínica"
+          placeholder="Escribe el nombre o la dirección"
           text={q}
           onText={(text) => {
             setQ(text)

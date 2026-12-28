@@ -15,7 +15,7 @@ const doctor: ClientProfile = {
   name: 'Dra. Prueba',
   type: 'DOCTOR',
   rethus: '1234567',
-  clinic: null,
+  address: null,
   phone: '3000000000',
 }
 const PASSWORD = 'clave-de-prueba'
@@ -96,6 +96,7 @@ describe('crear la cuenta', () => {
     await user.click(await screen.findByRole('button', { name: 'Sí' }))
     await user.type(screen.getByLabelText('Nombre completo'), 'Dra. Nueva')
     await user.type(screen.getByLabelText('Celular'), '300 000 0000')
+    await user.type(screen.getByLabelText('Dirección'), 'Calle 1 # 2-3')
     await user.type(screen.getByLabelText('Correo'), 'repetido@prueba.test')
     await user.type(screen.getByLabelText('Contraseña'), PASSWORD)
     await user.click(screen.getByRole('checkbox'))
@@ -168,10 +169,10 @@ describe('el perfil', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(phone).toBeInvalid()
     await user.type(phone, '3011111111')
-    await user.type(screen.getByLabelText(/^Clínica/), 'Clínica Demo')
+    await user.type(screen.getByLabelText('Dirección'), 'Calle 1 # 2-3')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('Datos guardados.')).toBeInTheDocument()
-    expect(sent.at(-1)).toEqual({ path: 'PATCH me', body: { name: 'Dra. Prueba', phone: '3011111111', clinic: 'Clínica Demo' } })
+    expect(sent.at(-1)).toEqual({ path: 'PATCH me', body: { name: 'Dra. Prueba', phone: '3011111111', address: 'Calle 1 # 2-3' } })
   })
 
   it('puede pedir otra vez el correo de confirmación', async () => {
