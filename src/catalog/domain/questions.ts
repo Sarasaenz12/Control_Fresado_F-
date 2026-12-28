@@ -132,21 +132,36 @@ const units = (count: number, one: string, many: string) => `${count} ${count ==
 /** `2027-01-15T09:00` → `15/01/2027, 09:00`. A mano, para que no dependa del idioma del navegador. */
 const dateLabel = (date: string) => date.replace(/^(\d+)-(\d+)-(\d+)T(.+)$/, '$3/$2/$1, $4')
 
+/** `2026-12-31` → `31/12/2026`. */
+export const dayLabel = (day: string) => day.split('-').reverse().join('/')
+
+/** Sobre qué va, en una frase; nulo = todavía no lo dice. */
+function mountingText(a: Answers): string | null {
+  if (a.mounting !== 'BOTH') return MOUNTINGS.find((m) => m.value === a.mounting)?.label ?? null
+  const implants = implantsOf(a)
+  const onTeeth = a.teeth.filter((t) => !implants.includes(t))
+  return `Sobre implante: ${teethLabel(implants)} · Sobre diente: ${teethLabel(onTeeth)}`
+}
+
+/** Lo que el laboratorio tiene que saber y no cabe en dientes ni color; nulo = nada. */
+export function detailsOf(product: CatalogProduct, a: Answers): string | null {
+  const parts = [
+    asks(product, 'mounting') && mountingText(a),
+    asks(product, 'shade') && a.guide === 'NONE' && `Color por confirmar${a.wantsColorService ? ': VANTIA hace la toma' : ''}`,
+    asks(product, 'anodizing') && a.anodizing && `Anodizado: ${a.anodizing}`,
+    asks(product, 'date') && a.date && `Día que le interesa: ${dateLabel(a.date)}`,
+    asks(product, 'notes') && a.notes.trim(),
+  ]
+  return parts.filter(Boolean).join(' · ') || null
+}
+
 /** Lo que pidió, listo para leer. */
 export function describe(product: CatalogProduct, a: Answers, extras: Extras): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = []
   const add = (label: string, value: string) => rows.push({ label, value })
   if (asks(product, 'teeth')) add(a.teeth.length === 1 ? 'Diente' : 'Dientes', teethLabel(a.teeth))
-  if (asks(product, 'mounting') && a.mounting) {
-    const implants = implantsOf(a)
-    const onTeeth = a.teeth.filter((t) => !implants.includes(t))
-    add(
-      'Va',
-      a.mounting === 'BOTH'
-        ? `Sobre implante: ${teethLabel(implants)} · Sobre diente: ${teethLabel(onTeeth)}`
-        : MOUNTINGS.find((m) => m.value === a.mounting)!.label,
-    )
-  }
+  const mounting = asks(product, 'mounting') && mountingText(a)
+  if (mounting) add('Va', mounting)
   const support = matchingSupport(product, extras)
   if (support && a.wantsSupports) {
     add('Apoyos', [`${units(a.supportQuantity ?? 0, 'apoyo', 'apoyos')} en ${teethLabel(a.supportTeeth)}`, support.material].filter(Boolean).join(' · '))

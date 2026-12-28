@@ -1,13 +1,13 @@
 // ===== Papeles de una orden y datos de VANTIA: consultas al servidor =====
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import type { InvoiceApi, LabProfileApi, LabProfileBody, TicketKind } from '../../domain/papersApi'
+import type { InvoiceApi, LabImage, LabProfileApi, LabProfileBody, TicketKind } from '../../domain/papersApi'
 import { orderKeys } from './orders'
 
 export const paperKeys = {
   invoices: (orderId: string) => [...orderKeys.all, 'invoices', orderId] as const,
   profile: ['lab-profile'] as const,
-  logo: ['lab-profile', 'logo'] as const,
+  image: (image: LabImage) => ['lab-profile', image] as const,
 }
 
 export const fetchInvoices = (orderId: string): Promise<InvoiceApi[]> =>
@@ -29,12 +29,13 @@ export const fetchLabProfile = (): Promise<LabProfileApi> => api.unwrap<LabProfi
 export const saveLabProfile = (body: LabProfileBody): Promise<LabProfileApi> =>
   api.unwrap<LabProfileApi>(api.client.PUT('/api/lab-profile', { body } as never) as never)
 
-export const fetchLogo = (): Promise<Blob> => api.unwrap<Blob>(api.client.GET('/api/lab-profile/logo', { parseAs: 'blob' } as never) as never)
+export const fetchLabImage = (image: LabImage): Promise<Blob> =>
+  api.unwrap<Blob>(api.client.GET(`/api/lab-profile/${image}`, { parseAs: 'blob' } as never) as never)
 
-export function uploadLogo(file: File): Promise<LabProfileApi> {
+export function uploadLabImage({ image, file }: { image: LabImage; file: File }): Promise<LabProfileApi> {
   const form = new FormData()
   form.append('file', file)
-  return api.unwrap<LabProfileApi>(api.client.PUT('/api/lab-profile/logo', { body: {}, bodySerializer: () => form } as never) as never)
+  return api.unwrap<LabProfileApi>(api.client.PUT(`/api/lab-profile/${image}`, { body: {}, bodySerializer: () => form } as never) as never)
 }
 
 export const useInvoicesQuery = (orderId: string) => useQuery({ queryKey: paperKeys.invoices(orderId), queryFn: () => fetchInvoices(orderId) })
@@ -50,9 +51,10 @@ export function useIssueInvoice(orderId: string) {
 
 export const useLabProfileQuery = () => useQuery({ queryKey: paperKeys.profile, queryFn: fetchLabProfile })
 
-export const useLogoQuery = (enabled: boolean) => useQuery({ queryKey: paperKeys.logo, queryFn: fetchLogo, enabled })
+export const useLabImageQuery = (image: LabImage, enabled: boolean) =>
+  useQuery({ queryKey: paperKeys.image(image), queryFn: () => fetchLabImage(image), enabled })
 
-/** La clave del perfil incluye la del logo: guardar uno vuelve a leer los dos. */
+/** La clave del perfil incluye las de sus imágenes: guardar algo vuelve a leer todo. */
 function useLabProfileMutation<V>(mutationFn: (v: V) => Promise<LabProfileApi>) {
   const client = useQueryClient()
   return useMutation({
@@ -62,4 +64,4 @@ function useLabProfileMutation<V>(mutationFn: (v: V) => Promise<LabProfileApi>) 
 }
 
 export const useSaveLabProfile = () => useLabProfileMutation(saveLabProfile)
-export const useUploadLogo = () => useLabProfileMutation(uploadLogo)
+export const useUploadLabImage = () => useLabProfileMutation(uploadLabImage)

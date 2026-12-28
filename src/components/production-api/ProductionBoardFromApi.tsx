@@ -73,6 +73,7 @@ function BoardCard({
       {(card.teeth || card.color) && (
         <p className="text-xs text-ink-2">{[card.teeth && `Dientes ${card.teeth}`, card.color && `color ${card.color}`].filter(Boolean).join(' · ')}</p>
       )}
+      {card.details && <p className="text-xs text-ink-2">{card.details}</p>}
       <p className="text-xs text-ink-3">
         {card.client} · {AREA_LABEL[card.area]} · recibida {fdate(card.receivedAt)}
       </p>

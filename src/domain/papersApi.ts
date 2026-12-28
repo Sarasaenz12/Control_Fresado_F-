@@ -38,9 +38,14 @@ export interface LabProfileApi {
   address: string | null
   /** Nota al pie de la factura del cliente. */
   footerNote: string | null
+  /** Llave o cuenta a la que transfieren los clientes. */
+  transferKey: string | null
   hasLogo: boolean
+  hasTransferQr: boolean
 }
-export type LabProfileDraft = Record<Exclude<keyof LabProfileApi, 'hasLogo'>, string>
+/** Imágenes de VANTIA, con el nombre que tienen en el servidor. */
+export type LabImage = 'logo' | 'transfer-qr'
+export type LabProfileDraft = Record<Exclude<keyof LabProfileApi, 'hasLogo' | 'hasTransferQr'>, string>
 
 export const toLabProfileDraft = (p: LabProfileApi): LabProfileDraft => ({
   name: p.name,
@@ -48,9 +53,10 @@ export const toLabProfileDraft = (p: LabProfileApi): LabProfileDraft => ({
   email: p.email ?? '',
   address: p.address ?? '',
   footerNote: p.footerNote ?? '',
+  transferKey: p.transferKey ?? '',
 })
 
-const MAX: LabProfileDraftLimits = { name: 60, phone: 40, email: 120, address: 160, footerNote: 300 }
+const MAX: LabProfileDraftLimits = { name: 60, phone: 40, email: 120, address: 160, footerNote: 300, transferKey: 120 }
 type LabProfileDraftLimits = Record<keyof LabProfileDraft, number>
 
 /** Lo mismo que revisa el servidor, para avisar en el campo. */
@@ -69,5 +75,6 @@ export const labProfileBody = (d: LabProfileDraft) => ({
   email: d.email.trim() || null,
   address: d.address.trim() || null,
   footerNote: d.footerNote.trim() || null,
+  transferKey: d.transferKey.trim() || null,
 })
 export type LabProfileBody = ReturnType<typeof labProfileBody>

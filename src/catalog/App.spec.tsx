@@ -10,6 +10,7 @@ import { memoryFileBox } from './cart/memoryFileBox.testing'
 import type { ClientProfile } from './domain/account'
 import type { CatalogProduct } from './domain/products'
 import { createAccountService } from './services/accountService'
+import { createOrdersService } from './services/ordersService'
 import { createProductsService } from './services/productsService'
 import { SessionProvider } from './session/SessionProvider'
 
@@ -110,7 +111,7 @@ function open(hash = '') {
   const view = render(
     <SessionProvider deps={deps}>
       <CartProvider fileBox={memoryFileBox()}>
-        <App products={createProductsService(api, 'http://api.test')} />
+        <App products={createProductsService(api, 'http://api.test')} orders={createOrdersService(api, 'http://api.test')} />
       </CartProvider>
     </SessionProvider>,
   )

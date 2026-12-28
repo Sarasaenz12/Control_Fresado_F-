@@ -56,6 +56,10 @@ describe('auditChanges', () => {
     expect(auditChanges({ before: { minStock: null }, after: { minStock: 2 } })).toEqual([{ field: 'stock mínimo', before: null, after: 2 }])
   })
 
+  it('una orden que envió el cliente dice que llegó del catálogo', () => {
+    expect(auditChanges({ before: null, after: { origin: 'CATALOG' } })).toEqual([{ field: 'de dónde llegó', before: null, after: 'Pedido del catálogo' }])
+  })
+
   it('un disco histórico se lee en palabras, sin lo que no se conocía', () => {
     const after = {
       series: 'NUMERIC',

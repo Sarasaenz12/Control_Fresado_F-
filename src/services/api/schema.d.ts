@@ -1592,6 +1592,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab-profile/transfer-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descarga el código QR para transferir */
+        get: operations["LabProfileController_transferQr"];
+        /** Sube o reemplaza el código QR (PNG/JPEG), campo «file» */
+        put: operations["LabProfileController_setTransferQr"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-profile/logo": {
         parameters: {
             query?: never;
@@ -1843,6 +1861,74 @@ export interface paths {
         get: operations["CatalogController_photo"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/me/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contacto de VANTIA y a dónde transferir */
+        get: operations["ClientOrdersController_contact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/transfer-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Código QR para transferir a VANTIA */
+        get: operations["ClientOrdersController_transferQr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envía un pedido, que entra como orden. Repetir el mismo `requestKey` devuelve la misma orden */
+        post: operations["ClientOrdersController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/orders/{orderId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sube un escaneo o una foto a un pedido propio, campo «file» */
+        post: operations["ClientOrdersController_addFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4931,6 +5017,49 @@ export interface operations {
                     address?: string | null;
                     /** @default null */
                     footerNote?: string | null;
+                    /** @default null */
+                    transferKey?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LabProfileController_transferQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LabProfileController_setTransferQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
                 };
             };
         };
@@ -5287,6 +5416,113 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientOrdersController_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientOrdersController_transferQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientOrdersController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestKey: string;
+                    items: {
+                        /** Format: uuid */
+                        productId: string;
+                        teeth: number[];
+                        /** @default 1 */
+                        quantity?: number;
+                        color: string | null;
+                        details: string | null;
+                        price: number | null;
+                    }[];
+                    /** @enum {string} */
+                    priority: "NORMAL" | "PRIME";
+                    observations: string | null;
+                    /** @enum {string} */
+                    paymentMethod: "TRANSFER" | "CASH";
+                    patient: {
+                        name: string;
+                        identification: string | null;
+                    };
+                    /** @enum {boolean} */
+                    patientConsent: true;
+                    /** @enum {boolean} */
+                    accepted: true;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClientOrdersController_addFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

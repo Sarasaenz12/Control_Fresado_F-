@@ -20,6 +20,8 @@ export interface ProcedureApi {
   /** Dientes como los dice la orden; nulo si no los dice. */
   teeth: string | null
   color: string | null
+  /** Lo que el cliente respondió en el catálogo y no cabe en dientes ni color; nulo = nada. */
+  details?: string | null
   authorization: AuthorizationApi
   price: WorkPriceApi
   /** En qué va su cotización; null = no se cotiza. */
@@ -42,6 +44,8 @@ export interface OrderApi {
   balance: BalanceApi
   /** Instante de recepción (ISO 8601). */
   receivedAt: string
+  /** La envió el cliente desde el catálogo. */
+  fromCatalog?: boolean
   /** Fecha comprometida, `AAAA-MM-DD`. */
   dueDate: string
   procedures: ProcedureApi[]

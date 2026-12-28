@@ -30,7 +30,7 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
   const take = (list: FileList | null) => setRejected(addFiles([...(list ?? [])]))
   const next = () => {
     if (!method || (withoutScans && !warned)) return setWarned(true)
-    go(PATHS.summary)
+    go(PATHS.details)
   }
   return (
     <OrderFrame

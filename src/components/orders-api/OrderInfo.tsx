@@ -18,7 +18,7 @@ export function OrderInfo({ o, onEditClient }: { o: OrderApi; onEditClient: () =
     ['Técnico', <TechnicianSelect orderId={o.id} orderNumber={o.number} technicianId={o.technicianId} />],
     ['Área', AREA_LABEL[o.area]],
     ['Prioridad', PRIORITY_LABEL[o.priority]],
-    ['Recibida', fdate(o.receivedAt)],
+    ['Recibida', `${fdate(o.receivedAt)}${o.fromCatalog ? ', desde el catálogo' : ''}`],
     ['Compromiso', <span className={DUE_CLASS[dueTone(o.dueDate, today())]}>{fdate(o.dueDate)}</span>],
   ]
   return (

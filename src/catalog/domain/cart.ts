@@ -1,4 +1,5 @@
 // ===== El carrito: los procedimientos de un pedido, en qué va cada uno y cuánto suma (puro) =====
+import { EMPTY_DETAILS, findDetailProblems, PRIME_PERCENT, type OrderDetails, type Priority } from './details'
 import type { CatalogProduct } from './products'
 import { chargesOf, EMPTY_ANSWERS, extrasOf, findProblems, type Answers } from './questions'
 
@@ -18,9 +19,12 @@ export interface Cart {
   owner: string | null
   lines: CartLine[]
   caseMethod: CaseMethod | null
+  details: OrderDetails
+  /** Identifica el envío. Cualquier cambio la borra: lo cambiado es otro pedido. */
+  requestKey: string | null
 }
 
-export const EMPTY_CART: Cart = { owner: null, lines: [], caseMethod: null }
+export const EMPTY_CART: Cart = { owner: null, lines: [], caseMethod: null, details: EMPTY_DETAILS, requestKey: null }
 
 export const newLine = (id: string, productId: string): CartLine => ({ id, productId, answers: EMPTY_ANSWERS, reviewed: false })
 
@@ -49,21 +53,29 @@ export function orderLines(cart: Cart, products: CatalogProduct[]): OrderLine[] 
 /** Un escáner no necesita archivos ni modelo aparte: lo coordina VANTIA. */
 export const needsCase = (lines: OrderLine[]) => lines.some(({ product }) => product && !['MODEL_SCAN', 'PATIENT_SCAN'].includes(product.questions))
 
-export type OrderStep = { page: 'procedure'; lineId: string } | { page: 'case' } | { page: 'summary' }
+/** El escaneo al paciente se agenda con su documento. */
+export const needsPatientId = (lines: OrderLine[]) => lines.some(({ product }) => product?.questions === 'PATIENT_SCAN')
 
-/** Lo primero que falta: el siguiente procedimiento sin responder, luego los archivos y al final el resumen. */
+export type OrderStep = { page: 'procedure'; lineId: string } | { page: 'case' } | { page: 'details' } | { page: 'summary' }
+
+/** Lo primero que falta: el siguiente procedimiento sin responder, luego los archivos, los últimos datos y al final el resumen. */
 export function nextStep(cart: Cart, lines: OrderLine[]): OrderStep {
   const pending = lines.find((line) => line.product && !line.ready)
   if (pending) return { page: 'procedure', lineId: pending.id }
-  return needsCase(lines) && !cart.caseMethod ? { page: 'case' } : { page: 'summary' }
+  if (needsCase(lines) && !cart.caseMethod) return { page: 'case' }
+  const missing = Object.keys(findDetailProblems(cart.details, needsPatientId(lines))).length > 0
+  return { page: missing ? 'details' : 'summary' }
 }
 
 /** Suma del pedido. `toQuote`: hay algo «A cotizar», que no suma, y el total puede cambiar. */
-export function cartTotal(lines: OrderLine[], products: CatalogProduct[]) {
+export function cartTotal(lines: OrderLine[], products: CatalogProduct[], priority: Priority | null = null) {
   const extras = extrasOf(products)
   const charges = lines.flatMap((line) => (line.product ? chargesOf(line.product, line.answers, extras) : []))
+  const works = charges.reduce((sum, c) => sum + (c.unitPrice ?? 0) * c.units, 0)
+  const prime = priority === 'PRIME' ? Math.round((works * PRIME_PERCENT) / 100) : 0
   return {
-    total: charges.reduce((sum, c) => sum + (c.unitPrice ?? 0) * c.units, 0),
+    prime,
+    total: works + prime,
     toQuote: charges.some((c) => c.unitPrice === null),
   }
 }

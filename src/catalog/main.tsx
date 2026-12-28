@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { accountService, onSessionExpired, productsService } from './api'
+import { accountService, onSessionExpired, ordersService, productsService } from './api'
 import { createFileBox } from './cart/cartStorage'
 import { CartProvider } from './cart/CartProvider'
 import { SessionProvider } from './session/SessionProvider'
@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SessionProvider deps={deps}>
       <CartProvider fileBox={fileBox}>
-        <App products={productsService} />
+        <App products={productsService} orders={ordersService} />
       </CartProvider>
     </SessionProvider>
   </StrictMode>,

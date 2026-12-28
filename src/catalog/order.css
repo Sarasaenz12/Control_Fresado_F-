@@ -67,6 +67,31 @@
     border-radius: 12px;
     background: rgba(212, 158, 46, 0.08);
   }
+  .notice p {
+    margin: 0 0 8px;
+  }
+  .notice p:last-child {
+    margin: 0;
+  }
+  .notice.bad {
+    border-color: rgba(255, 107, 107, 0.5);
+    background: rgba(255, 107, 107, 0.1);
+  }
+  .notice.ok {
+    border-color: rgba(0, 158, 255, 0.5);
+    background: rgba(0, 158, 255, 0.1);
+  }
+  .link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gold);
+    font: 600 15px var(--body);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
   .foot {
     margin: 34px 0 0;
     text-align: center;
@@ -140,6 +165,34 @@
     border: 1px solid var(--line);
     border-radius: 16px;
     background: linear-gradient(180deg, var(--panel2), var(--panel));
+  }
+  .field {
+    margin: 14px 0;
+  }
+  .field label {
+    display: block;
+    margin-bottom: 6px;
+    font: 600 15px var(--head);
+  }
+  .field input[aria-invalid] {
+    border-color: var(--err);
+  }
+  .agree {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 0;
+    cursor: pointer;
+  }
+  .agree input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 0;
+    accent-color: var(--gold);
+  }
+  .agree[data-invalid] {
+    color: var(--err);
   }
   .question {
     scroll-margin-top: 14px;
@@ -234,6 +287,34 @@
   .total strong {
     color: var(--gold);
     font-size: 24px;
+  }
+  .total .prime {
+    display: flex;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0;
+    color: var(--muted);
+    font: 400 15px var(--body);
+  }
+  .pay p {
+    margin: 0 0 10px;
+  }
+  .key {
+    color: var(--gold);
+    font-size: 19px;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .qr {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    height: auto;
+    margin: 0 0 12px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #fff;
   }
   .total .help {
     flex: 1 1 100%;
@@ -402,7 +483,7 @@
     opacity: 0.4;
     cursor: default;
   }
-  input:not([type='file']),
+  input:not([type='file'], [type='checkbox']),
   textarea {
     width: 100%;
     min-height: 50px;
@@ -417,7 +498,7 @@
     color: #8c8c96;
     font-weight: 400;
   }
-  input:not([type='file']):focus,
+  input:not([type='file'], [type='checkbox']):focus,
   textarea:focus {
     outline: none;
     border-color: var(--gold);

@@ -30,7 +30,7 @@ describe('createOrderBody', () => {
       clientId: '',
       procedures: [
         { ...emptyProcedureDraft(), pieces: '0' },
-        { workType: 'Puente', pieces: '1.5', teeth: '', color: 'x'.repeat(41) },
+        { workType: 'Puente', pieces: '1.5', teeth: '', color: 'x'.repeat(61) },
       ],
     })
     expect(r).toEqual({
@@ -41,7 +41,7 @@ describe('createOrderBody', () => {
         'procedures.0.workType': 'Escribe el procedimiento.',
         'procedures.0.pieces': 'Un número entero de 1 a 999.',
         'procedures.1.pieces': 'Un número entero de 1 a 999.',
-        'procedures.1.color': 'Máximo 40 caracteres.',
+        'procedures.1.color': 'Máximo 60 caracteres.',
       },
     })
   })
