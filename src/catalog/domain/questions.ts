@@ -20,8 +20,6 @@ export interface Answers {
   wantsSupports: boolean | null
   supportQuantity: number | null
   supportTeeth: number[]
-  /** El apoyo que eligió, solo cuando no hay uno del mismo material del trabajo (`supportOf`). */
-  supportId: string | null
   /** `NONE`: no está seguro o no aplica. */
   guide: GuideId | 'NONE' | null
   shade: string | null
@@ -41,7 +39,6 @@ export const EMPTY_ANSWERS: Answers = {
   wantsSupports: null,
   supportQuantity: null,
   supportTeeth: [],
-  supportId: null,
   guide: null,
   shade: null,
   wantsColorService: null,
@@ -79,15 +76,15 @@ export const extrasOf = (products: CatalogProduct[]): Extras => ({
   colorService: products.find((p) => p.questions === 'COLOR_SERVICE') ?? null,
 })
 
-/** El apoyo del mismo material del trabajo («Zirconia de alta translucidez» lleva el de zirconia), o nulo si no hay. */
+/**
+ * El apoyo que se ofrece con ese trabajo: el de su mismo material («Zirconia de alta translucidez» lleva el de zirconia).
+ * Nulo si el trabajo no los lleva o no hay de su material (resina, feldespato): no se ofrecen.
+ */
 export function matchingSupport(product: CatalogProduct, extras: Extras): CatalogProduct | null {
+  if (!asks(product, 'supports')) return null
   const material = product.material?.toLowerCase() ?? ''
   return extras.supports.find((s) => s.material && material.startsWith(s.material.toLowerCase())) ?? null
 }
-
-/** El apoyo que lleva: el de su mismo material o, si no existe, el que eligió. */
-const supportOf = (product: CatalogProduct, a: Answers, extras: Extras) =>
-  matchingSupport(product, extras) ?? extras.supports.find((p) => p.id === a.supportId) ?? null
 
 export const MAX_QUANTITY = 99
 const isQuantity = (n: number | null): n is number => n !== null && Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY
@@ -106,14 +103,13 @@ export function findProblems(product: CatalogProduct, a: Answers, extras: Extras
       else if (implants === a.teeth.length) problems.implantTeeth = 'Si todas van sobre implante, elige «Sobre implante».'
     }
   }
-  if (asks(product, 'supports') && extras.supports.length > 0) {
+  if (matchingSupport(product, extras)) {
     if (a.wantsSupports === null) problems.wantsSupports = 'Dinos si necesitas apoyos adicionales.'
     if (a.wantsSupports) {
       if (!isQuantity(a.supportQuantity)) problems.supportQuantity = 'Escribe cuántos apoyos necesitas.'
       if (a.supportTeeth.length === 0) problems.supportTeeth = 'Elige en qué dientes van los apoyos.'
       else if (isQuantity(a.supportQuantity) && a.supportTeeth.length > a.supportQuantity)
         problems.supportTeeth = `Marcaste ${a.supportTeeth.length} dientes, pero pediste ${units(a.supportQuantity, 'apoyo', 'apoyos')}.`
-      if (!supportOf(product, a, extras)) problems.supportId = 'Elige el material de los apoyos.'
     }
   }
   if (asks(product, 'shade')) {
@@ -151,13 +147,9 @@ export function describe(product: CatalogProduct, a: Answers, extras: Extras): {
         : MOUNTINGS.find((m) => m.value === a.mounting)!.label,
     )
   }
-  if (asks(product, 'supports') && a.wantsSupports) {
-    add(
-      'Apoyos',
-      [`${units(a.supportQuantity ?? 0, 'apoyo', 'apoyos')} en ${teethLabel(a.supportTeeth)}`, supportOf(product, a, extras)?.material]
-        .filter(Boolean)
-        .join(' · '),
-    )
+  const support = matchingSupport(product, extras)
+  if (support && a.wantsSupports) {
+    add('Apoyos', [`${units(a.supportQuantity ?? 0, 'apoyo', 'apoyos')} en ${teethLabel(a.supportTeeth)}`, support.material].filter(Boolean).join(' · '))
   }
   if (asks(product, 'shade') && a.guide) {
     if (a.guide !== 'NONE') add('Color', a.shade ? shadeLabel(a.guide, a.shade) : '')
@@ -182,8 +174,8 @@ export interface Charge {
 export function chargesOf(product: CatalogProduct, a: Answers, extras: Extras): Charge[] {
   const charge = (p: CatalogProduct, count: number): Charge => ({ productId: p.id, name: p.name, units: count, unitPrice: p.price ?? null })
   const charges = [charge(product, asks(product, 'teeth') ? a.teeth.length : asks(product, 'quantity') ? (a.quantity ?? 1) : 1)]
-  const support = asks(product, 'supports') && a.wantsSupports && supportOf(product, a, extras)
-  if (support) charges.push(charge(support, a.supportQuantity ?? 0))
+  const support = matchingSupport(product, extras)
+  if (support && a.wantsSupports) charges.push(charge(support, a.supportQuantity ?? 0))
   if (asks(product, 'shade') && a.guide === 'NONE' && a.wantsColorService && extras.colorService) charges.push(charge(extras.colorService, 1))
   return charges
 }

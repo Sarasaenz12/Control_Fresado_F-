@@ -52,7 +52,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **Cada «Agregar» es otro procedimiento**: el mismo producto puede ir en otro color o en otros dientes.
 - **Qué se pregunta lo decide el producto** (`questions`, que Camila cambia en su ficha) y `domain/questions.ts` dice qué
   preguntas son, qué falta y qué se cobra: por diente, o por cantidad en los servicios; los apoyos y la toma de color se cobran
-  aparte (los apoyos van del mismo material del trabajo, y solo si no hay de ese material se pregunta en cuál), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.
+  aparte (los apoyos van del mismo material del trabajo, y si no hay de ese material, como en resina o feldespato, no se ofrecen), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.
 - **Mientras se llena el pedido no salen precios**: ya se vieron en el catálogo; la suma sale en el resumen.
 - **Cada color lleva su muestra**, recortada de la imagen de su guía (`domain/shades.ts`): en el celular la guía completa es pequeña.
 - **Los STL se piden, pero no detienen el pedido**: como en el formulario, se pueden enviar después, y la página lo avisa.

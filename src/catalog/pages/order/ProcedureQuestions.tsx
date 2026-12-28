@@ -22,7 +22,7 @@ export function ProcedureQuestions(props: QuestionsProps) {
       {when('requirements', <Requirements />)}
       {when('teeth', <Teeth {...props} />)}
       {when('mounting', <MountingQuestion {...props} />)}
-      {when('supports', props.extras.supports.length > 0 && <Supports {...props} />)}
+      {when('supports', matchingSupport(props.product, props.extras) && <Supports {...props} />)}
       {when('shade', <Shade {...props} />)}
       {when('anodizing', <Anodizing {...props} />)}
       {when('quantity', <Quantity {...props} />)}
@@ -72,13 +72,12 @@ function MountingQuestion({ answers, problems, onChange }: QuestionsProps) {
 }
 
 function Supports({ product, answers, extras, problems, onChange }: QuestionsProps) {
-  // Van del mismo material del trabajo; solo se pregunta cuando no hay apoyos de ese material.
-  const same = matchingSupport(product, extras)
+  const material = matchingSupport(product, extras)?.material
   return (
     <Question
       title="¿Necesitas apoyos adicionales?"
-      help={same?.material ? `Van en el mismo material: ${same.material.toLowerCase()}.` : undefined}
-      error={problems.wantsSupports ?? problems.supportQuantity ?? problems.supportTeeth ?? problems.supportId}
+      help={material ? `Van en el mismo material: ${material.toLowerCase()}.` : undefined}
+      error={problems.wantsSupports ?? problems.supportQuantity ?? problems.supportTeeth}
     >
       <Choices label="Apoyos adicionales" options={YES_NO} value={answers.wantsSupports} onChange={(wantsSupports) => onChange({ wantsSupports })} />
       {answers.wantsSupports && (
@@ -87,17 +86,6 @@ function Supports({ product, answers, extras, problems, onChange }: QuestionsPro
           <Stepper label="Cantidad de apoyos" value={answers.supportQuantity} onChange={(supportQuantity) => onChange({ supportQuantity })} />
           <h3>¿En qué dientes van?</h3>
           <ToothPicker label="Dientes de los apoyos" teeth={answers.supportTeeth} onChange={(supportTeeth) => onChange({ supportTeeth })} />
-          {!same && (
-            <>
-              <h3>¿En qué material?</h3>
-              <Choices
-                label="Material de los apoyos"
-                options={extras.supports.map((p) => ({ value: p.id, label: p.material ?? p.name }))}
-                value={answers.supportId}
-                onChange={(supportId) => onChange({ supportId })}
-              />
-            </>
-          )}
         </div>
       )}
     </Question>

@@ -219,13 +219,11 @@ describe('las preguntas', () => {
     expect(screen.getByText('1.000.000 COP', { selector: 'strong' })).toBeInTheDocument()
   })
 
-  it('si no hay apoyos del material del trabajo, se pregunta en cuál', async () => {
+  it('si no hay apoyos del material del trabajo, no se ofrecen', async () => {
     const { user } = open()
     await start(user, 'Carilla Resina')
     await title('Carilla Resina')
-    await user.click(answerIn('Apoyos adicionales').getByRole('button', { name: 'Sí' }))
-    await user.click(answerIn('Material de los apoyos').getByRole('button', { name: 'PMMA' }))
-    expect(answerIn('Material de los apoyos').getByRole('button', { name: 'PMMA' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText('¿Necesitas apoyos adicionales?')).not.toBeInTheDocument()
   })
 
   it('va procedimiento por procedimiento; los servicios preguntan solo lo suyo', async () => {

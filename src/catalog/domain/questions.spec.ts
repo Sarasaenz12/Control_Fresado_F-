@@ -16,7 +16,7 @@ const product = (id: string, questions: ProductQuestions, price: number | null =
   facts: [],
   price,
 })
-const crown = product('corona', 'CROWN', 255000)
+const crown = { ...product('corona', 'CROWN', 255000), material: 'Zirconia' }
 const support = { ...product('apoyo', 'SUPPORT', 70000), material: 'Zirconia' }
 const colorService = product('toma', 'COLOR_SERVICE', 95000)
 const extras = extrasOf([crown, support, colorService])
@@ -31,7 +31,7 @@ group('qué se pregunta', () => {
   })
 
   it('una carilla no pregunta si va sobre implante', () => {
-    expect(missing(product('c', 'TOOTH'))).toEqual(['teeth', 'wantsSupports', 'guide'])
+    expect(missing({ ...product('c', 'TOOTH'), material: 'Zirconia' })).toEqual(['teeth', 'wantsSupports', 'guide'])
   })
 
   it('los servicios preguntan solo lo suyo', () => {
@@ -51,24 +51,25 @@ group('qué se pregunta', () => {
     expect(missing(crown, { ...both, implantTeeth: [45] })).toEqual(['implantTeeth'])
   })
 
-  it('con apoyos hay que decir en qué dientes y en qué material', () => {
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true })).toEqual(['supportQuantity', 'supportTeeth', 'supportId'])
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 1, supportTeeth: [12], supportId: 'apoyo' })).toEqual([])
+  it('con apoyos hay que decir cuántos y en qué dientes', () => {
+    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true })).toEqual(['supportQuantity', 'supportTeeth'])
+    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 1, supportTeeth: [12] })).toEqual([])
     // Dos apoyos pueden ir en un diente, pero no un apoyo en dos.
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 2, supportTeeth: [12], supportId: 'apoyo' })).toEqual([])
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 1, supportTeeth: [12, 13], supportId: 'apoyo' })).toEqual([
-      'supportTeeth',
-    ])
+    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 2, supportTeeth: [12] })).toEqual([])
+    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 1, supportTeeth: [12, 13] })).toEqual(['supportTeeth'])
   })
 
-  it('los apoyos van del mismo material del trabajo, sin preguntarlo; si no hay de ese material, se elige', () => {
+  it('los apoyos van del mismo material del trabajo, y si no hay de ese material no se ofrecen', () => {
     const inMaterial = (material: string) => ({ ...crown, material })
     expect(matchingSupport(inMaterial('Zirconia de alta translucidez'), extras)?.id).toBe('apoyo')
     expect(matchingSupport(inMaterial('Resina fresada'), extras)).toBeNull()
     const a = { ...full, teeth: [11], wantsSupports: true, supportQuantity: 2, supportTeeth: [12, 13] }
     expect(missing(inMaterial('Zirconia'), a)).toEqual([])
-    expect(missing(inMaterial('Resina fresada'), a)).toEqual(['supportId'])
+    expect(missing(inMaterial('Resina fresada'), { ...a, wantsSupports: null })).toEqual([])
     expect(chargesOf(inMaterial('Zirconia'), answers(a), extras)[1]).toMatchObject({ productId: 'apoyo', units: 2 })
+    // Una respuesta que quedó guardada de antes tampoco se cobra ni se lee.
+    expect(chargesOf(inMaterial('Resina fresada'), answers(a), extras)).toHaveLength(1)
+    expect(describe(inMaterial('Resina fresada'), answers(a), extras).map((r) => r.label)).not.toContain('Apoyos')
   })
 
   it('con guía hay que elegir el tono; sin ella se ofrece la toma de color', () => {
@@ -89,7 +90,6 @@ group('qué se cobra', () => {
       wantsSupports: true,
       supportQuantity: 2,
       supportTeeth: [22, 23],
-      supportId: 'apoyo',
       guide: 'NONE',
       wantsColorService: true,
     })
@@ -101,7 +101,7 @@ group('qué se cobra', () => {
   })
 
   it('lo que respondió y ya no aplica no se cobra', () => {
-    const a = answers({ ...full, teeth: [11], wantsSupports: false, supportTeeth: [22], supportId: 'apoyo', wantsColorService: true })
+    const a = answers({ ...full, teeth: [11], wantsSupports: false, supportTeeth: [22], wantsColorService: true })
     expect(chargesOf(crown, a, extras)).toHaveLength(1)
   })
 
@@ -124,7 +124,6 @@ group('cómo se lee', () => {
         wantsSupports: true,
         supportQuantity: 1,
         supportTeeth: [23],
-        supportId: 'apoyo',
       }),
     ).toEqual(['Dientes: 11, 21, 22', 'Va: Sobre implante: 22 · Sobre diente: 11, 21', 'Apoyos: 1 apoyo en 23 · Zirconia', 'Color: VITA A2'])
   })
