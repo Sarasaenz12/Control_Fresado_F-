@@ -8,6 +8,8 @@ import { ApiError, toApiError } from './errors'
 export interface ApiOptions {
   /** Dirección del backend, p. ej. `http://localhost:3000` (sin barra final ni `/api`: las rutas del contrato ya la traen). */
   baseUrl: string
+  /** Dónde se entra y se renueva la sesión: la de los trabajadores o la de los clientes del catálogo. */
+  sessionPath?: '/api/auth' | '/api/portal/auth'
   /** Para pruebas o para cambiar el `fetch` global. */
   fetch?: typeof fetch
   /** Se llama cuando la sesión no se pudo renovar: la app debe llevar a iniciar sesión. */
@@ -17,7 +19,7 @@ export interface ApiOptions {
 /** Rutas de sesión: un 401 aquí no se intenta renovar (sería un bucle). */
 const SESSION_PATHS = ['/auth/login', '/auth/refresh', '/auth/logout']
 
-export function createApi({ baseUrl, fetch: fetchImpl, onSessionExpired }: ApiOptions) {
+export function createApi({ baseUrl, sessionPath = '/api/auth', fetch: fetchImpl, onSessionExpired }: ApiOptions) {
   const root = baseUrl.replace(/\/+$/, '')
   const doFetch: typeof fetch = (...args) => (fetchImpl ?? fetch)(...args)
   let accessToken: string | null = null
@@ -31,7 +33,7 @@ export function createApi({ baseUrl, fetch: fetchImpl, onSessionExpired }: ApiOp
   function refreshSession(): Promise<boolean> {
     refreshing ??= (async () => {
       try {
-        const res = await doFetch(`${root}/api/auth/refresh`, { method: 'POST', credentials: 'include' })
+        const res = await doFetch(`${root}${sessionPath}/refresh`, { method: 'POST', credentials: 'include' })
         if (!res.ok) return false
         const body = (await res.json()) as { accessToken?: unknown }
         if (typeof body.accessToken !== 'string') return false

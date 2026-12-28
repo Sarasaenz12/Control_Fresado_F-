@@ -35,6 +35,20 @@ module.exports = {
       to: { path: '^src/(pages|layout)/' },
     },
     {
+      name: 'catalogo-aparte',
+      comment: 'El catálogo de los clientes es otra página: del aplicativo solo comparte el cliente de la API.',
+      severity: 'error',
+      from: { path: '^src/catalog/' },
+      to: { path: '^src/', pathNot: ['^src/catalog/', '^src/services/api/(client|connect|errors)\\.ts$'] },
+    },
+    {
+      name: 'aplicativo-sin-catalogo',
+      comment: 'El aplicativo de los trabajadores no usa nada del catálogo.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/catalog/' },
+      to: { path: '^src/catalog/' },
+    },
+    {
       name: 'sin-circulares',
       severity: 'warn',
       from: {},

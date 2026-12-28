@@ -25,6 +25,7 @@ export interface ClientApi {
 export interface ClientDraft {
   name: string
   type: ClientTypeApi | ''
+  rethus: string
   clinic: string
   phone: string
   email: string
@@ -33,18 +34,21 @@ export interface ClientDraft {
 export const toClientDraft = (c: ClientApi | null, name = ''): ClientDraft => ({
   name: c?.name ?? name,
   type: c?.type ?? '',
+  rethus: c?.rethus ?? '',
   clinic: c?.clinic ?? '',
   phone: c?.phone ?? '',
   email: c?.email ?? '',
 })
 
-const MAX = { name: 100, clinic: 100, phone: 40, email: 254 }
+const MAX = { name: 100, rethus: 20, clinic: 100, phone: 40, email: 254 }
 
 /** Lo mismo que revisa el servidor, para avisar en el campo. El correo repetido lo decide él. */
 export function clientErrors(d: ClientDraft): Partial<Record<keyof ClientDraft, string>> {
   const errors: Partial<Record<keyof ClientDraft, string>> = {}
   if (!d.name.trim()) errors.name = 'Escribe el nombre.'
   if (!d.type) errors.type = 'Elige doctor o técnico.'
+  const digits = d.rethus.replace(/\D/g, '').length
+  if (d.type === 'DOCTOR' && d.rethus.trim() && digits < 7) errors.rethus = 'El ReTHUS tiene al menos 7 dígitos.'
   if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) errors.email = 'Revisa el correo.'
   for (const field of Object.keys(MAX) as (keyof typeof MAX)[]) {
     if (d[field].trim().length > MAX[field]) errors[field] = `Máximo ${MAX[field]} caracteres.`
@@ -55,8 +59,8 @@ export function clientErrors(d: ClientDraft): Partial<Record<keyof ClientDraft, 
 export const clientBody = (d: ClientDraft) => ({
   name: d.name.trim(),
   type: d.type as ClientTypeApi,
-  // El ReTHUS lo escribe el cliente al registrarse en el catálogo: aquí no se pide. Es solo de doctores.
-  ...(d.type === 'DENTAL_TECHNICIAN' && { rethus: null }),
+  // Lo escribe el cliente al registrarse en el catálogo; aquí solo se corrige. Es solo de doctores.
+  rethus: (d.type === 'DOCTOR' && d.rethus.trim()) || null,
   clinic: d.clinic.trim() || null,
   phone: d.phone.trim() || null,
   email: d.email.trim() || null,

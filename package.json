@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev:catalogo": "vite --config vite.catalogo.config.ts --strictPort",
+    "build": "tsc -b && vite build && npm run build:catalogo",
+    "build:catalogo": "vite build --config vite.catalogo.config.ts",
     "preview": "vite preview",
     "lint": "oxlint src --deny-warnings --ignore-pattern src/services/api/schema.d.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"e2e/**/*.ts\" playwright.config.ts",

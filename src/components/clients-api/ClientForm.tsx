@@ -28,8 +28,9 @@ export function ClientForm({
   const [active, setActive] = useState(client?.active ?? true)
   const [submitted, setSubmitted] = useState(false)
   const save = useSaveClient()
-  // Apagar o prender un cliente es de Camila.
+  // De Camila: apagar o prender un cliente y, en una ficha ya creada, corregir su tipo o su ReTHUS (deciden sus precios).
   const isAdmin = useIsAdmin()
+  const canReclassify = isAdmin || !client
   const errors = submitted ? clientErrors(draft) : {}
   const submit = () => {
     setSubmitted(true)
@@ -52,9 +53,12 @@ export function ClientForm({
       {save.isError && <Alert tone="bad">{errorMessage(save.error)}</Alert>}
       <div className="grid gap-3 sm:grid-cols-2">
         {input('name', 'Nombre', { required: true })}
-        <Field label="Tipo" error={errors.type} required hint="Técnico es el que compra, no el del laboratorio.">
-          <Select value={draft.type} onChange={(v) => setDraft({ ...draft, type: v as ClientTypeApi })} options={TYPES} placeholder="Elegir…" />
-        </Field>
+        {canReclassify && (
+          <Field label="Tipo" error={errors.type} required hint="Técnico es el que compra, no el del laboratorio.">
+            <Select value={draft.type} onChange={(v) => setDraft({ ...draft, type: v as ClientTypeApi })} options={TYPES} placeholder="Elegir…" />
+          </Field>
+        )}
+        {client && isAdmin && draft.type === 'DOCTOR' && input('rethus', 'ReTHUS', { hint: 'Lo escribe el cliente al registrarse; aquí solo se corrige.' })}
         {input('clinic', 'Clínica')}
         {input('phone', 'Celular', { type: 'tel' })}
         {input('email', 'Correo', { type: 'email', hint: 'Opcional.' })}

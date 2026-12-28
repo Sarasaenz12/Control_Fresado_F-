@@ -1,6 +1,7 @@
 # dependencias y compilado
 node_modules/
 dist/
+dist-catalogo/
 coverage/
 test-results/
 playwright-report/

@@ -24,8 +24,10 @@ describe('formulario del cliente', () => {
     expect(clientErrors({ ...toClientDraft(client()), email: 'ana@' })).toEqual({ email: 'Revisa el correo.' })
   })
 
-  it('no toca el ReTHUS que el cliente escribió en el catálogo', () => {
-    expect(clientBody(toClientDraft(client({ rethus: '1234567' })))).not.toHaveProperty('rethus')
+  it('conserva el ReTHUS que el cliente escribió en el catálogo, y avisa si se corrige a medias', () => {
+    const draft = toClientDraft(client({ rethus: '1234567' }))
+    expect(clientBody(draft).rethus).toBe('1234567')
+    expect(clientErrors({ ...draft, rethus: '123' })).toEqual({ rethus: 'El ReTHUS tiene al menos 7 dígitos.' })
   })
 
   it('envía lo vacío como nulo; al pasar a técnico quita el ReTHUS, que es solo de doctores', () => {

@@ -126,9 +126,10 @@ describe('ClientDetailFromApi', () => {
     expect(await screen.findByText('Ya hay un cliente con ese correo.')).toBeInTheDocument()
     await user.clear(screen.getByLabelText(/^Correo/))
     await user.click(screen.getByRole('switch', { name: 'Cliente activo' }))
+    await user.type(screen.getByLabelText(/^ReTHUS/), '1234567')
     await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
     await waitFor(() => expect(writes).toHaveLength(2))
-    expect(writes[1]).toMatchObject({ method: 'PATCH', path: '/api/clients/c1', body: { active: false, email: null } })
+    expect(writes[1]).toMatchObject({ method: 'PATCH', path: '/api/clients/c1', body: { active: false, email: null, rethus: '1234567' } })
   })
 
   it('recepción edita los datos, pero no apaga al cliente', async () => {
@@ -139,6 +140,9 @@ describe('ClientDetailFromApi', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
     expect(screen.queryByRole('switch', { name: 'Cliente activo' })).not.toBeInTheDocument()
+    // El tipo y el ReTHUS deciden los precios: los corrige solo Camila.
+    expect(screen.queryByText('Tipo')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/^ReTHUS/)).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(/^Celular/), '300')
     await user.click(screen.getByRole('button', { name: 'Guardar cliente' }))
     await waitFor(() => expect(writes).toHaveLength(1))

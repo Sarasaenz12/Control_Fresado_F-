@@ -14,6 +14,7 @@ export default defineConfig({
       reporter: ['text-summary', 'lcov'],
       include: [
         'src/domain/**/*.ts',
+        'src/catalog/**/*.{ts,tsx}',
         'src/services/spreadsheet.ts',
         'src/services/api/errors.ts',
         'src/services/api/client.ts',
@@ -81,9 +82,10 @@ export default defineConfig({
         'src/components/dashboard/**/*.{ts,tsx}',
         'src/components/integrations/**/*.{ts,tsx}',
       ],
-      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts'],
+      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts', 'src/catalog/main.tsx', 'src/catalog/api.ts'],
       // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.
       thresholds: {
+        'src/catalog/**': { lines: 80, functions: 80, branches: 70, statements: 80 },
         'src/domain/**': { lines: 80, functions: 80, branches: 70, statements: 80 },
         'src/services/**': { lines: 80, functions: 80, branches: 70, statements: 80 },
         'src/pages/**': { lines: 55, functions: 30, branches: 55, statements: 55 },
