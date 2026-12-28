@@ -918,7 +918,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Cambia la categoría, el material o el nivel estético (estrellas) */
+        /** Cambia la categoría, las preguntas del pedido, el material o el nivel estético (estrellas) */
         patch: operations["ProductsController_update"];
         trace?: never;
     };
@@ -3761,6 +3761,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     category: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "TITANIUM" | "DIAGNOSTIC" | "SERVICE";
+                    /** @enum {string} */
+                    questions?: "CROWN" | "TOOTH" | "PER_TOOTH" | "SUPPORT" | "COLOR_SERVICE" | "ANODIZING" | "ABUTMENT" | "MODEL_SCAN" | "PATIENT_SCAN" | "QUANTITY";
                     /** @default null */
                     material?: string | null;
                     /** @default null */
@@ -3856,6 +3858,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     category?: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "TITANIUM" | "DIAGNOSTIC" | "SERVICE";
+                    /** @enum {string} */
+                    questions?: "CROWN" | "TOOTH" | "PER_TOOTH" | "SUPPORT" | "COLOR_SERVICE" | "ANODIZING" | "ABUTMENT" | "MODEL_SCAN" | "PATIENT_SCAN" | "QUANTITY";
                     material?: string | null;
                     aestheticLevel?: number | null;
                     position?: number | null;

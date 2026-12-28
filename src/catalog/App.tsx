@@ -8,7 +8,8 @@ import { ForgotPassword } from './pages/ForgotPassword'
 import { Register } from './pages/Register'
 import { ResetPassword } from './pages/ResetPassword'
 import { SignIn } from './pages/SignIn'
-import { PATHS, replaceRoute, useRoute } from './router'
+import { OrderFlow } from './pages/order/OrderFlow'
+import { placePath, replaceRoute, useRoute } from './router'
 import type { ProductsService } from './services/productsService'
 import { useSession } from './session/SessionProvider'
 
@@ -37,8 +38,11 @@ export function App({ products }: { products: ProductsService }) {
     case 'entrar':
     case 'crear-cuenta':
       // Ya entró: sigue con lo que estaba mirando.
-      if (profile) return <GoTo hash={param ? PATHS.product(param) : PATHS.home} />
-      return page === 'entrar' ? <SignIn productId={param} /> : <Register productId={param} />
+      if (profile) return <GoTo hash={placePath(param)} />
+      return page === 'entrar' ? <SignIn place={param} /> : <Register place={param} />
+    case 'carrito':
+    case 'pedido':
+      return <OrderFlow key={profile?.type} service={products} step={page === 'carrito' ? 'carrito' : param} />
     default: {
       const kind = profile && page !== 'pacientes' ? profile.type : 'PATIENTS'
       const productId = page === 'producto' || page === 'pacientes' ? param || null : null

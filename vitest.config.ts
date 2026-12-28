@@ -82,7 +82,17 @@ export default defineConfig({
         'src/components/dashboard/**/*.{ts,tsx}',
         'src/components/integrations/**/*.{ts,tsx}',
       ],
-      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/test/**', 'src/domain/analytics.ts', 'src/catalog/main.tsx', 'src/catalog/api.ts'],
+      exclude: [
+        'src/**/*.spec.ts',
+        'src/**/*.spec.tsx',
+        'src/**/*.testing.ts',
+        'src/test/**',
+        'src/domain/analytics.ts',
+        'src/catalog/main.tsx',
+        'src/catalog/api.ts',
+        // Dibuja con la tarjeta gráfica, que aquí no existe: se revisa en el navegador. Lo que la rodea sí se prueba.
+        'src/catalog/components/odontogram/mouthScene.ts',
+      ],
       // Exigencia por zona: la lógica pura, muy alta; las pantallas probadas, un piso que sube al probar más flujos.
       thresholds: {
         'src/catalog/**': { lines: 80, functions: 80, branches: 70, statements: 80 },

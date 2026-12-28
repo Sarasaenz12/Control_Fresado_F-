@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { createApi } from '../services/api/client'
 import { App } from './App'
+import { CartProvider } from './cart/CartProvider'
+import { memoryFileBox } from './cart/memoryFileBox.testing'
 import type { ClientProfile } from './domain/account'
 import type { CatalogProduct } from './domain/products'
 import { createAccountService } from './services/accountService'
@@ -26,13 +28,14 @@ const crown: CatalogProduct = {
   ...sheet,
   id: 'p1',
   category: 'CROWN',
+  questions: 'CROWN',
   name: 'Corona Estética',
   aestheticLevel: 4,
   hasPhoto: true,
   facts: ['Material: zirconia'],
   note: 'Nota de prueba',
 }
-const model: CatalogProduct = { ...sheet, id: 'p2', category: 'SERVICE', name: 'Modelo impreso' }
+const model: CatalogProduct = { ...sheet, id: 'p2', category: 'SERVICE', questions: 'QUANTITY', name: 'Modelo impreso' }
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const fail = (status: number, code: string, message: string) => json(status, { status, code, message })
@@ -49,6 +52,7 @@ beforeEach(() => {
   productsFail = false
   sent = []
   window.location.hash = ''
+  localStorage.clear()
 })
 
 async function server(input: RequestInfo | URL, init?: RequestInit) {
@@ -105,7 +109,9 @@ function open(hash = '') {
   }
   const view = render(
     <SessionProvider deps={deps}>
-      <App products={createProductsService(api, 'http://api.test')} />
+      <CartProvider fileBox={memoryFileBox()}>
+        <App products={createProductsService(api, 'http://api.test')} />
+      </CartProvider>
     </SessionProvider>,
   )
   return { user: userEvent.setup(), ...view }

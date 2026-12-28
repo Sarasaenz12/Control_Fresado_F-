@@ -63,6 +63,7 @@ beforeEach(() => {
   product = {
     id: 'p1',
     category: 'CROWN',
+    questions: 'CROWN',
     material: 'Zirconio',
     aestheticLevel: 4,
     hasPhoto: false,
@@ -207,6 +208,10 @@ describe('ProductDetailFromApi', () => {
 describe('NewProductFromApi', () => {
   it('pide al menos una versión y crea solo las encendidas', async () => {
     const { user } = renderWithQueries(<NewProductFromApi />)
+    // Las preguntas al cliente siguen a la categoría mientras el producto es nuevo.
+    await user.selectOptions(screen.getByLabelText(/^Categoría/), 'PROVISIONAL')
+    expect(screen.getByLabelText(/^Qué se le pregunta al cliente/)).toHaveValue('TOOTH')
+    await user.selectOptions(screen.getByLabelText(/^Qué se le pregunta al cliente/), 'PER_TOOTH')
     await user.type(screen.getByLabelText('Material'), 'PMMA')
     await user.selectOptions(screen.getByLabelText(/Nivel estético/), '★★★')
     await user.click(screen.getByRole('button', { name: 'Crear producto' }))
@@ -221,7 +226,8 @@ describe('NewProductFromApi', () => {
         method: 'POST',
         path: '/api/products',
         body: {
-          category: 'CROWN',
+          category: 'PROVISIONAL',
+          questions: 'PER_TOOTH',
           material: 'PMMA',
           aestheticLevel: 3,
           versions: { DOCTOR: { name: 'Provisional', summary: '', description: '', note: null, facts: [], active: true, price: 45000 } },

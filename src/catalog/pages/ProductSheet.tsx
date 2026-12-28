@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { AddToCart } from '../components/AddToCart'
 import { Photo, Stars } from '../components/ProductBits'
 import type { Menu } from '../domain/menus'
 import { priceLabel, type CatalogProduct } from '../domain/products'
@@ -54,6 +55,7 @@ export function ProductSheet({ product, menu, photo, signedIn, onClose }: Produc
                   ))}
                 </ul>
                 {product.note && <p className="smallnote">{product.note}</p>}
+                {menu.kind !== 'PATIENTS' && <AddToCart product={product} />}
                 {menu.kind === 'PATIENTS' && (
                   <div className="actions">
                     <button type="button" className="btn alt" onClick={onClose}>
@@ -66,6 +68,7 @@ export function ProductSheet({ product, menu, photo, signedIn, onClose }: Produc
                     )}
                   </div>
                 )}
+                {menu.kind === 'PATIENTS' && !signedIn && <AddToCart product={product} />}
               </div>
             </section>
             <p className="footer">{menu.footer}</p>

@@ -28,6 +28,8 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 | `#/pacientes` | La guía para pacientes también para quien ya entró: es lo que un doctor les muestra a los suyos (`/<id>` abre una ficha) |
 | `#/entrar` | Entrar. Con `/<id>` vuelve al producto que estaba mirando (igual en `#/crear-cuenta`) |
 | `#/cuenta` | Los datos del cliente y cerrar sesión |
+| `#/carrito` | Lo que va a pedir. Se puede llenar sin haber entrado; para continuar hay que entrar |
+| `#/pedido/<procedimiento>` · `/archivos` · `/resumen` | Las preguntas de cada procedimiento, los archivos o el modelo físico, y el resumen con el total |
 | `#/crear-cuenta` | «¿Eres odontólogo?» y el formulario. Al odontólogo se le exige el ReTHUS |
 | `#/olvide-mi-clave` | Pide el enlace. Responde lo mismo tenga cuenta o no |
 | `#/nueva-clave/<código>` | Escribe la contraseña nueva |
@@ -42,6 +44,20 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **Es una copia de los catálogos publicados** (Sara, 28-dic-2026): mismos textos, colores, orden, tarjetas y ficha en ventana. La guía para pacientes lleva acentos azules y formas redondeadas; los otros dos, dorado. Lo único nuevo es entrar a la cuenta.
 - **Los productos son los que Camila tiene prendidos** en Vantia, con la versión pública, de doctor o de técnico. La frase de la tarjeta también se edita allá.
 - **Las fotos no se cortan**: van completas sobre su propio fondo difuminado. Si son casi 4:3 llenan el recuadro.
-- **«Crea tu orden aquí» abre todavía el Google Form**; cambia cuando el pedido se haga en esta página.
+- **El pedido se arma aquí, pero todavía no se envía**: carrito → preguntas de cada procedimiento → archivos → resumen. Enviarlo
+  (con el paciente, la prioridad, las observaciones y el medio de pago) es el paso siguiente.
+- **El carrito vive en el aparato** hasta enviarlo (`cart/`): lo elegido en `localStorage` y los archivos en la base de datos del
+  navegador. Quien no ha entrado puede llenarlo y al entrar lo conserva; al cerrar la sesión, o si entra otra persona, se borra
+  todo, porque el computador puede ser compartido.
+- **Cada «Agregar» es otro procedimiento**: el mismo producto puede ir en otro color o en otros dientes.
+- **Qué se pregunta lo decide el producto** (`questions`, que Camila cambia en su ficha) y `domain/questions.ts` dice qué
+  preguntas son, qué falta y qué se cobra: por diente, o por cantidad en los servicios; los apoyos y la toma de color se cobran
+  aparte (los apoyos van del mismo material del trabajo, y solo si no hay de ese material se pregunta en cuál), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.
+- **Mientras se llena el pedido no salen precios**: ya se vieron en el catálogo; la suma sale en el resumen.
+- **Cada color lleva su muestra**, recortada de la imagen de su guía (`domain/shades.ts`): en el celular la guía completa es pequeña.
+- **Los STL se piden, pero no detienen el pedido**: como en el formulario, se pueden enviar después, y la página lo avisa.
+- **La boca en 3D** (`components/odontogram/`) es el «Selector de dientes VANTIA». Se baja solo al elegir dientes (unos 1,7 MB con
+  la librería). Los números y el campo escrito hacen lo mismo y quedan si el navegador no puede con 3D. El modelo
+  (`catalogo/public/modelos/boca-3d.glb`) es el original simplificado de 7,8 a 1,5 MB.
 - **Colores propios**: `styles.css` lo común, `menu.css` los productos y `account.css` la cuenta. No usa los del aplicativo.
 - El tipo y el ReTHUS solo se leen en la cuenta: los corrige Camila en la ficha del cliente.

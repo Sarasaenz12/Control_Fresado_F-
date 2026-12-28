@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { OrderStep } from './domain/cart'
 
 /** Las páginas van después de `#`: así los códigos de los correos no llegan al servidor que entrega la página. */
 const read = () => {
@@ -16,11 +17,13 @@ export function useRoute() {
   return route
 }
 
-/** Con `productId`, la página recuerda el producto que se estaba mirando. */
+/** Con `place`, la página recuerda lo que se estaba mirando: un producto o el carrito. */
 const returningTo =
   (page: string) =>
-  (productId = '') =>
-    productId ? `${page}/${productId}` : page
+  (place = '') =>
+    place ? `${page}/${place}` : page
+/** `place` de quien iba a continuar su pedido. */
+export const FROM_CART = 'carrito'
 
 export const PATHS = {
   home: '#/',
@@ -29,9 +32,22 @@ export const PATHS = {
   patients: returningTo('#/pacientes'),
   signIn: returningTo('#/entrar'),
   register: returningTo('#/crear-cuenta'),
+  cart: '#/carrito',
+  procedure: (lineId: string) => `#/pedido/${lineId}`,
+  case: '#/pedido/archivos',
+  summary: '#/pedido/resumen',
   account: '#/cuenta',
   forgot: '#/olvide-mi-clave',
   dataPolicy: '#/datos',
+}
+
+/** A dónde vuelve después de entrar. */
+export const placePath = (place: string) => (place === FROM_CART ? PATHS.cart : place ? PATHS.product(place) : PATHS.home)
+
+export const stepPath = (step: OrderStep) => (step.page === 'procedure' ? PATHS.procedure(step.lineId) : PATHS[step.page])
+
+export function go(hash: string) {
+  window.location.hash = hash
 }
 
 /** Cambia de página sin dejar la actual en el historial: un enlace de un solo uso no se vuelve a abrir con «Atrás». */

@@ -4,7 +4,15 @@
 import { CLIENT_TYPE_LABEL, type ClientTypeApi } from './clientsApi'
 import { PAYMENT_METHOD_LABEL, paymentDetail, type PaymentApi, type PaymentMethodApi } from './paymentsApi'
 import { QUOTE_ANSWER_LABEL, type QuoteAnswerApi } from './quoteApi'
-import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type ProductCategoryApi } from './productsApi'
+import {
+  PRODUCT_CATEGORY_LABEL,
+  PRODUCT_QUESTIONS_LABEL,
+  audienceLabel,
+  auditedPrice,
+  formatPrice,
+  type ProductCategoryApi,
+  type ProductQuestionsApi,
+} from './productsApi'
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
 import { differenceText } from './verificationApi'
 import { DISC_STATUS_API_LABEL } from './discsApi'
@@ -209,10 +217,11 @@ const PRODUCT_FIELD_LABEL: Record<string, string> = {
 /** Una versión de producto: cada campo dice de qué público es («precio (Doctor)»), y un precio nulo es «A cotizar». */
 function withProduct(s: Snapshot): Snapshot {
   // Datos comunes: la bitácora trae solo los que cambiaron.
-  if (typeof s?.category === 'string' || (s && 'aestheticLevel' in s)) {
-    const { category, aestheticLevel, position, ...rest } = s
+  if (typeof s?.category === 'string' || (s && ('aestheticLevel' in s || 'questions' in s))) {
+    const { category, questions, aestheticLevel, position, ...rest } = s
     return {
       ...(category === undefined ? {} : { categoría: PRODUCT_CATEGORY_LABEL[category as ProductCategoryApi] ?? category }),
+      ...(questions === undefined ? {} : { 'qué se pregunta': PRODUCT_QUESTIONS_LABEL[questions as ProductQuestionsApi] ?? questions }),
       ...(aestheticLevel === undefined ? {} : { estrellas: aestheticLevel }),
       ...(position == null ? {} : { 'lugar en el catálogo': position }),
       ...rest,

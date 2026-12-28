@@ -6,6 +6,7 @@ const version = (name: string, active = true): VersionApi => ({ name, summary: '
 const product = (id: string, over: Partial<ProductApi['versions']>, material: string | null = null): ProductApi => ({
   id,
   category: 'CROWN',
+  questions: 'CROWN',
   material,
   aestheticLevel: id === 'p1' ? 3 : null,
   hasPhoto: false,
