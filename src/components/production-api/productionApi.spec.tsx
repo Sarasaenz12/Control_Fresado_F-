@@ -48,6 +48,7 @@ function server() {
     vi.fn(async (req: Request) => {
       const path = new URL(req.url).pathname
       if (path.endsWith('/technicians')) return json(200, state.technicians)
+      if (path.endsWith('/brief')) return json(200, { observations: 'Ajustar oclusión', files: [] })
       if (req.method === 'GET') return json(200, board)
       const body = await req.json()
       if (path.endsWith('/technician')) {
@@ -78,6 +79,16 @@ const column = (label: string) => screen.getByRole('region', { name: label })
 const cardOf = (text: string) => screen.getByText(text).closest('[data-card]') as HTMLElement
 
 describe('ProductionBoardFromApi', () => {
+  it('cada tarjeta abre las observaciones y los archivos de su orden', async () => {
+    server()
+    const { user } = renderWithQueries(<ProductionBoardFromApi />)
+    await user.click((await screen.findAllByRole('button', { name: /Observaciones y archivos/ }))[0])
+    const modal = within(screen.getByRole('dialog'))
+    expect(await modal.findByText('Ajustar oclusión')).toBeInTheDocument()
+    await user.click(modal.getByText('Cerrar'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('muestra las cuatro columnas con sus tarjetas, piezas y la prioridad', async () => {
     server()
     renderWithQueries(<ProductionBoardFromApi />)
@@ -192,11 +203,15 @@ describe('ProductionBoardFromApi', () => {
     expect(state.moves).toEqual([{ procedureId: 'p4', state: 'RECEIVED' }])
   })
 
-  it('Entregada es final para Edgar: su tarjeta no tiene botones', async () => {
+  it('Entregada es final para Edgar: su tarjeta no se mueve, solo abre los archivos', async () => {
     server()
     renderWithQueries(<ProductionBoardFromApi />)
     await screen.findByText('Orden 00005')
-    expect(within(cardOf('Orden 00005')).queryByRole('button')).not.toBeInTheDocument()
+    expect(
+      within(cardOf('Orden 00005'))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Observaciones y archivos'])
   })
 
   it('Camila reabre una Entregada con motivo obligatorio; vuelve a Lista', async () => {

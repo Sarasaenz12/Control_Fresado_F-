@@ -1,10 +1,11 @@
-// ===== Información de la orden: sus datos, lo que se cobra, sus papeles y lo que se ha pagado =====
+// ===== Información de la orden: sus datos, lo que pide el cliente, lo que se cobra, sus papeles y lo que se ha pagado =====
 import { Card } from '../ui'
 import { go } from '../../store/store'
 import { fdate, today } from '../../domain/labels'
 import { AREA_LABEL, dueTone, PRIORITY_LABEL } from '../../domain/orderListApi'
 import { OrderPayments } from '../payments-api'
 import { TechnicianSelect } from '../production-api'
+import { OrderFiles, OrderRequest } from '../request-api'
 import { OrderPapers } from './OrderPapers'
 import { OrderPricing } from './OrderPricing'
 import type { OrderApi } from '../../services/queries/orders'
@@ -22,16 +23,20 @@ export function OrderInfo({ o, onEditClient }: { o: OrderApi; onEditClient: () =
   ]
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <Card title="Datos de la orden">
-        <dl className="space-y-2 text-sm">
-          {facts.map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3">
-              <dt className="text-ink-3">{k}</dt>
-              <dd className="text-right font-medium">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      <div className="space-y-4">
+        <Card title="Datos de la orden">
+          <dl className="space-y-2 text-sm">
+            {facts.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3">
+                <dt className="text-ink-3">{k}</dt>
+                <dd className="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+        <OrderRequest o={o} />
+        <OrderFiles o={o} />
+      </div>
       <div className="space-y-4">
         <OrderPricing o={o} />
         <OrderPapers o={o} />

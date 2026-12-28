@@ -311,3 +311,22 @@ describe('papeles en el historial', () => {
     expect(fields('Client', { code: 'CD001', name: 'Ana' })).toEqual(['código', 'nombre'])
   })
 })
+
+describe('lo que pide el cliente en el historial', () => {
+  it('dice qué cambió sin decir quién es el paciente', () => {
+    const changes = auditChanges({
+      entity: 'Order',
+      before: { paymentMethod: null },
+      after: { paymentMethod: 'CASH', patient: 'WRITTEN', observations: 'CLEARED' },
+    })
+    expect(changes.map((c) => [c.field, c.after])).toEqual([
+      ['medio de pago', 'Efectivo'],
+      ['paciente', 'Se escribió o cambió'],
+      ['observaciones', 'Se quitó'],
+    ])
+    expect(changes[0].before).toBe('Sin definir')
+  })
+  it('nombra el archivo por su número', () => {
+    expect(auditChanges({ entity: 'Order', before: { file: 2 }, after: null })).toEqual([{ field: 'archivo', before: 'Archivo 2', after: null }])
+  })
+})

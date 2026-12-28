@@ -2,7 +2,7 @@
 // La bitácora del backend (`GET /api/audit`) es de solo lectura: aquí solo se arma la consulta y se traduce cada
 // entrada a algo legible (acción, registro, quién y qué cambió). Nada se edita ni se borra desde esta pantalla.
 import { CLIENT_TYPE_LABEL, type ClientTypeApi } from './clientsApi'
-import { paymentDetail, type PaymentApi } from './paymentsApi'
+import { PAYMENT_METHOD_LABEL, paymentDetail, type PaymentApi, type PaymentMethodApi } from './paymentsApi'
 import { QUOTE_ANSWER_LABEL, type QuoteAnswerApi } from './quoteApi'
 import { PRODUCT_CATEGORY_LABEL, audienceLabel, auditedPrice, formatPrice, type ProductCategoryApi } from './productsApi'
 import { formatDiscNumber, type DiscSeries } from './deliveryDraft'
@@ -60,6 +60,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_PAYMENT_RECORDED: 'Abono anotado',
   ORDER_PAYMENT_VOIDED: 'Abono anulado',
   ORDER_PAYMENT_RECEIPT_SET: 'Comprobante del abono subido',
+  ORDER_REQUEST_UPDATED: 'Paciente, pago u observaciones cambiados',
+  ORDER_FILE_ADDED: 'Archivo subido a la orden',
+  ORDER_FILE_REMOVED: 'Archivo quitado de la orden',
   ORDER_INVOICE_ISSUED: 'Factura sacada',
   ORDER_CLIENT_CHANGED: 'Orden unida a un cliente',
   CLIENT_CREATED: 'Cliente agregado',
@@ -244,6 +247,7 @@ function withOrder(s: Snapshot): Snapshot {
     return { trabajo: s.work, ...(typeof s.unitPrice === 'number' && { precio: formatPrice(s.unitPrice) }) }
   }
   if (s && typeof s.version === 'number') return { factura: `Versión ${s.version} · ${formatPrice(s.total as number)}` }
+  if (s && typeof s.file === 'number') return { archivo: `Archivo ${s.file}` }
   if (s && 'receipt' in s) return { comprobante: s.receipt }
   if (s && typeof s.payment === 'number') return { abono: paymentText(s) }
   if (s && 'discount' in s) return { descuento: typeof s.discount === 'number' ? formatPrice(s.discount) : 'Sin descuento' }
@@ -294,6 +298,8 @@ export function auditTargets({ before, after }: { before: Snapshot; after: Snaps
 
 const CATALOG_KIND_NAME: Record<string, string> = { MATERIAL: 'Material', BRAND: 'Marca', DISC_TYPE: 'Tipo de disco', COLOR: 'Color', SUPPLIER: 'Proveedor' }
 const yesNo = (v: unknown) => (v ? 'Sí' : 'No')
+/** Del paciente y las observaciones la bitácora solo dice si se escribieron o se quitaron. */
+const writtenOrCleared = (v: unknown) => (v === 'CLEARED' ? 'Se quitó' : 'Se escribió o cambió')
 
 /** Cómo se lee cada campo que por dentro es un código, un estado en inglés o verdadero/falso. */
 const PLAIN_FIELD: Record<string, { label: string; read: (v: unknown, refs: AuditRefs) => unknown }> = {
@@ -307,6 +313,9 @@ const PLAIN_FIELD: Record<string, { label: string; read: (v: unknown, refs: Audi
   areaWarning: { label: 'disco de otra área', read: yesNo },
   reverted: { label: 'revertido', read: yesNo },
   missingInfo: { label: 'falta información', read: (v) => v || 'No' },
+  patient: { label: 'paciente', read: writtenOrCleared },
+  observations: { label: 'observaciones', read: writtenOrCleared },
+  paymentMethod: { label: 'medio de pago', read: (v) => (v ? (PAYMENT_METHOD_LABEL[v as PaymentMethodApi] ?? v) : 'Sin definir') },
   cancelled: { label: 'cancelada', read: yesNo },
   authorization: { label: 'autorización', read: (v) => AUTHORIZATION_LABEL[v as AuthorizationApi] ?? v },
   state: { label: 'producción', read: (v) => STATE_LABEL[v as ProductionStateApi] ?? v },

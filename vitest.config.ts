@@ -36,6 +36,7 @@ export default defineConfig({
         'src/components/production-api/**/*.{ts,tsx}',
         'src/components/clients-api/**/*.{ts,tsx}',
         'src/components/payments-api/**/*.{ts,tsx}',
+        'src/components/request-api/**/*.{ts,tsx}',
         'src/components/PageBar.tsx',
         'src/components/useObjectUrl.ts',
         'src/pages/Payments.tsx',

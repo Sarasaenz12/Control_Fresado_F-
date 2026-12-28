@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
+import { api } from '../../services/api'
+import { ApiError } from '../../services/api/errors'
 import { NewOrderFromApi } from '.'
 
 const toast = vi.fn()
@@ -48,7 +50,7 @@ function server() {
       const body = await req.json()
       sent.push(body)
       if (body.number === '26') return json(409, { status: 409, code: 'ORDER_NUMBER_TAKEN', message: 'Ya existe una orden con ese número.' })
-      return json(201, { id: 'o9', number: body.number.padStart(5, '0') })
+      return json(201, { id: 'o9', number: body.number?.padStart(5, '0') })
     }),
   )
   return sent
@@ -56,15 +58,55 @@ function server() {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   toast.mockReset()
   go.mockReset()
 })
 
 describe('NewOrderFromApi', () => {
+  /** Llena lo obligatorio. */
+  const fill = async (user: ReturnType<typeof renderWithQueries>['user']) => {
+    await user.type(screen.getByLabelText('Número de orden'), '27')
+    await user.type(screen.getByLabelText('Cliente'), 'demo')
+    await user.click(await screen.findByRole('option', { name: /Dra. Demo/ }))
+    await user.selectOptions(screen.getByLabelText('Área'), 'CLINIC')
+    await user.type(screen.getByLabelText('Procedimiento 1'), 'Corona')
+  }
+
+  it('guarda el paciente y los archivos después de crear la orden; sin la autorización no la crea', async () => {
+    const sent = server()
+    const upload = vi.spyOn(api, 'upload').mockResolvedValue(undefined as never)
+    const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    await fill(user)
+    await user.type(screen.getByLabelText('Paciente'), 'Paciente Demo')
+    await user.upload(screen.getByLabelText('Archivos'), new File(['solid'], 'demo.stl'))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    expect(screen.getByText(/Marca la casilla/)).toBeInTheDocument()
+    expect(sent).toHaveLength(0)
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('/ordenes/o9'))
+    expect(sent[1]).toMatchObject({ patient: { name: 'Paciente Demo' }, consent: true })
+    expect(upload.mock.calls[0][1]).toBe('/api/orders/o9/files')
+  })
+
+  it('si un archivo falla, la orden queda creada y lo avisa', async () => {
+    server()
+    vi.spyOn(api, 'upload').mockRejectedValue(new ApiError(422, 'ORDER_FILE_DAMAGED', 'El archivo está dañado.'))
+    const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    await fill(user)
+    await user.upload(screen.getByLabelText('Archivos'), new File(['x'], 'demo.stl'))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('/ordenes/o9'))
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'bad', body: expect.stringContaining('dañado') }))
+  })
+
   it('valida antes de enviar: el área no tiene valor por defecto', async () => {
     const sent = server()
     const { user } = renderWithQueries(<NewOrderFromApi onClose={() => {}} />)
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    expect(scroll).toHaveBeenCalled() // el aviso queda arriba y el botón, abajo
     expect(screen.getByText('Elige laboratorio o clínica.')).toBeInTheDocument()
     expect(screen.getByText('Elige el cliente de la lista o agrégalo.')).toBeInTheDocument()
     expect(screen.getByText('Escribe el procedimiento.')).toBeInTheDocument()
