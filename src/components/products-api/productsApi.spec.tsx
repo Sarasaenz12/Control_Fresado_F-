@@ -9,7 +9,7 @@ const toast = vi.fn()
 vi.mock('../../store/store', async (original) => ({ ...(await original<typeof import('../../store/store')>()), useApp: () => ({ toast }) }))
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-const text = { description: '', note: null, facts: [], active: true }
+const text = { summary: '', description: '', note: null, facts: [], active: true }
 
 let product: ProductApi
 let writes: { method: string; path: string; body: unknown }[]
@@ -124,7 +124,7 @@ describe('ProductDetailFromApi', () => {
       {
         method: 'PUT',
         path: '/api/products/p1/versions/doctor',
-        body: { name: 'Corona en zirconio', description: '', note: null, facts: [], active: true, price: 270000 },
+        body: { name: 'Corona en zirconio', summary: '', description: '', note: null, facts: [], active: true, price: 270000 },
       },
     ])
     await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled())
@@ -224,7 +224,7 @@ describe('NewProductFromApi', () => {
           category: 'CROWN',
           material: 'PMMA',
           aestheticLevel: 3,
-          versions: { DOCTOR: { name: 'Provisional', description: '', note: null, facts: [], active: true, price: 45000 } },
+          versions: { DOCTOR: { name: 'Provisional', summary: '', description: '', note: null, facts: [], active: true, price: 45000 } },
         },
       },
     ])

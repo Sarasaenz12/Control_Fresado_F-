@@ -48,6 +48,9 @@ export function VersionFields({
               </label>
             </div>
           )}
+          <Field label="Frase de la tarjeta" error={errors[`${key}.summary`]}>
+            <textarea className="input h-auto py-2" rows={2} value={value.summary} onChange={(e) => onChange({ summary: e.target.value })} />
+          </Field>
           <Field label="Descripción" error={errors[`${key}.description`]}>
             <textarea className="input h-auto py-2" rows={4} value={value.description} onChange={(e) => onChange({ description: e.target.value })} />
           </Field>

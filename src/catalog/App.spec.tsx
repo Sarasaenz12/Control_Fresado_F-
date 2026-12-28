@@ -1,12 +1,14 @@
 // Las pantallas de la cuenta de punta a punta, contra un servidor simulado.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { createApi } from '../services/api/client'
 import { App } from './App'
 import type { ClientProfile } from './domain/account'
+import type { CatalogProduct } from './domain/products'
 import { createAccountService } from './services/accountService'
+import { createProductsService } from './services/productsService'
 import { SessionProvider } from './session/SessionProvider'
 
 const doctor: ClientProfile = {
@@ -19,18 +21,32 @@ const doctor: ClientProfile = {
   phone: '3000000000',
 }
 const PASSWORD = 'clave-de-prueba'
+const sheet = { material: null, aestheticLevel: null, hasPhoto: false, summary: 'Frase corta', description: 'Descripción de prueba', note: null, facts: [] }
+const crown: CatalogProduct = {
+  ...sheet,
+  id: 'p1',
+  category: 'CROWN',
+  name: 'Corona Estética',
+  aestheticLevel: 4,
+  hasPhoto: true,
+  facts: ['Material: zirconia'],
+  note: 'Nota de prueba',
+}
+const model: CatalogProduct = { ...sheet, id: 'p2', category: 'SERVICE', name: 'Modelo impreso' }
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const fail = (status: number, code: string, message: string) => json(status, { status, code, message })
 
 let profile: ClientProfile | null
 let offline: boolean
+let productsFail: boolean
 let sent: { path: string; body: Record<string, unknown> | null }[]
 let expire: () => void
 
 beforeEach(() => {
   profile = null
   offline = false
+  productsFail = false
   sent = []
   window.location.hash = ''
 })
@@ -57,6 +73,13 @@ async function server(input: RequestInfo | URL, init?: RequestInit) {
     case 'PATCH me':
       profile = { ...profile!, ...body }
       return json(200, profile)
+    case 'GET products':
+      return productsFail ? fail(500, 'INTERNAL', 'x') : json(200, [crown, model])
+    case 'GET me/products':
+      return json(200, [
+        { ...crown, price: 255000, quoteOnly: false },
+        { ...model, price: null, quoteOnly: true },
+      ])
     case 'GET me':
       return json(200, profile)
     case 'POST me/confirm-email':
@@ -82,7 +105,7 @@ function open(hash = '') {
   }
   const view = render(
     <SessionProvider deps={deps}>
-      <App />
+      <App products={createProductsService(api, 'http://api.test')} />
     </SessionProvider>,
   )
   return { user: userEvent.setup(), ...view }
@@ -112,8 +135,12 @@ describe('crear la cuenta', () => {
     await user.clear(screen.getByLabelText('Correo'))
     await user.type(screen.getByLabelText('Correo'), 'nueva@prueba.test')
     await user.click(create)
-    await title('Hola, Dra. Nueva')
-    expect(sent.at(-1)!.body).toMatchObject({ type: 'DOCTOR', rethus: '1234567', acceptsDataPolicy: true })
+    await title('Catálogo para odontólogos y servicios especializados')
+    expect(sent.find((s) => s.path === 'POST auth/register' && s.body!.email === 'nueva@prueba.test')!.body).toMatchObject({
+      type: 'DOCTOR',
+      rethus: '1234567',
+      acceptsDataPolicy: true,
+    })
   })
 
   it('a quien no es odontólogo no se le pide el ReTHUS, y puede volver a la pregunta', async () => {
@@ -129,7 +156,7 @@ describe('crear la cuenta', () => {
 
 describe('la sesión', () => {
   it('entra, avisa una clave equivocada y sale', async () => {
-    const { user } = open()
+    const { user } = open('#/cuenta')
     await user.type(await screen.findByLabelText('Correo'), doctor.email)
     await user.type(screen.getByLabelText('Contraseña'), 'otra')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
@@ -148,7 +175,7 @@ describe('la sesión', () => {
   it('al volver sigue abierta; sin internet no le pide entrar otra vez', async () => {
     profile = doctor
     offline = true
-    const { user } = open()
+    const { user } = open('#/cuenta')
     await title('Sin conexión')
     offline = false
     await user.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
@@ -161,7 +188,7 @@ describe('la sesión', () => {
 describe('el perfil', () => {
   it('cambia sus datos de contacto, y el tipo y el ReTHUS solo se leen', async () => {
     profile = doctor
-    const { user } = open()
+    const { user } = open('#/cuenta')
     const phone = await screen.findByLabelText('Celular')
     expect(screen.getByText('1234567')).toBeInTheDocument()
     expect(screen.queryByLabelText(/ReTHUS/)).not.toBeInTheDocument()
@@ -177,10 +204,121 @@ describe('el perfil', () => {
 
   it('puede pedir otra vez el correo de confirmación', async () => {
     profile = doctor
-    const { user } = open()
+    const { user } = open('#/cuenta')
     await user.click(await screen.findByRole('button', { name: 'Enviar otra vez' }))
     expect(await screen.findByText(/Te enviamos otro correo/)).toBeInTheDocument()
     expect(paths()).toContain('POST me/email-confirmation')
+  })
+})
+
+describe('los productos', () => {
+  const cards = () => screen.queryAllByRole('article').map((card) => within(card).getByRole('heading').textContent)
+  const FOR_PATIENTS = 'Conoce los tratamientos para tu sonrisa'
+  const FOR_DOCTORS = 'Catálogo para odontólogos y servicios especializados'
+
+  it('quien no ha entrado ve la guía para pacientes, sin precios; la busca y la filtra', async () => {
+    const { user, container } = open()
+    await title(FOR_PATIENTS)
+    expect(await screen.findByText('2 tratamientos')).toBeInTheDocument()
+    expect(cards()).toEqual(['Corona Estética', 'Modelo impreso'])
+    expect(container.textContent).not.toMatch(/COP|A cotizar/)
+    expect(paths()).not.toContain('GET me/products')
+    expect(screen.queryByRole('link', { name: /Crea tu orden/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Servicios adicionales 1' }))
+    expect(cards()).toEqual(['Modelo impreso'])
+    // Al escribir se busca en todas las categorías.
+    await user.type(screen.getByRole('searchbox'), 'corona')
+    expect(cards()).toEqual(['Corona Estética'])
+    expect(screen.getByText('1 tratamiento')).toBeInTheDocument()
+  })
+
+  it('la foto se ve completa sobre su fondo; si es casi 4:3 llena el recuadro', async () => {
+    open()
+    const photo = await screen.findByRole<HTMLImageElement>('img', { name: 'Corona Estética' })
+    expect(photo).toHaveAttribute('src', 'http://api.test/api/portal/products/p1/photo')
+    const load = (width: number) => {
+      Object.defineProperties(photo, { naturalWidth: { value: width, configurable: true }, naturalHeight: { value: 750, configurable: true } })
+      fireEvent.load(photo)
+    }
+    load(2000)
+    expect(photo.parentElement!.querySelector('.bg')).toBeInTheDocument()
+    load(1000)
+    expect(photo.parentElement).toHaveClass('fill')
+    expect(photo.parentElement!.querySelector('.bg')).not.toBeInTheDocument()
+  })
+
+  it('la ficha se abre sobre la lista y se cierra con el botón, con Escape o tocando afuera', async () => {
+    const { user } = open()
+    await user.type(await screen.findByRole('searchbox'), 'estetica')
+    const link = screen.getByRole('link', { name: 'Conocer más: Corona Estética' })
+    const sheet = () => screen.findByRole('dialog', { name: 'Corona Estética' })
+    const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(link)
+    expect(within(await sheet()).getByText('Descripción de prueba')).toBeInTheDocument()
+    expect(within(await sheet()).getByText('Nota de prueba')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '✕ Cerrar' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: '✕ Cerrar' }))
+    await closed()
+    expect(link).toHaveFocus()
+    expect(screen.getByRole('searchbox')).toHaveValue('estetica')
+    await user.click(link)
+    await sheet()
+    await user.keyboard('{Escape}')
+    await closed()
+    await user.click(link)
+    await user.click((await sheet()).parentElement!)
+    await closed()
+  })
+
+  it('para ver el precio entra, y vuelve al producto que estaba mirando', async () => {
+    const { user } = open('#/producto/p1')
+    await user.click(await screen.findByRole('link', { name: /ver precio/ }))
+    await user.click(await screen.findByRole('link', { name: 'Crear una cuenta' }))
+    await user.click(await screen.findByRole('link', { name: 'Ya tengo cuenta' }))
+    await user.type(await screen.findByLabelText('Correo'), doctor.email)
+    await user.type(screen.getByLabelText('Contraseña'), PASSWORD)
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(within(await screen.findByRole('dialog', { name: 'Corona Estética' })).getByText('255.000 COP')).toBeInTheDocument()
+  })
+
+  it('un doctor ve sus precios y puede mostrarles a sus pacientes la guía sin precios', async () => {
+    profile = doctor
+    const { user, container } = open()
+    await title(FOR_DOCTORS)
+    expect(await screen.findByText('255.000 COP')).toBeInTheDocument()
+    expect(screen.getByText('A cotizar')).toBeInTheDocument()
+    expect(screen.getByText('Odontólogos · Coronas')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Crea tu orden/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Haz clic aquí' }))
+    await title(FOR_PATIENTS)
+    await user.click(await screen.findByRole('link', { name: 'Conocer más: Corona Estética' }))
+    await screen.findByRole('dialog')
+    expect(container.textContent).not.toMatch(/COP|A cotizar|ver precio/)
+    await user.click(screen.getByRole('button', { name: 'Ver otros tratamientos' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/pacientes'))
+    await user.click(screen.getByRole('link', { name: 'Volver a mi catálogo' }))
+    await title(FOR_DOCTORS)
+  })
+
+  it('un técnico ve su catálogo; si la sesión se cierra, los precios dejan de verse', async () => {
+    profile = { ...doctor, type: 'DENTAL_TECHNICIAN', rethus: null }
+    open()
+    await title('Catálogo para técnicos dentales y servicios especializados')
+    expect(screen.getByText(/\* Base hace referencia/)).toBeInTheDocument()
+    expect(screen.queryByText(/mostrárselo a tus pacientes/)).not.toBeInTheDocument()
+    expect(await screen.findByText('255.000 COP')).toBeInTheDocument()
+    act(() => expire())
+    await title(FOR_PATIENTS)
+    expect(screen.queryByText('255.000 COP')).not.toBeInTheDocument()
+  })
+
+  it('avisa si no cargan o si el producto ya no está', async () => {
+    productsFail = true
+    const { user } = open('#/producto/viejo')
+    await screen.findByRole('alert')
+    productsFail = false
+    await user.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+    expect(await screen.findByRole('dialog', { name: 'Este producto no está en tu catálogo' })).toBeInTheDocument()
   })
 })
 
@@ -244,4 +382,11 @@ it('las páginas no tienen errores graves de accesibilidad', async () => {
   })
   await title('Datos y cookies')
   expect(await serious()).toEqual([])
+  for (const page of ['#/', '#/producto/p1']) {
+    act(() => {
+      window.location.hash = page
+    })
+    await screen.findAllByText('Coronas', { selector: '.eyebrow' })
+    expect(await serious()).toEqual([])
+  }
 })
