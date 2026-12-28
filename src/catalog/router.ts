@@ -33,6 +33,7 @@ export const PATHS = {
   signIn: returningTo('#/entrar'),
   register: returningTo('#/crear-cuenta'),
   cart: '#/carrito',
+  patient: '#/pedido/paciente',
   procedure: (lineId: string) => `#/pedido/${lineId}`,
   case: '#/pedido/archivos',
   details: '#/pedido/datos',

@@ -29,7 +29,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 | `#/entrar` | Entrar. Con `/<id>` vuelve al producto que estaba mirando (igual en `#/crear-cuenta`) |
 | `#/cuenta` | Los datos del cliente y cerrar sesión |
 | `#/carrito` | Lo que va a pedir. Se puede llenar sin haber entrado; para continuar hay que entrar |
-| `#/pedido/<procedimiento>` · `/archivos` · `/datos` · `/resumen` · `/enviado` | Las preguntas de cada procedimiento, los archivos o el modelo físico, el paciente con la prioridad y el pago, el resumen con el total y, al enviar, el número de la orden |
+| `#/pedido/paciente` · `/<procedimiento>` · `/archivos` · `/datos` · `/resumen` · `/enviado` | El paciente, las preguntas de cada procedimiento, los archivos o el modelo físico, la prioridad y el pago, el resumen con el total y, al enviar, el número de la orden |
 | `#/crear-cuenta` | «¿Eres odontólogo?» y el formulario. Al odontólogo se le exige el ReTHUS |
 | `#/olvide-mi-clave` | Pide el enlace. Responde lo mismo tenga cuenta o no |
 | `#/nueva-clave/<código>` | Escribe la contraseña nueva |
@@ -44,7 +44,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **Es una copia de los catálogos publicados** (Sara, 28-dic-2026): mismos textos, colores, orden, tarjetas y ficha en ventana. La guía para pacientes lleva acentos azules y formas redondeadas; los otros dos, dorado. Lo único nuevo es entrar a la cuenta.
 - **Los productos son los que Camila tiene prendidos** en Vantia, con la versión pública, de doctor o de técnico. La frase de la tarjeta también se edita allá.
 - **Las fotos no se cortan**: van completas sobre su propio fondo difuminado. Si son casi 4:3 llenan el recuadro.
-- **El pedido**: carrito → preguntas de cada procedimiento → archivos → últimos datos → resumen → enviado. Entra a VANTIA como una
+- **El pedido**: carrito → paciente → preguntas de cada procedimiento → archivos → últimos datos → resumen → enviado. Entra a VANTIA como una
   orden con su número (`D001` o `T001`). Para enviarlo hay que haber confirmado el correo.
 - **Un pedido no entra dos veces**: lleva una clave (`requestKey`) que se conserva al reintentar y cambia si algo del pedido cambia.
 - **Los archivos suben después de crear la orden**, uno por uno. Si alguno falla la orden ya entró: se puede subir otra vez ahí mismo.

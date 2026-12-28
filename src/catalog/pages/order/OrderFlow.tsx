@@ -12,6 +12,7 @@ import { CartPage } from './CartPage'
 import { CasePage } from './CasePage'
 import { DetailsPage } from './DetailsPage'
 import { OrderFrame } from './OrderFrame'
+import { PatientPage } from './PatientPage'
 import { ProcedurePage } from './ProcedurePage'
 import { SentPage } from './SentPage'
 import { SummaryPage } from './SummaryPage'
@@ -20,11 +21,11 @@ import { useSendOrder } from './useSendOrder'
 interface OrderFlowProps {
   service: ProductsService
   orders: OrdersService
-  /** `carrito`, `archivos`, `datos`, `resumen`, `enviado` o el procedimiento que se está respondiendo. */
+  /** `carrito`, `paciente`, `archivos`, `datos`, `resumen`, `enviado` o el procedimiento que se está respondiendo. */
   step: string
 }
 
-/** El pedido de principio a fin: carrito, cada procedimiento, los archivos y el resumen. */
+/** El pedido de principio a fin: carrito, paciente, cada procedimiento, los archivos, los últimos datos y el resumen. */
 export function OrderFlow({ service, orders, step }: OrderFlowProps) {
   const { profile } = useSession()
   const { cart } = useCart()
@@ -52,6 +53,7 @@ export function OrderFlow({ service, orders, step }: OrderFlowProps) {
   const shared = { lines, products }
   if (step === FROM_CART) return <CartPage lines={lines} service={service} signedIn={profile !== null} />
   if (lines.length === 0) return <BackToCart />
+  if (step === 'paciente') return <PatientPage lines={lines} />
   if (step === 'archivos') return <CasePage lines={lines} />
   if (step === 'datos') return <DetailsPage lines={lines} />
   if (step === 'resumen') return <SummaryPage {...shared} sending={sending} />

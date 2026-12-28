@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
 import { SubmitButton } from '../../components/fields'
 import { useSubmit } from '../../components/useSubmit'
-import { cartTotal, needsCase, nextStep, type OrderLine } from '../../domain/cart'
-import { labelOf, PAYMENT_METHODS, PRIORITIES } from '../../domain/details'
+import { cartTotal, needsCase, needsPatientId, nextStep, type OrderLine } from '../../domain/cart'
+import { findPatientProblems, labelOf, PAYMENT_METHODS, PRIORITIES } from '../../domain/details'
 import { money, type CatalogProduct } from '../../domain/products'
 import { chargesOf, describe, extrasOf } from '../../domain/questions'
 import { PATHS, stepPath } from '../../router'
@@ -26,6 +26,8 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
   const pending = nextStep(cart, lines)
   const withCase = needsCase(lines)
   const { details } = cart
+  const withPatient = Object.keys(findPatientProblems(details, needsPatientId(lines))).length === 0
+  const allAnswered = lines.every((line) => !line.product || line.ready)
   if (sending.progress) {
     return (
       <OrderFrame eyebrow="Tu pedido" title="Estamos enviando tu pedido" back={{ href: PATHS.summary, label: 'Resumen' }}>
@@ -37,6 +39,13 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
   }
   return (
     <OrderFrame eyebrow="Tu pedido" title="Revisa tu pedido" back={{ href: PATHS.details, label: 'Anterior' }}>
+      <section className="box">
+        <h2>Paciente</h2>
+        {withPatient ? <p>{details.patientName}</p> : <p className="err">Faltan los datos del paciente.</p>}
+        <p className="acts">
+          <a href={PATHS.patient}>{withPatient ? 'Cambiar' : 'Responder'}</a>
+        </p>
+      </section>
       <ul className="lines">
         {lines.map(({ id, product, answers, ready }) =>
           product ? (
@@ -96,10 +105,6 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
           <h2>Últimos datos</h2>
           <dl>
             <div>
-              <dt>Paciente</dt>
-              <dd>{details.patientName}</dd>
-            </div>
-            <div>
               <dt>Prioridad</dt>
               <dd>{labelOf(PRIORITIES, details.priority)}</dd>
             </div>
@@ -120,7 +125,7 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
         </section>
       )}
       {/* Con algo sin responder, la suma diría menos de lo que cuesta. */}
-      {pending.page !== 'procedure' && <Total {...cartTotal(lines, products, details.priority)} />}
+      {allAnswered && <Total {...cartTotal(lines, products, details.priority)} />}
       <div className="bottom">
         {sending.error && (
           <p className="notice bad" role="alert">

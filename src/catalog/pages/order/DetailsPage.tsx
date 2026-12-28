@@ -1,24 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
-import { TextField } from '../../components/fields'
-import { needsCase, needsPatientId, type OrderLine } from '../../domain/cart'
+import { needsCase, type OrderLine } from '../../domain/cart'
 import { findDetailProblems, PAYMENT_METHODS, PRIORITIES } from '../../domain/details'
 import { go, PATHS } from '../../router'
 import { OrderFrame } from './OrderFrame'
 import { Choices, Question } from './Question'
 
-/** Para quién es, qué tan rápido y cómo se paga. */
+/** Qué tan rápido lo quiere y cómo lo paga. */
 export function DetailsPage({ lines }: { lines: OrderLine[] }) {
   const { cart, setDetails } = useCart()
   const { details } = cart
   const [submitted, setSubmitted] = useState(false)
   const questions = useRef<HTMLDivElement>(null)
-  const withId = needsPatientId(lines)
-  const problems = findDetailProblems(details, withId)
+  const problems = findDetailProblems(details)
   const shown = submitted ? problems : {}
 
   useEffect(() => {
-    if (submitted) questions.current?.querySelector('[data-invalid], [aria-invalid]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (submitted) questions.current?.querySelector('[data-invalid]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [submitted])
 
   const next = () => {
@@ -29,35 +27,6 @@ export function DetailsPage({ lines }: { lines: OrderLine[] }) {
   return (
     <OrderFrame eyebrow="Últimos datos" title="Ya casi terminas" back={{ href: needsCase(lines) ? PATHS.case : PATHS.cart, label: 'Anterior' }}>
       <div ref={questions}>
-        <Question title="¿Para qué paciente es?" help="Solo lo ve la recepción de VANTIA. No sale en la factura ni en los correos.">
-          <TextField
-            label="Nombre y apellido del paciente"
-            autoComplete="off"
-            maxLength={120}
-            value={details.patientName}
-            error={shown.patientName}
-            onChange={(patientName) => setDetails({ patientName })}
-          />
-          {withId && (
-            <TextField
-              label="Número de identificación del paciente"
-              autoComplete="off"
-              maxLength={40}
-              value={details.patientId}
-              error={shown.patientId}
-              onChange={(patientId) => setDetails({ patientId })}
-            />
-          )}
-          <label className="agree" data-invalid={shown.patientConsent ? true : undefined}>
-            <input type="checkbox" checked={details.patientConsent} onChange={(e) => setDetails({ patientConsent: e.target.checked })} />
-            <span>Tengo la autorización del paciente para compartir sus datos con VANTIA.</span>
-          </label>
-          {shown.patientConsent && (
-            <p className="err" role="alert">
-              {shown.patientConsent}
-            </p>
-          )}
-        </Question>
         <Question title="¿Qué tan rápido lo quieres?" error={shown.priority}>
           <Choices label="Prioridad" options={PRIORITIES} value={details.priority} onChange={(priority) => setDetails({ priority })} />
         </Question>

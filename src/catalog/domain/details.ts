@@ -1,4 +1,4 @@
-// ===== Los últimos datos del pedido, los mismos del formulario de VANTIA (puro) =====
+// ===== El paciente (va primero) y los últimos datos del pedido, los mismos del formulario de VANTIA (puro) =====
 
 export type Priority = 'NORMAL' | 'PRIME'
 export type PaymentMethod = 'TRANSFER' | 'CASH'
@@ -40,11 +40,18 @@ export const labelOf = <V extends string>(options: { value: V; label: string }[]
 
 export type DetailProblems = Partial<Record<keyof OrderDetails, string>>
 
-export function findDetailProblems(d: OrderDetails, needsId: boolean): DetailProblems {
+/** Lo primero que se pregunta: para quién es. */
+export function findPatientProblems(d: OrderDetails, needsId: boolean): DetailProblems {
   const problems: DetailProblems = {}
   if (d.patientName.trim().length < 3) problems.patientName = 'Escribe el nombre y el apellido del paciente.'
   if (needsId && !d.patientId.trim()) problems.patientId = 'Para el escaneo al paciente necesitamos su identificación.'
   if (!d.patientConsent) problems.patientConsent = 'Sin la autorización del paciente no podemos recibir el pedido.'
+  return problems
+}
+
+/** Lo último: qué tan rápido y cómo se paga. */
+export function findDetailProblems(d: OrderDetails): DetailProblems {
+  const problems: DetailProblems = {}
   if (!d.priority) problems.priority = 'Elige qué tan rápido lo quieres.'
   if (!d.paymentMethod) problems.paymentMethod = 'Elige cómo vas a pagar.'
   return problems

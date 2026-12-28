@@ -144,8 +144,20 @@ const goTo = (hash: string) =>
   })
 const press = (user: User, name: string | RegExp) => user.click(screen.getByRole('button', { name }))
 const answerIn = (group: string) => within(screen.getByRole('group', { name: group }))
-/** Agrega productos y llega al primero de los procedimientos. */
+/** El paciente, que se pregunta primero. */
+async function answerPatient(user: User, identification?: string) {
+  await title('Empecemos por el paciente')
+  await user.type(screen.getByLabelText('Nombre y apellido del paciente'), 'Paciente Demo')
+  if (identification) await user.type(screen.getByLabelText('Número de identificación del paciente'), identification)
+  await user.click(screen.getByRole('checkbox', { name: /autorización del paciente/ }))
+  await press(user, 'Continuar')
+}
+/** Agrega productos, dice el paciente y llega al primero de los procedimientos. */
 async function start(user: User, ...names: string[]) {
+  await addAndContinue(user, ...names)
+  await answerPatient(user, names.includes('Escaneo al paciente') ? '123' : undefined)
+}
+async function addAndContinue(user: User, ...names: string[]) {
   for (const name of names) await user.click(await screen.findByRole('button', { name: `Agregar ${name} al carrito` }))
   await user.click(screen.getByRole('link', { name: /Continúa tu orden/ }))
   await user.click(await screen.findByRole('link', { name: 'Continuar' }))
@@ -159,11 +171,9 @@ async function answerCrown(user: User) {
   await press(user, 'A2')
 }
 
-/** Los últimos datos: paciente, prioridad y pago. */
+/** Los últimos datos: prioridad y pago. */
 async function answerDetails(user: User, { priority = /^Normal/, payment = /^Transferencia/ } = {}) {
   await title('Ya casi terminas')
-  await user.type(screen.getByLabelText('Nombre y apellido del paciente'), 'Paciente Demo')
-  await user.click(screen.getByRole('checkbox', { name: /autorización del paciente/ }))
   await press(user, priority)
   await press(user, payment)
 }
@@ -459,6 +469,20 @@ describe('las preguntas', () => {
 })
 
 describe('enviar el pedido', () => {
+  it('al recargar la página solo hay que volver a escribir el paciente', async () => {
+    const { user, unmount } = open()
+    await reachSummary(user)
+    expect(screen.getByText('Paciente Demo')).toBeInTheDocument()
+    unmount()
+    open('#/pedido/resumen')
+    await title('Revisa tu pedido')
+    expect(screen.getByText('Faltan los datos del paciente.')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Responder lo que falta' }))
+    await answerPatient(user)
+    await title('Revisa tu pedido')
+    expect(screen.getByRole('button', { name: 'Enviar pedido' })).toBeInTheDocument()
+  })
+
   it('pide paciente con autorización, prioridad y pago; el servidor recibe todo y dice el número y cómo pagar', async () => {
     const { user } = open()
     await reachSummary(user, { priority: /^Prime/ })
@@ -494,16 +518,19 @@ describe('enviar el pedido', () => {
 
   it('no deja seguir sin lo obligatorio; el escaneo al paciente pide su identificación', async () => {
     const { user } = open()
-    await start(user, 'Escaneo al paciente')
+    await addAndContinue(user, 'Escaneo al paciente')
+    await title('Empecemos por el paciente')
+    await press(user, 'Continuar')
+    for (const problem of [/nombre y el apellido/, /necesitamos su identificación/, /Sin la autorización/])
+      expect(await screen.findByText(problem)).toBeInTheDocument()
+    await answerPatient(user, '123')
     await title('Escaneo al paciente')
     fireEvent.change(screen.getByLabelText('Día y hora'), { target: { value: '2027-01-15T09:00' } })
     await press(user, 'Continuar')
     await title('Ya casi terminas')
     await press(user, 'Revisar mi pedido')
-    for (const problem of [/nombre y el apellido/, /necesitamos su identificación/, /Sin la autorización/, /qué tan rápido lo quieres\./, /cómo vas a pagar\./])
-      expect(await screen.findByText(problem)).toBeInTheDocument()
+    for (const problem of [/qué tan rápido lo quieres\./, /cómo vas a pagar\./]) expect(await screen.findByText(problem)).toBeInTheDocument()
     await answerDetails(user, { payment: /^Efectivo/ })
-    await user.type(screen.getByLabelText('Número de identificación del paciente'), '123')
     await user.type(screen.getByLabelText('Observaciones'), 'Llamar antes')
     await press(user, 'Revisar mi pedido')
     await title('Revisa tu pedido')

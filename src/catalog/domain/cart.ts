@@ -1,5 +1,5 @@
 // ===== El carrito: los procedimientos de un pedido, en qué va cada uno y cuánto suma (puro) =====
-import { EMPTY_DETAILS, findDetailProblems, PRIME_PERCENT, type OrderDetails, type Priority } from './details'
+import { EMPTY_DETAILS, findDetailProblems, findPatientProblems, PRIME_PERCENT, type OrderDetails, type Priority } from './details'
 import type { CatalogProduct } from './products'
 import { chargesOf, EMPTY_ANSWERS, extrasOf, findProblems, type Answers } from './questions'
 
@@ -56,15 +56,15 @@ export const needsCase = (lines: OrderLine[]) => lines.some(({ product }) => pro
 /** El escaneo al paciente se agenda con su documento. */
 export const needsPatientId = (lines: OrderLine[]) => lines.some(({ product }) => product?.questions === 'PATIENT_SCAN')
 
-export type OrderStep = { page: 'procedure'; lineId: string } | { page: 'case' } | { page: 'details' } | { page: 'summary' }
+export type OrderStep = { page: 'patient' } | { page: 'procedure'; lineId: string } | { page: 'case' } | { page: 'details' } | { page: 'summary' }
 
-/** Lo primero que falta: el siguiente procedimiento sin responder, luego los archivos, los últimos datos y al final el resumen. */
+/** Lo primero que falta: el paciente, el siguiente procedimiento sin responder, luego los archivos, los últimos datos y al final el resumen. */
 export function nextStep(cart: Cart, lines: OrderLine[]): OrderStep {
+  if (Object.keys(findPatientProblems(cart.details, needsPatientId(lines))).length > 0) return { page: 'patient' }
   const pending = lines.find((line) => line.product && !line.ready)
   if (pending) return { page: 'procedure', lineId: pending.id }
   if (needsCase(lines) && !cart.caseMethod) return { page: 'case' }
-  const missing = Object.keys(findDetailProblems(cart.details, needsPatientId(lines))).length > 0
-  return { page: missing ? 'details' : 'summary' }
+  return { page: Object.keys(findDetailProblems(cart.details)).length > 0 ? 'details' : 'summary' }
 }
 
 /** Suma del pedido. `toQuote`: hay algo «A cotizar», que no suma, y el total puede cambiar. */

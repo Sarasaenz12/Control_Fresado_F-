@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cartFor, cartTotal, EMPTY_CART, newLine, nextStep, orderLines, type Cart, type CartLine } from './cart'
-import type { OrderDetails } from './details'
+import { EMPTY_DETAILS, type OrderDetails } from './details'
 import type { CatalogProduct, ProductQuestions } from './products'
 
 const product = (id: string, questions: ProductQuestions, price: number | null): CatalogProduct => ({
@@ -17,21 +17,27 @@ const product = (id: string, questions: ProductQuestions, price: number | null):
   facts: [],
   price,
 })
-const products = [product('modelo', 'QUANTITY', 50000), product('abutment', 'ABUTMENT', null), product('escaner', 'MODEL_SCAN', 40000)]
+const products = [
+  product('modelo', 'QUANTITY', 50000),
+  product('abutment', 'ABUTMENT', null),
+  product('escaner', 'MODEL_SCAN', 40000),
+  product('paciente', 'PATIENT_SCAN', 90000),
+]
 const line = (id: string, over: Partial<CartLine> = {}): CartLine => ({ ...newLine(id, id), ...over })
-const cart = (...lines: CartLine[]): Cart => ({ ...EMPTY_CART, lines })
-const details: OrderDetails = {
-  patientName: 'Paciente Demo',
-  patientId: '',
-  patientConsent: true,
-  priority: 'NORMAL',
-  paymentMethod: 'CASH',
-  observations: '',
-}
+/** El paciente ya se dijo: es lo primero. */
+const patient: OrderDetails = { ...EMPTY_DETAILS, patientName: 'Paciente Demo', patientConsent: true }
+const cart = (...lines: CartLine[]): Cart => ({ ...EMPTY_CART, details: patient, lines })
+const details: OrderDetails = { ...patient, priority: 'NORMAL', paymentMethod: 'CASH' }
 const step = (c: Cart) => nextStep(c, orderLines(c, products))
 
 describe('en qué va el pedido', () => {
-  it('pregunta procedimiento por procedimiento, luego los archivos, los últimos datos y al final el resumen', () => {
+  it('lo primero es el paciente; para el escaneo, con su identificación', () => {
+    expect(step({ ...cart(line('modelo')), details: EMPTY_DETAILS })).toEqual({ page: 'patient' })
+    expect(step(cart(line('paciente')))).toEqual({ page: 'patient' })
+    expect(step({ ...cart(line('paciente')), details: { ...patient, patientId: '123' } })).toEqual({ page: 'procedure', lineId: 'paciente' })
+  })
+
+  it('luego pregunta procedimiento por procedimiento, luego los archivos, los últimos datos y al final el resumen', () => {
     expect(step(cart(line('modelo'), line('abutment')))).toEqual({ page: 'procedure', lineId: 'modelo' })
     const answered = cart(line('modelo', { reviewed: true }), line('abutment'))
     expect(step(answered)).toEqual({ page: 'procedure', lineId: 'abutment' })
