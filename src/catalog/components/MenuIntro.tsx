@@ -24,6 +24,11 @@ export function MenuIntro({ menu, signedIn, total }: MenuIntroProps) {
               Entrar
             </a>
           )}
+          {signedIn && !patients && (
+            <a className="enter" href={PATHS.myOrders}>
+              Mis pedidos
+            </a>
+          )}
           {signedIn && (
             <a className="enter" href={patients ? PATHS.home : PATHS.account}>
               {patients ? 'Volver a mi catálogo' : 'Mi cuenta'}

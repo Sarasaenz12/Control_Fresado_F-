@@ -856,9 +856,28 @@
   .enter:hover {
     background: var(--gold-hi);
   }
+  .enter + .enter {
+    padding: 9px 17px;
+    border: 1px solid var(--gold);
+    background: none;
+    color: var(--gold);
+  }
   @media (max-width: 560px) {
     .acts .pill {
       display: none;
+    }
+    /* Dos botones no caben al lado del logo: van debajo, del mismo ancho. */
+    .bar:has(.enter + .enter) {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .acts:has(.enter + .enter) {
+      flex: 1 1 100%;
+    }
+    .enter + .enter,
+    .enter:has(+ .enter) {
+      flex: 1;
+      text-align: center;
     }
   }
 }

@@ -38,6 +38,9 @@ export function Account({ profile }: { profile: ClientProfile }) {
       <a className="btn" href={PATHS.home}>
         Ver los productos
       </a>
+      <a className="btn alt" href={PATHS.myOrders}>
+        Mis pedidos
+      </a>
       {!profile.emailVerified && <ResendConfirmation email={profile.email} />}
       <dl className="facts">
         {facts.map(([label, value]) => (

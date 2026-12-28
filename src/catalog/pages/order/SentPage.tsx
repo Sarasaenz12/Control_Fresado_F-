@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
 import { Notice } from '../../components/fields'
+import { ChangeSomething, Transfer, useContact } from '../../components/Transfer'
 import { money } from '../../domain/products'
 import { dayLabel } from '../../domain/questions'
 import { PATHS } from '../../router'
-import type { Contact, OrdersService } from '../../services/ordersService'
+import type { OrdersService } from '../../services/ordersService'
 import { useSession } from '../../session/SessionProvider'
 import { OrderFrame } from './OrderFrame'
 import type { Sent } from './useSendOrder'
@@ -20,12 +20,7 @@ interface SentPageProps {
 export function SentPage({ sent, service, progress, onRetryFiles }: SentPageProps) {
   const { order, paymentMethod, failed } = sent
   const { profile } = useSession()
-  const [contact, setContact] = useState<Contact | null>(null)
-  useEffect(() => {
-    // Sin conexión, los mismos datos le llegan al correo.
-    service.contact().then(setContact, () => undefined)
-  }, [service])
-  const reach = [contact?.phone, contact?.email].filter(Boolean).join(' · ')
+  const { contact, reach } = useContact(service)
   return (
     <OrderFrame
       eyebrow="Pedido enviado"
@@ -59,32 +54,12 @@ export function SentPage({ sent, service, progress, onRetryFiles }: SentPageProp
           contact && <Transfer contact={contact} qrUrl={service.transferQrUrl} number={order.number} reach={reach} />
         )}
       </section>
-      <section className="box">
-        <h2>¿Necesitas cambiar o cancelar algo?</h2>
-        <p>Escríbele a VANTIA{reach && `: ${reach}`}. Dile el número de tu orden.</p>
-      </section>
+      <ChangeSomething reach={reach} />
       <div className="bottom">
-        <a className="btn" href={PATHS.home}>
-          Volver al catálogo
+        <a className="btn" href={PATHS.myOrder(order.id)}>
+          Ver cómo va mi pedido
         </a>
       </div>
     </OrderFrame>
-  )
-}
-
-function Transfer({ contact, qrUrl, number, reach }: { contact: Contact; qrUrl: string; number: string; reach: string }) {
-  if (!contact.transferKey && !contact.hasTransferQr) return <p>VANTIA te confirma a dónde transferir.</p>
-  return (
-    <>
-      {contact.transferKey && (
-        <p>
-          Transfiere a: <strong className="key">{contact.transferKey}</strong>
-        </p>
-      )}
-      {contact.hasTransferQr && <img className="qr" src={qrUrl} alt="Código QR para transferir a VANTIA" />}
-      <p className="help">
-        Pon el número de tu orden, {number}, y envía el comprobante{reach ? ` a ${reach}` : ' a VANTIA'}.
-      </p>
-    </>
   )
 }

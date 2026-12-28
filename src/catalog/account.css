@@ -168,6 +168,11 @@
   .btn:hover {
     background: var(--gold-hi);
   }
+  .btn.alt {
+    border: 1px solid var(--gold);
+    background: none;
+    color: var(--gold);
+  }
   .btn:disabled {
     opacity: 0.6;
     cursor: default;

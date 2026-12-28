@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
+import { FileDrop } from '../../components/FileDrop'
 import { stepAfter, type CaseMethod, type OrderLine } from '../../domain/cart'
-import { CASE_ACCEPT, fileSize, isScan } from '../../domain/caseFiles'
+import { fileSize, isScan } from '../../domain/caseFiles'
 import { go, PATHS, stepPath } from '../../router'
 import { OrderFrame } from './OrderFrame'
 import { Choices, Question } from './Question'
@@ -23,11 +24,9 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
   const { cart, files, setCaseMethod, addFiles, removeFile } = useCart()
   const [rejected, setRejected] = useState<string[]>([])
   const [warned, setWarned] = useState(false)
-  const [over, setOver] = useState(false)
   const method = cart.caseMethod
   const last = lines.filter((l) => l.product).at(-1)
   const withoutScans = method === 'DIGITAL' && !files.some(({ file }) => isScan(file.name))
-  const take = (list: FileList | null) => setRejected(addFiles([...(list ?? [])]))
   const next = () => {
     if (!method || (withoutScans && !warned)) return setWarned(true)
     go(stepPath(stepAfter({ page: 'case' }, cart, lines)))
@@ -51,38 +50,7 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
       </Question>
       {method && (
         <Question title={UPLOAD[method].title} help={UPLOAD[method].help}>
-          <label
-            className={over ? 'drop over' : 'drop'}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setOver(true)
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setOver(false)
-              take(e.dataTransfer.files)
-            }}
-          >
-            <strong>Elegir archivos</strong>
-            <span>STL, PLY, OBJ, ZIP, PDF o fotos · hasta 100 MB cada uno</span>
-            <input
-              type="file"
-              multiple
-              accept={CASE_ACCEPT}
-              aria-label="Elegir archivos"
-              onChange={(e) => {
-                take(e.target.files)
-                // Para poder elegir otra vez el mismo archivo después de quitarlo.
-                e.target.value = ''
-              }}
-            />
-          </label>
-          {rejected.map((reason) => (
-            <p key={reason} className="err" role="alert">
-              {reason}
-            </p>
-          ))}
+          <FileDrop rejected={rejected} onFiles={(chosen) => setRejected(addFiles(chosen))} />
           {files.length > 0 && (
             <ul className="files" aria-label="Archivos elegidos">
               {files.map(({ id, file }) => (
