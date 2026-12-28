@@ -36,6 +36,8 @@ export interface BoardCardApi {
   pieces: number
   teeth: string | null
   color: string | null
+  /** Lo que el cliente respondió en el catálogo («Sobre implante: 12»); nulo = nada. */
+  details?: string | null
   /** Qué cambiaron en la orden desde que se está haciendo («color: A1 → A2»); null = nada. */
   changed: string | null
   /** Por cotizar se marca en la tarjeta, pero se mueve igual. */

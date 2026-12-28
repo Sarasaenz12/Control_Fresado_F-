@@ -9,6 +9,7 @@ import { CartProvider } from '../../cart/CartProvider'
 import { memoryFileBox } from '../../cart/memoryFileBox.testing'
 import type { CatalogProduct } from '../../domain/products'
 import { createAccountService } from '../../services/accountService'
+import { createOrdersService } from '../../services/ordersService'
 import { createProductsService } from '../../services/productsService'
 import { SessionProvider } from '../../session/SessionProvider'
 
@@ -49,16 +50,49 @@ let signedIn: boolean
 let email: string
 let catalog: CatalogProduct[]
 let failing: boolean
+let verified: boolean
+/** Los pedidos que llegaron, y con qué error se rechaza el siguiente. */
+let orders: Record<string, unknown>[]
+let rejection: { status: number; code: string; message: string } | null
+let contact: Record<string, unknown>
+/** Nombres de los archivos que no suben, y los que ya subieron. */
+let broken: string[]
+let uploaded: string[]
 let box: ReturnType<typeof memoryFileBox>
 beforeEach(() => {
   signedIn = true
   email = doctor.email
   catalog = CATALOG
   failing = false
+  verified = true
+  orders = []
+  rejection = null
+  contact = { phone: '300 000 0000', email: null, address: 'Calle 1 # 2-3', transferKey: '@llave-demo', hasTransferQr: true }
+  broken = []
+  uploaded = []
+  vi.stubGlobal('XMLHttpRequest', FakeUpload)
   box = memoryFileBox()
   localStorage.clear()
   window.location.hash = ''
 })
+
+/** Los archivos suben con XMLHttpRequest, para poder decir el avance. */
+class FakeUpload {
+  upload: { onprogress?: (e: object) => void } = {}
+  status = 201
+  responseText = '{}'
+  withCredentials = false
+  onload = () => undefined
+  open = () => undefined
+  setRequestHeader = () => undefined
+  send(form: FormData) {
+    const { name } = form.get('file') as File
+    this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 })
+    if (broken.includes(name)) this.status = 500
+    else uploaded.push(name)
+    setTimeout(this.onload)
+  }
+}
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 async function server(input: RequestInfo | URL, init?: RequestInit) {
@@ -70,7 +104,21 @@ async function server(input: RequestInfo | URL, init?: RequestInit) {
     return new Response(null, { status: 204 })
   }
   if (path.startsWith('auth/')) {
-    return signedIn ? json(200, { client: { ...doctor, email }, accessToken: 't' }) : json(401, { status: 401, code: 'UNAUTHENTICATED', message: 'x' })
+    return signedIn
+      ? json(200, { client: { ...doctor, email, emailVerified: verified }, accessToken: 't' })
+      : json(401, { status: 401, code: 'UNAUTHENTICATED', message: 'x' })
+  }
+  if (path === 'me') return json(200, { ...doctor, email, emailVerified: verified })
+  if (path === 'me/email-confirmation') return new Response(null, { status: 204 })
+  if (path === 'me/contact') return json(200, contact)
+  if (path === 'orders') {
+    if (rejection) {
+      const body = rejection
+      rejection = null
+      return json(body.status, body)
+    }
+    orders.push(await req.json())
+    return json(201, { id: 'o1', number: 'D001', dueDate: '2026-12-31', total: 663000, mayChange: false })
   }
   if (failing) return json(500, { status: 500, code: 'INTERNAL', message: 'El servidor no responde.' })
   return json(200, path === 'products' ? catalog.map(({ price: _price, quoteOnly: _quote, ...p }) => p) : catalog)
@@ -82,7 +130,7 @@ function open(hash = '') {
   const view = render(
     <SessionProvider deps={deps}>
       <CartProvider fileBox={box}>
-        <App products={createProductsService(api, 'http://api.test')} />
+        <App products={createProductsService(api, 'http://api.test')} orders={createOrdersService(api, 'http://api.test')} />
       </CartProvider>
     </SessionProvider>,
   )
@@ -96,8 +144,20 @@ const goTo = (hash: string) =>
   })
 const press = (user: User, name: string | RegExp) => user.click(screen.getByRole('button', { name }))
 const answerIn = (group: string) => within(screen.getByRole('group', { name: group }))
-/** Agrega productos y llega al primero de los procedimientos. */
+/** El paciente, que se pregunta primero. */
+async function answerPatient(user: User, identification?: string) {
+  await title('Empecemos por el paciente')
+  await user.type(screen.getByLabelText('Nombre y apellido del paciente'), 'Paciente Demo')
+  if (identification) await user.type(screen.getByLabelText('Número de identificación del paciente'), identification)
+  await user.click(screen.getByRole('checkbox', { name: /autorización del paciente/ }))
+  await press(user, 'Continuar')
+}
+/** Agrega productos, dice el paciente y llega al primero de los procedimientos. */
 async function start(user: User, ...names: string[]) {
+  await addAndContinue(user, ...names)
+  await answerPatient(user, names.includes('Escaneo al paciente') ? '123' : undefined)
+}
+async function addAndContinue(user: User, ...names: string[]) {
   for (const name of names) await user.click(await screen.findByRole('button', { name: `Agregar ${name} al carrito` }))
   await user.click(screen.getByRole('link', { name: /Continúa tu orden/ }))
   await user.click(await screen.findByRole('link', { name: 'Continuar' }))
@@ -109,6 +169,31 @@ async function answerCrown(user: User) {
   await user.click(answerIn('Apoyos adicionales').getByRole('button', { name: 'No' }))
   await press(user, 'VITA clásica')
   await press(user, 'A2')
+}
+
+/** Los últimos datos: prioridad y pago. */
+async function answerDetails(user: User, { priority = /^Normal/, payment = /^Transferencia/ } = {}) {
+  await title('Ya casi terminas')
+  await press(user, priority)
+  await press(user, payment)
+}
+/** Una corona con su STL, hasta el resumen. */
+async function reachSummary(user: User, options?: Parameters<typeof answerDetails>[1]) {
+  await start(user, 'Corona Zirconio')
+  await title('Corona Zirconio')
+  await answerCrown(user)
+  await press(user, 'Continuar')
+  await title('¿Qué nos vas a enviar?')
+  await press(user, /^Archivos STL/)
+  await user.upload(screen.getByLabelText('Elegir archivos', { selector: 'input' }), [new File(['a'], 'superior.stl'), new File(['b'], 'inferior.stl')])
+  await press(user, 'Continuar')
+  await answerDetails(user, options)
+  await press(user, 'Revisar mi pedido')
+  await title('Revisa tu pedido')
+}
+async function acceptAndSend(user: User) {
+  await user.click(screen.getByRole('checkbox', { name: /información es correcta/ }))
+  await press(user, 'Enviar pedido')
 }
 
 describe('el carrito', () => {
@@ -184,6 +269,8 @@ describe('las preguntas', () => {
     await press(user, 'Quitar inferior.stl')
     expect(box.items.map((i) => i.file.name)).toEqual(['superior.stl'])
     await press(user, 'Continuar')
+    await answerDetails(user)
+    await press(user, 'Revisar mi pedido')
 
     await title('Revisa tu pedido')
     expect(screen.getByText('11, 21')).toBeInTheDocument()
@@ -215,6 +302,8 @@ describe('las preguntas', () => {
     await title('¿Qué nos vas a enviar?')
     await press(user, /^Modelo físico/)
     await press(user, 'Continuar')
+    await answerDetails(user)
+    await press(user, 'Revisar mi pedido')
     await title('Revisa tu pedido')
     expect(screen.getByText('Sobre implante: 12 · Sobre diente: 11, 13')).toBeInTheDocument()
     expect(screen.getByText('2 apoyos en 14, 15 · Zirconia')).toBeInTheDocument()
@@ -305,7 +394,7 @@ describe('las preguntas', () => {
     await press(user, 'Continuar')
     expect(screen.getByText(/Todavía no has subido ningún STL/)).toBeInTheDocument()
     await press(user, 'Continuar sin los STL')
-    expect(await title('Revisa tu pedido')).toBeInTheDocument()
+    expect(await title('Ya casi terminas')).toBeInTheDocument()
   })
 
   it('desde el resumen se quita un procedimiento, y sin ninguno vuelve al carrito', async () => {
@@ -367,11 +456,151 @@ describe('las preguntas', () => {
     await title('¿Qué nos vas a enviar?')
     await press(user, /^Archivos STL/)
     expect(await serious()).toEqual([])
+    goTo('#/pedido/datos')
+    await answerDetails(user)
+    expect(await serious()).toEqual([])
     goTo('#/pedido/resumen')
     await title('Revisa tu pedido')
     expect(await serious()).toEqual([])
     goTo('#/carrito')
     await title('Tu carrito')
     expect(await serious()).toEqual([])
+  })
+})
+
+describe('enviar el pedido', () => {
+  it('al recargar la página solo hay que volver a escribir el paciente', async () => {
+    const { user, unmount } = open()
+    await reachSummary(user)
+    expect(screen.getByText('Paciente Demo')).toBeInTheDocument()
+    unmount()
+    open('#/pedido/resumen')
+    await title('Revisa tu pedido')
+    expect(screen.getByText('Faltan los datos del paciente.')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Responder lo que falta' }))
+    await answerPatient(user)
+    await title('Revisa tu pedido')
+    expect(screen.getByRole('button', { name: 'Enviar pedido' })).toBeInTheDocument()
+  })
+
+  it('pide paciente con autorización, prioridad y pago; el servidor recibe todo y dice el número y cómo pagar', async () => {
+    const { user } = open()
+    await reachSummary(user, { priority: /^Prime/ })
+    expect(screen.getByText('153.000 COP')).toBeInTheDocument()
+    expect(screen.getByText('663.000 COP', { selector: 'strong' })).toBeInTheDocument()
+    await press(user, 'Enviar pedido')
+    expect(screen.getByText('Marca la casilla para poder enviar tu pedido.')).toBeInTheDocument()
+    expect(orders).toEqual([])
+    await acceptAndSend(user)
+
+    await title('Tu orden es la D001')
+    expect(orders).toEqual([
+      {
+        requestKey: expect.stringMatching(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/),
+        items: [{ productId: 'corona', teeth: [11, 21], quantity: 2, color: 'VITA A2', details: 'Sobre diente', price: 255000 }],
+        priority: 'PRIME',
+        paymentMethod: 'TRANSFER',
+        observations: null,
+        patient: { name: 'Paciente Demo', identification: null },
+        patientConsent: true,
+        accepted: true,
+      },
+    ])
+    expect(uploaded).toEqual(['superior.stl', 'inferior.stl'])
+    expect(screen.getByText(/Entrega estimada: 31\/12\/2026/)).toBeInTheDocument()
+    expect(await screen.findByText('@llave-demo')).toBeInTheDocument()
+    expect(screen.getByAltText(/Código QR/)).toHaveAttribute('src', 'http://api.test/api/portal/transfer-qr')
+    // El carrito y los archivos salen de este aparato.
+    expect(box.items).toEqual([])
+    goTo('#/carrito')
+    await title('Tu carrito está vacío')
+  })
+
+  it('no deja seguir sin lo obligatorio; el escaneo al paciente pide su identificación', async () => {
+    const { user } = open()
+    await addAndContinue(user, 'Escaneo al paciente')
+    await title('Empecemos por el paciente')
+    await press(user, 'Continuar')
+    for (const problem of [/nombre y el apellido/, /necesitamos su identificación/, /Sin la autorización/])
+      expect(await screen.findByText(problem)).toBeInTheDocument()
+    await answerPatient(user, '123')
+    await title('Escaneo al paciente')
+    fireEvent.change(screen.getByLabelText('Día y hora'), { target: { value: '2027-01-15T09:00' } })
+    await press(user, 'Continuar')
+    await title('Ya casi terminas')
+    await press(user, 'Revisar mi pedido')
+    for (const problem of [/qué tan rápido lo quieres\./, /cómo vas a pagar\./]) expect(await screen.findByText(problem)).toBeInTheDocument()
+    await answerDetails(user, { payment: /^Efectivo/ })
+    await user.type(screen.getByLabelText('Observaciones'), 'Llamar antes')
+    await press(user, 'Revisar mi pedido')
+    await title('Revisa tu pedido')
+    expect(screen.getByText('Llamar antes')).toBeInTheDocument()
+    await acceptAndSend(user)
+    await title('Tu orden es la D001')
+    expect(orders[0]).toMatchObject({
+      observations: 'Llamar antes',
+      patient: { identification: '123' },
+      items: [{ details: 'Día que le interesa: 15/01/2027, 09:00' }],
+    })
+    expect(await screen.findByText(/oficina de VANTIA: Calle 1/)).toBeInTheDocument()
+    expect(screen.queryByText('@llave-demo')).not.toBeInTheDocument()
+  })
+
+  it('sin el correo confirmado no se envía', async () => {
+    verified = false
+    const { user } = open()
+    await reachSummary(user)
+    expect(screen.queryByRole('button', { name: 'Enviar pedido' })).not.toBeInTheDocument()
+    await press(user, 'Ya lo confirmé')
+    expect(await screen.findByText(/Todavía no aparece confirmado/)).toBeInTheDocument()
+    verified = true
+    await press(user, 'Ya lo confirmé')
+    expect(await screen.findByRole('button', { name: 'Enviar pedido' })).toBeInTheDocument()
+  })
+
+  it('si un precio cambió lo dice y muestra el nuevo antes de enviar', async () => {
+    const { user } = open()
+    await reachSummary(user)
+    rejection = { status: 409, code: 'PRICES_CHANGED', message: 'Los precios cambiaron mientras armabas tu pedido.' }
+    catalog = CATALOG.map((p) => (p.id === 'corona' ? { ...p, price: 300000 } : p))
+    await acceptAndSend(user)
+    expect(await screen.findByText(/Los precios cambiaron/)).toBeInTheDocument()
+    expect(screen.getByText('600.000 COP', { selector: 'strong' })).toBeInTheDocument()
+    await acceptAndSend(user)
+    await title('Tu orden es la D001')
+  })
+
+  it('reintentar es el mismo envío; si algo cambia es otro', async () => {
+    const { user } = open()
+    await reachSummary(user)
+    const sentKey = () => (JSON.parse(localStorage.getItem('vantia-carrito')!) as { requestKey: string | null }).requestKey
+    const fail = async () => {
+      rejection = { status: 500, code: 'INTERNAL', message: 'x' }
+      await acceptAndSend(user)
+      await screen.findByText(/El servidor tuvo un problema/)
+      return sentKey()
+    }
+    const first = await fail()
+    expect(first).toBeTruthy()
+    expect(await fail()).toBe(first)
+    goTo('#/pedido/datos')
+    await title('Ya casi terminas')
+    await press(user, /^Prime/)
+    expect(sentKey()).toBeNull()
+  })
+
+  it('si un archivo no sube, la orden ya entró y se puede reintentar', async () => {
+    broken = ['inferior.stl']
+    contact = { ...contact, transferKey: null, hasTransferQr: false }
+    const { user } = open()
+    await reachSummary(user)
+    await acceptAndSend(user)
+    await title('Tu orden es la D001')
+    expect(await screen.findByText('VANTIA te confirma a dónde transferir.')).toBeInTheDocument()
+    expect(screen.getByText('inferior.stl')).toBeInTheDocument()
+    broken = []
+    await press(user, 'Subirlos otra vez')
+    await waitFor(() => expect(screen.queryByText('inferior.stl')).not.toBeInTheDocument())
+    expect(uploaded).toEqual(['superior.stl', 'inferior.stl'])
   })
 })

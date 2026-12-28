@@ -39,6 +39,7 @@ export function OrderWorks({ o }: { o: OrderApi }) {
             <p className="text-xs text-ink-3">
               Dientes {p.teeth ?? '—'} · color {p.color ?? '—'}
             </p>
+            {p.details && <p className="text-sm text-ink-2">{p.details}</p>}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {line && <Badge tone={LINE_STATUS_TONE[line.status]}>{LINE_STATUS_LABEL[line.status]}</Badge>}

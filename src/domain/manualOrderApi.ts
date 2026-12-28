@@ -61,8 +61,8 @@ function readWork(p: ProcedureDraft, i: number, errors: OrderErrors): WorkBody {
   const workType = text(p.workType, 120, errors, key('workType'), 'Escribe el procedimiento.')
   const n = pieces(p.pieces)
   if (n === null) errors[key('pieces')] = 'Un número entero de 1 a 999.'
-  const teeth = text(p.teeth, 40, errors, key('teeth'))
-  const color = text(p.color, 40, errors, key('color'))
+  const teeth = text(p.teeth, 120, errors, key('teeth'))
+  const color = text(p.color, 60, errors, key('color'))
   // Los opcionales vacíos no se envían (el servidor exige al menos un carácter si vienen).
   return { workType, pieces: n!, ...(teeth && { teeth }), ...(color && { color }) }
 }

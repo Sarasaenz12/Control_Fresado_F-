@@ -82,6 +82,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   PRODUCT_PHOTO_CHANGED: 'Foto del producto cambiada',
   LAB_PROFILE_UPDATED: 'Datos de los papeles cambiados',
   LAB_LOGO_CHANGED: 'Logo de los papeles cambiado',
+  LAB_TRANSFER_QR_CHANGED: 'Código QR para transferir cambiado',
   USER_CREATED: 'Usuario creado',
   USER_UPDATED: 'Usuario editado',
 }
@@ -334,11 +335,13 @@ const PLAIN_FIELD: Record<string, { label: string; read: (v: unknown, refs: Audi
   paymentStatus: { label: 'pago', read: (v) => PAYMENT_LABEL[v as PaymentStatusApi] ?? v },
   // Una referencia se crea con cuatro códigos (material, marca, tipo y color): su nombre los dice todos.
   materialId: { label: 'referencia', read: (_, r) => r.reference ?? r.missing },
+  origin: { label: 'de dónde llegó', read: (v) => (v === 'CATALOG' ? 'Pedido del catálogo' : v) },
   number: { label: 'número', read: (v) => v },
   name: { label: 'nombre', read: (v) => v },
   phone: { label: 'celular', read: (v) => v },
   address: { label: 'dirección', read: (v) => v },
   footerNote: { label: 'nota de la factura', read: (v) => v },
+  transferKey: { label: 'llave para transferir', read: (v) => v },
   email: { label: 'correo', read: (v) => v },
   code: { label: 'código', read: (v) => v },
   date: { label: 'fecha', read: (v) => (typeof v === 'string' ? fdate(v.slice(0, 10)) : v) },

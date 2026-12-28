@@ -46,7 +46,7 @@ export function ProcedurePage({ line, product, lines, products, extras }: Proced
     <OrderFrame
       eyebrow={`Procedimiento ${position + 1} de ${asked.length}`}
       title={product.name}
-      back={previous ? { href: PATHS.procedure(previous.id), label: 'Anterior' } : { href: PATHS.cart, label: 'Carrito' }}
+      back={previous ? { href: PATHS.procedure(previous.id), label: 'Anterior' } : { href: PATHS.patient, label: 'Anterior' }}
     >
       <progress className="steps" max={asked.length} value={position + 1} aria-label={`Procedimiento ${position + 1} de ${asked.length}`} />
       {product.note && <p className="notice">{product.note}</p>}

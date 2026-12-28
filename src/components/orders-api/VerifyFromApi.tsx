@@ -191,6 +191,7 @@ function Milling({
               Autorizadas {line.requested}
               {work?.teeth && ` · dientes ${work.teeth}`}
               {work?.color && ` · color ${work.color}`}
+              {work?.details && ` · ${work.details}`}
             </p>
           </div>
           <Button size="sm" variant="ghost" onClick={onChange}>

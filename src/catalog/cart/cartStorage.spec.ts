@@ -27,6 +27,13 @@ describe('el carrito guardado en el aparato', () => {
     expect(loadCart()).toEqual(cart)
   })
 
+  it('los datos del paciente nunca se guardan en el aparato', () => {
+    const details = { ...EMPTY_CART.details, patientName: 'Paciente Demo', patientId: '123', patientConsent: true, observations: 'Ajustar' }
+    saveCart({ ...EMPTY_CART, details })
+    expect(localStorage.getItem('vantia-carrito')).not.toMatch(/Paciente|123/)
+    expect(loadCart().details).toEqual({ ...EMPTY_CART.details, observations: 'Ajustar' })
+  })
+
   it('sin carrito, o con uno dañado, empieza vacío', () => {
     expect(loadCart()).toEqual(EMPTY_CART)
     localStorage.setItem('vantia-carrito', '{dañado')

@@ -9,7 +9,7 @@ const invoice = (version: number, total: number): InvoiceApi => ({
   issuedBy: 'Leidy',
   issuedAt: '2026-12-26T15:00:00Z',
 })
-const profile = { name: 'VANTIA', phone: null, email: null, address: null, footerNote: 'Nota', hasLogo: false }
+const profile = { name: 'VANTIA', phone: null, email: null, address: null, footerNote: 'Nota', transferKey: null, hasLogo: false, hasTransferQr: false }
 
 describe('papeles de la orden', () => {
   it('nombra cada archivo con el número de la orden', () => {
@@ -40,6 +40,7 @@ describe('datos de VANTIA', () => {
       email: null,
       address: null,
       footerNote: null,
+      transferKey: null,
     })
   })
 })

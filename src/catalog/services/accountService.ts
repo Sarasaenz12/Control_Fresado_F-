@@ -16,6 +16,8 @@ export function createAccountService(api: Api) {
     return profile
   }
 
+  const profile = () => api.unwrap<ClientProfile>(client.GET('/api/portal/me') as never)
+
   return {
     register: async (draft: RegistrationDraft) =>
       adopt(await api.unwrap<SessionBody>(client.POST('/api/portal/auth/register', { body: registrationBody(draft) }) as never)),
@@ -45,6 +47,8 @@ export function createAccountService(api: Api) {
       }
     },
 
+    profile,
+
     updateProfile: (draft: ProfileDraft) => api.unwrap<ClientProfile>(client.PATCH('/api/portal/me', { body: profileBody(draft) }) as never),
 
     resendConfirmation: () => api.unwrap<void>(client.POST('/api/portal/me/email-confirmation') as never),
@@ -52,7 +56,7 @@ export function createAccountService(api: Api) {
     async confirmEmail(token: string) {
       await api.unwrap<void>(client.POST('/api/portal/me/confirm-email', { body: { token } }) as never)
       // Pudo unirse a una ficha que ya existía: los datos se vuelven a leer.
-      return api.unwrap<ClientProfile>(client.GET('/api/portal/me') as never)
+      return profile()
     },
 
     requestPasswordReset: (email: string) =>

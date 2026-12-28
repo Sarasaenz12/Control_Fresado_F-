@@ -1,19 +1,51 @@
+import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
-import { cartTotal, needsCase, nextStep, type OrderLine } from '../../domain/cart'
+import { SubmitButton } from '../../components/fields'
+import { useSubmit } from '../../components/useSubmit'
+import { cartTotal, needsCase, needsPatientId, nextStep, type OrderLine } from '../../domain/cart'
+import { findPatientProblems, labelOf, PAYMENT_METHODS, PRIORITIES } from '../../domain/details'
 import { money, type CatalogProduct } from '../../domain/products'
 import { chargesOf, describe, extrasOf } from '../../domain/questions'
 import { PATHS, stepPath } from '../../router'
+import { useSession } from '../../session/SessionProvider'
+import { ResendConfirmation } from '../ResendConfirmation'
 import { OrderFrame } from './OrderFrame'
 import { Total } from './Total'
+import type { useSendOrder } from './useSendOrder'
+
+interface SummaryPageProps {
+  lines: OrderLine[]
+  products: CatalogProduct[]
+  sending: Pick<ReturnType<typeof useSendOrder>, 'progress' | 'error' | 'send'>
+}
 
 /** Todo lo que va a pedir, para revisarlo antes de enviarlo. */
-export function SummaryPage({ lines, products }: { lines: OrderLine[]; products: CatalogProduct[] }) {
+export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
   const { cart, files, remove } = useCart()
   const extras = extrasOf(products)
   const pending = nextStep(cart, lines)
   const withCase = needsCase(lines)
+  const { details } = cart
+  const withPatient = Object.keys(findPatientProblems(details, needsPatientId(lines))).length === 0
+  const allAnswered = lines.every((line) => !line.product || line.ready)
+  if (sending.progress) {
+    return (
+      <OrderFrame eyebrow="Tu pedido" title="Estamos enviando tu pedido" back={{ href: PATHS.summary, label: 'Resumen' }}>
+        <p className="notice" role="status">
+          {sending.progress} No cierres esta página.
+        </p>
+      </OrderFrame>
+    )
+  }
   return (
-    <OrderFrame eyebrow="Tu pedido" title="Revisa tu pedido" back={{ href: withCase ? PATHS.case : PATHS.cart, label: 'Anterior' }}>
+    <OrderFrame eyebrow="Tu pedido" title="Revisa tu pedido" back={{ href: PATHS.details, label: 'Anterior' }}>
+      <section className="box">
+        <h2>Paciente</h2>
+        {withPatient ? <p>{details.patientName}</p> : <p className="err">Faltan los datos del paciente.</p>}
+        <p className="acts">
+          <a href={PATHS.patient}>{withPatient ? 'Cambiar' : 'Responder'}</a>
+        </p>
+      </section>
       <ul className="lines">
         {lines.map(({ id, product, answers, ready }) =>
           product ? (
@@ -68,13 +100,40 @@ export function SummaryPage({ lines, products }: { lines: OrderLine[]; products:
           </p>
         </section>
       )}
-      {/* Con algo sin responder, la suma diría menos de lo que cuesta. */}
-      {pending.page !== 'procedure' && <Total {...cartTotal(lines, products)} />}
-      <div className="bottom">
-        {pending.page === 'summary' ? (
-          <p className="notice" role="status">
-            Tu pedido está completo. Enviarlo desde aquí todavía no está disponible.
+      {pending.page === 'summary' && (
+        <section className="box">
+          <h2>Últimos datos</h2>
+          <dl>
+            <div>
+              <dt>Prioridad</dt>
+              <dd>{labelOf(PRIORITIES, details.priority)}</dd>
+            </div>
+            <div>
+              <dt>Forma de pago</dt>
+              <dd>{labelOf(PAYMENT_METHODS, details.paymentMethod)}</dd>
+            </div>
+            {details.observations.trim() && (
+              <div>
+                <dt>Observaciones</dt>
+                <dd>{details.observations}</dd>
+              </div>
+            )}
+          </dl>
+          <p className="acts">
+            <a href={PATHS.details}>Cambiar</a>
           </p>
+        </section>
+      )}
+      {/* Con algo sin responder, la suma diría menos de lo que cuesta. */}
+      {allAnswered && <Total {...cartTotal(lines, products, details.priority)} />}
+      <div className="bottom">
+        {sending.error && (
+          <p className="notice bad" role="alert">
+            {sending.error}
+          </p>
+        )}
+        {pending.page === 'summary' ? (
+          <SendForm onSend={() => void sending.send(lines, products)} />
         ) : (
           <a className="btn" href={stepPath(pending)}>
             Responder lo que falta
@@ -82,5 +141,63 @@ export function SummaryPage({ lines, products }: { lines: OrderLine[]; products:
         )}
       </div>
     </OrderFrame>
+  )
+}
+
+/** Aceptar y enviar. Sin el correo confirmado no se puede: primero lo confirma. */
+function SendForm({ onSend }: { onSend: () => void }) {
+  const { profile, service, setProfile } = useSession()
+  const [accepted, setAccepted] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const check = useSubmit()
+  const [stillPending, setStillPending] = useState(false)
+  const refresh = async () => {
+    const fresh = await service.profile()
+    setProfile(fresh)
+    setStillPending(!fresh.emailVerified)
+  }
+  if (!profile) return null
+  if (!profile.emailVerified) {
+    return (
+      <>
+        <ResendConfirmation email={profile.email} />
+        {(check.error || stillPending) && (
+          <p className="err" role="alert">
+            {check.error ?? 'Todavía no aparece confirmado. Abre el enlace que te llegó al correo.'}
+          </p>
+        )}
+        <button type="button" className="btn" disabled={check.busy} onClick={() => void check.run(refresh)}>
+          Ya lo confirmé
+        </button>
+      </>
+    )
+  }
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        setMissing(!accepted)
+        if (accepted) onSend()
+      }}
+    >
+      <label className="agree" data-invalid={missing ? true : undefined}>
+        <input
+          type="checkbox"
+          checked={accepted}
+          onChange={(e) => {
+            setAccepted(e.target.checked)
+            setMissing(false)
+          }}
+        />
+        <span>Confirmo que la información es correcta y autorizo a VANTIA a validarla.</span>
+      </label>
+      {missing && (
+        <p className="err" role="alert">
+          Marca la casilla para poder enviar tu pedido.
+        </p>
+      )}
+      <SubmitButton busy={false}>Enviar pedido</SubmitButton>
+    </form>
   )
 }

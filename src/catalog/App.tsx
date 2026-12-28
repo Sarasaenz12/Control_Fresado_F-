@@ -10,11 +10,12 @@ import { ResetPassword } from './pages/ResetPassword'
 import { SignIn } from './pages/SignIn'
 import { OrderFlow } from './pages/order/OrderFlow'
 import { placePath, replaceRoute, useRoute } from './router'
+import type { OrdersService } from './services/ordersService'
 import type { ProductsService } from './services/productsService'
 import { useSession } from './session/SessionProvider'
 
 /** Qué página toca según la dirección y si ya entró. */
-export function App({ products }: { products: ProductsService }) {
+export function App({ products, orders }: { products: ProductsService; orders: OrdersService }) {
   const { page, param } = useRoute()
   const { status, profile, retry } = useSession()
   if (page === 'datos') return <DataPolicy />
@@ -42,7 +43,7 @@ export function App({ products }: { products: ProductsService }) {
       return page === 'entrar' ? <SignIn place={param} /> : <Register place={param} />
     case 'carrito':
     case 'pedido':
-      return <OrderFlow key={profile?.type} service={products} step={page === 'carrito' ? 'carrito' : param} />
+      return <OrderFlow key={profile?.type} service={products} orders={orders} step={page === 'carrito' ? 'carrito' : param} />
     default: {
       const kind = profile && page !== 'pacientes' ? profile.type : 'PATIENTS'
       const productId = page === 'producto' || page === 'pacientes' ? param || null : null

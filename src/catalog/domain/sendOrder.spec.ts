@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { EMPTY_CART, newLine, orderLines, type Cart } from './cart'
+import { EMPTY_DETAILS } from './details'
+import type { CatalogProduct, ProductQuestions } from './products'
+import { EMPTY_ANSWERS, extrasOf } from './questions'
+import { itemsOf, orderBody } from './sendOrder'
+
+const product = (id: string, questions: ProductQuestions, price: number | null, material: string | null = null): CatalogProduct => ({
+  id,
+  questions,
+  category: 'CROWN',
+  name: id,
+  material,
+  aestheticLevel: null,
+  hasPhoto: false,
+  summary: '',
+  description: '',
+  note: null,
+  facts: [],
+  price,
+})
+const crown = product('Corona', 'CROWN', 255000, 'Zirconia')
+const products = [crown, product('Apoyo', 'SUPPORT', 70000, 'Zirconia'), product('Toma', 'COLOR_SERVICE', 95000), product('Chroma', 'ANODIZING', null)]
+const extras = extrasOf(products)
+
+describe('lo que se envía de un procedimiento', () => {
+  it('los apoyos y la toma de color van aparte, cada uno con lo suyo', () => {
+    const answers = {
+      ...EMPTY_ANSWERS,
+      teeth: [11, 12],
+      mounting: 'BOTH' as const,
+      implantTeeth: [12],
+      wantsSupports: true,
+      supportQuantity: 3,
+      supportTeeth: [14, 15],
+      guide: 'NONE' as const,
+      wantsColorService: true,
+    }
+    expect(itemsOf(crown, answers, extras)).toEqual([
+      {
+        productId: 'Corona',
+        teeth: [11, 12],
+        quantity: 2,
+        color: null,
+        details: 'Sobre implante: 12 · Sobre diente: 11 · Color por confirmar: VANTIA hace la toma',
+        price: 255000,
+      },
+      { productId: 'Apoyo', teeth: [14, 15], quantity: 3, color: null, details: 'Para: Corona', price: 70000 },
+      { productId: 'Toma', teeth: [], quantity: 1, color: null, details: 'Para: Corona', price: 95000 },
+    ])
+  })
+
+  it('un servicio va por cantidad, con el color de su anodizado', () => {
+    const answers = { ...EMPTY_ANSWERS, quantity: 2, anodizing: '17 · Cian' }
+    expect(itemsOf(products[3]!, answers, extras)).toEqual([
+      { productId: 'Chroma', teeth: [], quantity: 2, color: null, details: 'Anodizado: 17 · Cian', price: null },
+    ])
+  })
+})
+
+describe('el pedido completo', () => {
+  const cart: Cart = {
+    ...EMPTY_CART,
+    lines: [newLine('1', 'Corona'), newLine('2', 'ya no existe')],
+    details: { ...EMPTY_DETAILS, patientName: ' Paciente Demo ', patientId: '123', patientConsent: true, priority: 'NORMAL', paymentMethod: 'CASH' },
+  }
+  const body = (over: Partial<Cart>, names: string[] = []) => orderBody({ ...cart, ...over }, orderLines(cart, products), products, names, 'k1')
+
+  it('lo que ya no está en su catálogo no va, ni la identificación si ya no hace falta', () => {
+    expect(body({})).toMatchObject({ requestKey: 'k1', items: [{ productId: 'Corona' }], patient: { name: 'Paciente Demo', identification: null } })
+  })
+
+  it('el laboratorio sabe si espera el modelo o los STL', () => {
+    expect(body({ caseMethod: 'PHYSICAL' }).observations).toBe('Caso: envía el modelo físico.')
+    expect(body({ caseMethod: 'DIGITAL' }, ['foto.jpg']).observations).toBe('Caso: envía los archivos STL después.')
+    expect(body({ caseMethod: 'DIGITAL' }, ['superior.stl']).observations).toBeNull()
+  })
+})
