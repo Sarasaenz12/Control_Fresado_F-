@@ -18,10 +18,10 @@ export function DiscrepanciesReport({ f }: { f: Filters }) {
       </ReportStats>
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard title="Evolución de discrepancias" icon={TrendingUp}>
-          <SimpleChart data={aggregate(s, 'discrepancies', 'fecha', f, 'mes')} type="line" valueName="Discrepancias" color="#B44E6C" />
+          <SimpleChart data={aggregate(s, 'discrepancies', 'fecha', f, 'mes')} type="line" valueName="Discrepancias" color="#E77A97" />
         </ChartCard>
         <ChartCard title="Por procedimiento" icon={BarChart3}>
-          <SimpleChart data={aggregate(s, 'discrepancies', 'procedimiento', f)} type="bar" valueName="Discrepancias" color="#B44E6C" />
+          <SimpleChart data={aggregate(s, 'discrepancies', 'procedimiento', f)} type="bar" valueName="Discrepancias" color="#E77A97" />
         </ChartCard>
       </div>
     </>

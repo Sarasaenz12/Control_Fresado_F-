@@ -193,7 +193,7 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
           <span
             className={cx(
               'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold',
-              i < current ? 'bg-brand text-white' : i === current ? 'bg-accent text-white' : 'bg-canvas text-ink-3',
+              i < current ? 'bg-brand text-on' : i === current ? 'bg-accent text-on' : 'bg-canvas text-ink-3',
             )}
           >
             {i < current ? '✓' : i + 1}

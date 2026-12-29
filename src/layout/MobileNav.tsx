@@ -25,7 +25,7 @@ export function MobileNav({ path, counts, onLogout }: { path: string; counts: Re
                 href={'#' + it.to}
                 className={cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold', active ? 'text-brand' : 'text-ink-3')}
               >
-                <span className={cx('flex h-8 w-12 items-center justify-center rounded-full transition', active && 'bg-accent-100 text-accent-600')}>
+                <span className={cx('flex h-8 w-12 items-center justify-center rounded-full transition', active && 'bg-brand-100')}>
                   <it.icon className="h-5 w-5" />
                 </span>
                 {it.label}
@@ -46,7 +46,7 @@ export function MobileNav({ path, counts, onLogout }: { path: string; counts: Re
       </nav>
       {more && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-ink/30 anim-in" role="presentation" onClick={() => setMore(false)} />
+          <div className="absolute inset-0 bg-black/60 anim-in" role="presentation" onClick={() => setMore(false)} />
           <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-surface p-4 pb-safe shadow-pop anim-up">
             <div className="mb-3 flex items-center justify-between">
               <Logo />
@@ -67,7 +67,7 @@ export function MobileNav({ path, counts, onLogout }: { path: string; counts: Re
                     >
                       <it.icon className="h-5 w-5" />
                       {it.label}
-                      {!!counts[it.to] && <span className="absolute right-2 top-2 rounded-full bg-bad px-1.5 text-[10px] text-white">{counts[it.to]}</span>}
+                      {!!counts[it.to] && <span className="absolute right-2 top-2 rounded-full bg-bad px-1.5 text-[10px] text-on">{counts[it.to]}</span>}
                     </a>
                   ))}
                 </div>

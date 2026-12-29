@@ -20,7 +20,7 @@ export function DiscLifecycle({ disc, history }: { disc: DiscApi; history: DiscH
               <span
                 className={cx(
                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-                  step.done ? 'bg-brand text-white' : 'border-2 border-dashed border-line text-ink-3',
+                  step.done ? 'bg-brand text-on' : 'border-2 border-dashed border-line text-ink-3',
                 )}
               >
                 <Icon className="h-4 w-4" />

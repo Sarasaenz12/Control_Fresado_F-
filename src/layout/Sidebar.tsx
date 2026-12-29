@@ -40,16 +40,16 @@ export function Sidebar({ path, counts }: { path: string; counts: Record<string,
                   className={cx(
                     'group relative mb-0.5 flex h-10 items-center gap-3 rounded-xl text-sm font-medium transition',
                     collapsed ? 'justify-center' : 'px-3',
-                    active ? 'bg-brand text-white shadow-sm' : 'text-ink-2 hover:bg-canvas hover:text-ink',
+                    active ? 'bg-brand text-on shadow-sm' : 'text-ink-2 hover:bg-canvas hover:text-ink',
                   )}
                 >
-                  <it.icon className={cx('h-[18px] w-[18px] shrink-0', active && 'text-[#A99CF8]')} />
+                  <it.icon className="h-[18px] w-[18px] shrink-0" />
                   {!collapsed && <span className="flex-1">{it.label}</span>}
                   {!!c &&
                     (collapsed ? (
                       <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-bad" />
                     ) : (
-                      <span className={cx('rounded-full px-1.5 text-[10px] font-bold', active ? 'bg-accent text-white' : 'bg-bad-bg text-bad')}>{c}</span>
+                      <span className={cx('rounded-full px-1.5 text-[10px] font-bold', active ? 'bg-on text-brand' : 'bg-bad-bg text-bad')}>{c}</span>
                     ))}
                 </a>
               )

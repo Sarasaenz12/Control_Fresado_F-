@@ -68,11 +68,11 @@ export function CatalogsPanel() {
                 onClick={() => setView(c.key)}
                 className={cx(
                   'flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium lg:w-full',
-                  view === c.key ? 'bg-brand text-white' : 'bg-surface text-ink-2 hover:bg-canvas lg:bg-transparent',
+                  view === c.key ? 'bg-brand text-on' : 'bg-surface text-ink-2 hover:bg-canvas lg:bg-transparent',
                 )}
               >
                 {c.label}
-                <span className={cx('text-xs', view === c.key ? 'text-white/70' : 'text-ink-3')}>
+                <span className={cx('text-xs', view === c.key ? 'text-on/70' : 'text-ink-3')}>
                   {c.key === 'minStock' ? s.settings.inventory.minStock : (s.catalogs[c.key as CatalogKey] as any[]).length}
                 </span>
               </button>

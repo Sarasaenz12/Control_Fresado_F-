@@ -102,7 +102,7 @@ function ImplantTeeth({ n, p, onChange }: { n: number; p: ProcedureDraft; onChan
             type="button"
             aria-pressed={chosen.includes(tooth)}
             onClick={() => onChange(toggleTooth(chosen, tooth))}
-            className={`h-10 min-w-10 rounded-lg border px-2 text-sm font-medium ${chosen.includes(tooth) ? 'border-brand bg-brand text-white' : 'border-line'}`}
+            className={`h-10 min-w-10 rounded-lg border px-2 text-sm font-medium ${chosen.includes(tooth) ? 'border-brand bg-brand text-on' : 'border-line'}`}
           >
             {tooth}
           </button>

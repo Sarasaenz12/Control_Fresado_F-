@@ -44,7 +44,7 @@ export function ReportsMenu({ value, onChange, charts }: { value: string; onChan
                 onClick={() => setR(x.id)}
                 className={cx(
                   'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
-                  r === x.id ? 'bg-brand text-white' : 'text-ink-2 hover:bg-canvas',
+                  r === x.id ? 'bg-brand text-on' : 'text-ink-2 hover:bg-canvas',
                 )}
               >
                 <x.icon className="h-4 w-4" />
@@ -59,7 +59,7 @@ export function ReportsMenu({ value, onChange, charts }: { value: string; onChan
               onClick={() => setR(c.id)}
               className={cx(
                 'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition',
-                r === c.id ? 'bg-brand text-white' : 'text-ink-2 hover:bg-canvas',
+                r === c.id ? 'bg-brand text-on' : 'text-ink-2 hover:bg-canvas',
               )}
             >
               <PieChart className="h-4 w-4 shrink-0" />

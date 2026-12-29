@@ -14,11 +14,11 @@ export function Button({
   ...p
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: 'sm' | 'md' | 'lg'; icon?: React.ElementType; loading?: boolean }) {
   const v = {
-    primary: 'bg-brand text-white hover:bg-brand-600 active:bg-brand-700 shadow-sm',
-    accent: 'bg-accent text-white hover:bg-accent-600 shadow-sm',
+    primary: 'bg-brand text-on hover:bg-brand-600 active:bg-brand-700 shadow-sm',
+    accent: 'bg-accent text-on hover:bg-accent-600 shadow-sm',
     secondary: 'bg-surface text-ink border border-line hover:bg-canvas hover:border-ink-3/40',
     ghost: 'text-ink-2 hover:bg-canvas hover:text-ink',
-    danger: 'bg-bad text-white hover:brightness-95',
+    danger: 'bg-bad text-on hover:brightness-95',
   }[variant]
   const s = { sm: 'h-8 touch:h-10 px-3 text-xs gap-1.5 rounded-lg', md: 'h-10 px-4 text-sm gap-2 rounded-xl', lg: 'h-12 px-5 text-[15px] gap-2 rounded-xl' }[
     size

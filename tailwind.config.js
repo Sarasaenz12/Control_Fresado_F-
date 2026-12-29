@@ -7,6 +7,7 @@ export default {
       colors: {
         brand: { DEFAULT: v('brand'), 600: v('brand-600'), 700: v('brand-700'), 50: v('brand-50'), 100: v('brand-100') },
         accent: { DEFAULT: v('accent'), 600: v('accent-600'), 100: v('accent-100') },
+        on: v('on'),
         canvas: v('canvas'),
         surface: v('surface'),
         line: v('line'),
@@ -21,7 +22,7 @@ export default {
       screens: { touch: { raw: '(pointer: coarse)' } },
       fontFamily: { sans: ['var(--font)', 'system-ui', 'sans-serif'] },
       borderRadius: { xl: '14px', '2xl': '18px' },
-      boxShadow: { card: '0 1px 2px rgb(24 27 35 / 0.04), 0 1px 1px rgb(24 27 35 / 0.03)', pop: '0 12px 32px -8px rgb(24 27 35 / 0.18)' },
+      boxShadow: { card: '0 1px 2px rgb(0 0 0 / 0.2)', pop: '0 12px 32px -8px rgb(0 0 0 / 0.6)' },
     },
   },
   plugins: [],

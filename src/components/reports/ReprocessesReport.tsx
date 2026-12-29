@@ -32,7 +32,7 @@ export function ReprocessesReport({ f }: { f: Filters }) {
           />
         }
       >
-        <SimpleChart data={data} type={dim === 'fecha' ? 'line' : 'hbar'} valueName="Reprocesos" color="#AA7838" />
+        <SimpleChart data={data} type={dim === 'fecha' ? 'line' : 'hbar'} valueName="Reprocesos" color="#F08A5D" />
       </ChartCard>
       <DataCard headers={['Grupo', 'Reprocesos']} rows={data.map((d) => [d.label, d.value])} />
     </>

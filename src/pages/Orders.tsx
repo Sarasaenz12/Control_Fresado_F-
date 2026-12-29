@@ -95,7 +95,7 @@ function OrdersLocalPage() {
           <SearchInput value={f.q} onChange={(q) => set({ q })} placeholder="N.º de orden, paciente, doctor o disco (ZR-00125)…" className="flex-1" />
           <div className="flex gap-2">
             <Button icon={SlidersHorizontal} onClick={() => setShowFilters(!showFilters)} className={cx(activeCount > 0 && 'border-brand text-brand')}>
-              Filtros{activeCount > 0 && <span className="rounded-full bg-brand px-1.5 text-[10px] text-white">{activeCount}</span>}
+              Filtros{activeCount > 0 && <span className="rounded-full bg-brand px-1.5 text-[10px] text-on">{activeCount}</span>}
             </Button>
             {(activeCount > 0 || f.q) && (
               <Button

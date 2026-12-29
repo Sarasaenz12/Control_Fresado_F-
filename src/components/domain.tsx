@@ -36,7 +36,7 @@ export function DiscNumber({ d, className }: { d: Disc; className?: string }) {
 import { clientName, clientOf, nm, patientName, procName } from '../domain/names'
 export { clientName, clientOf, nm, patientName, procName }
 
-const MAT_COLOR: Record<string, string> = { zr: '#6D5DE8', pmma: '#9DBB2A', cera: '#E3B23C', cocr: '#7C8B90' }
+const MAT_COLOR: Record<string, string> = { zr: '#4CB8FF', pmma: '#9DBB2A', cera: '#D49E2E', cocr: '#9AA5AA' }
 export const matColor = (m: string) => MAT_COLOR[m] ?? brand.chart[3]
 
 export function DiscChip({ s, id, qty, onClick }: { s: AppState; id: string; qty?: number; onClick?: () => void }) {
@@ -123,7 +123,7 @@ export function OrderPaper({
   if (rawLines) order = { ...order, lines: [] }
   const client = clientOf(s, order?.client)
   return (
-    <div className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-lg border border-line bg-white shadow-card">
+    <div className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-lg border border-line paper shadow-card">
       <div className="flex items-center justify-between border-b border-line bg-canvas/70 px-3 py-1.5 text-[11px] text-ink-3">
         <span className="flex items-center gap-1.5">
           {/\.(jpg|jpeg|png)$/i.test(fileName) ? <ImageIcon className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
@@ -215,14 +215,14 @@ export function Logo({ compact, light }: { compact?: boolean; light?: boolean })
     <div className="flex items-center gap-2.5">
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand">
         <svg viewBox="0 0 64 64" className="h-6 w-6">
-          <path d="M18 20l14 26 14-26" fill="none" stroke={brand.accentHex} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M18 20l14 26 14-26" fill="none" stroke="rgb(var(--on))" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
       {!compact && (
         <div className="leading-none">
           <div className={cx('text-[17px] font-bold tracking-[0.08em]', light ? 'text-white' : 'text-ink')}>
             {brand.name}
-            <span className="text-accent-600">.</span>
+            <span className="text-brand">.</span>
           </div>
           <div className={cx('mt-0.5 text-[10px] font-medium', light ? 'text-white/60' : 'text-ink-3')}>{brand.product}</div>
         </div>

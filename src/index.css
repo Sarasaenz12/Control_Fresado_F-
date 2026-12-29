@@ -2,35 +2,74 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== Identidad visual provisional de VANTIA =====
-   Para aplicar la marca oficial basta con cambiar estas variables (RGB sin comas)
-   y los textos/logo en src/theme/brand.ts */
-:root {
+/* ===== Identidad de VANTIA: negro, dorado y azul, la misma del catálogo =====
+   Todos los colores del aplicativo salen de aquí (RGB sin comas); los de las gráficas, de src/theme/brand.ts.
+   En papel se usan los claros: lo que se imprime y la vista de un documento (`.paper`). */
+:root,
+.paper {
   --font: 'Plus Jakarta Sans';
-  --brand: 42 46 58; /* grafito */
-  --brand-600: 33 36 46;
-  --brand-700: 24 27 35;
-  --brand-50: 244 243 252;
-  --brand-100: 232 229 250;
-  --accent: 99 82 230; /* violeta (oscurecido lo justo para contraste AA 4,5:1 sobre blanco, #47) */
-  --accent-600: 88 72 214;
-  --accent-100: 238 235 254;
+  --brand: 140 98 18; /* dorado oscurecido para leerse sobre blanco */
+  --brand-600: 122 85 14;
+  --brand-700: 104 72 12;
+  --brand-50: 251 246 235;
+  --brand-100: 245 234 210;
+  --accent: 0 104 171;
+  --accent-600: 0 92 152;
+  --accent-100: 226 242 253;
+  --on: 255 255 255; /* texto sobre un fondo dorado, azul o rojo */
   --canvas: 244 244 246;
   --surface: 255 255 255;
-  --line: 230 231 236;
-  --ink: 26 28 35;
-  --ink-2: 88 91 104;
-  --ink-3: 107 110 123; /* texto secundario: mismo tono, oscurecido para AA 4,5:1 sobre canvas (#47) */
-  --ok: 40 120 110; /* ok, warn y bad: mismo tono, AA 4,5:1 sobre su fondo (#47) */
-  --ok-bg: 231 244 242;
-  --warn: 143 101 47;
-  --warn-bg: 249 241 230;
-  --bad: 174 74 103;
-  --bad-bg: 249 236 241;
-  --info: 88 101 181;
-  --info-bg: 238 240 250;
-  --mute: 100 104 118;
-  --mute-bg: 239 239 243;
+  --line: 226 226 232;
+  --ink: 8 8 10;
+  --ink-2: 74 74 84;
+  --ink-3: 100 100 110;
+  --ok: 28 112 82;
+  --ok-bg: 230 245 238;
+  --warn: 150 82 20;
+  --warn-bg: 253 241 228;
+  --bad: 176 44 52;
+  --bad-bg: 252 235 236;
+  --info: 36 92 160;
+  --info-bg: 233 242 253;
+  --mute: 92 92 102;
+  --mute-bg: 238 238 242;
+}
+/* En pantalla, fondo negro. Cada color de texto cumple contraste AA (4,5:1) sobre su fondo. */
+@media screen {
+  :root {
+    color-scheme: dark;
+    --brand: 212 158 46;
+    --brand-600: 232 185 78;
+    --brand-700: 184 134 36;
+    --brand-50: 40 32 17;
+    --brand-100: 58 45 20;
+    --accent: 0 158 255;
+    --accent-600: 76 184 255;
+    --accent-100: 10 38 58;
+    --on: 8 8 10;
+    --canvas: 8 8 10;
+    --surface: 21 21 26;
+    --line: 58 50 34;
+    --ink: 255 255 255;
+    --ink-2: 204 204 212;
+    --ink-3: 169 169 178;
+    --ok: 84 205 160;
+    --ok-bg: 14 42 33;
+    --warn: 255 160 92;
+    --warn-bg: 54 32 16;
+    --bad: 255 125 125;
+    --bad-bg: 58 21 25;
+    --info: 140 190 255;
+    --info-bg: 18 34 56;
+    --mute: 176 176 186;
+    --mute-bg: 38 38 45;
+  }
+  .paper {
+    color-scheme: light;
+  }
+}
+.paper {
+  @apply bg-surface text-ink;
 }
 
 html,

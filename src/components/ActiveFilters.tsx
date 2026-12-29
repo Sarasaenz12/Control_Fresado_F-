@@ -8,7 +8,7 @@ export type ActiveFilter = readonly [key: string, label: string, value: string]
 export function FiltersButton({ open, onToggle, count, className }: { open: boolean; onToggle: () => void; count: number; className?: string }) {
   return (
     <Button icon={SlidersHorizontal} onClick={onToggle} aria-expanded={open} className={cx('shrink-0', className, count > 0 && 'border-brand text-brand')}>
-      Filtros{count > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] text-white">{count}</span>}
+      Filtros{count > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] text-on">{count}</span>}
     </Button>
   )
 }
