@@ -221,7 +221,7 @@ describe('NewProductFromApi', () => {
     const { user } = renderWithQueries(<NewProductFromApi />)
     // Las preguntas al cliente siguen a la categoría mientras el producto es nuevo.
     await user.selectOptions(screen.getByLabelText(/^Categoría/), 'PROVISIONAL')
-    expect(screen.getByLabelText(/^Qué se le pregunta al cliente/)).toHaveValue('TOOTH')
+    expect(screen.getByLabelText(/^Qué se le pregunta al cliente/)).toHaveValue('PROVISIONAL')
     await user.selectOptions(screen.getByLabelText(/^Qué se le pregunta al cliente/), 'PER_TOOTH')
     await user.type(screen.getByLabelText('Material'), 'PMMA')
     await user.selectOptions(screen.getByLabelText(/Nivel estético/), '★★★')
