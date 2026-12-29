@@ -71,8 +71,8 @@ describe('el pedido completo', () => {
   })
 
   it('el laboratorio sabe si espera el modelo o los STL', () => {
-    expect(body({ caseMethod: 'PHYSICAL' }).observations).toBe('Caso: envía el modelo físico.')
-    expect(body({ caseMethod: 'DIGITAL' }, ['foto.jpg']).observations).toBe('Caso: envía los archivos STL después.')
-    expect(body({ caseMethod: 'DIGITAL' }, ['superior.stl']).observations).toBeNull()
+    expect(body({ caseMethod: 'PHYSICAL' }).pendingCase).toBe('MODEL')
+    expect(body({ caseMethod: 'DIGITAL' }, ['foto.jpg']).pendingCase).toBe('SCANS')
+    expect(body({ caseMethod: 'DIGITAL' }, ['superior.stl']).pendingCase).toBeNull()
   })
 })

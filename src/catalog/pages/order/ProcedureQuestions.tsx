@@ -20,7 +20,7 @@ export function ProcedureQuestions(props: QuestionsProps) {
   const when = (topic: Topic, question: ReactNode) => asks(props.product, topic) && question
   return (
     <>
-      {when('requirements', <Requirements />)}
+      {when('requirements', <Requirements quoteOnly={props.product.quoteOnly} />)}
       {when('teeth', <Teeth {...props} />)}
       {when('mounting', <MountingQuestion {...props} />)}
       {when('supports', matchingSupport(props.product, props.extras) && <Supports {...props} />)}
@@ -77,7 +77,7 @@ function Supports({ product, answers, extras, problems, onChange }: QuestionsPro
   return (
     <Question
       title="¿Necesitas apoyos adicionales?"
-      help={material ? `Van en el mismo material: ${material.toLowerCase()}.` : undefined}
+      help={`Se cobran por unidad${material ? ` y van en el mismo material: ${material === 'PMMA' ? material : material.toLowerCase()}` : ''}.`}
       error={problems.wantsSupports ?? problems.supportQuantity ?? problems.supportTeeth}
     >
       <Choices label="Apoyos adicionales" options={YES_NO} value={answers.wantsSupports} onChange={(wantsSupports) => onChange({ wantsSupports })} />
@@ -156,7 +156,7 @@ function Anodizing({ answers, problems, onChange }: QuestionsProps) {
   )
 }
 
-function Requirements() {
+function Requirements({ quoteOnly }: { quoteOnly?: boolean }) {
   return (
     <section className="box question">
       <h2>Qué debes llevar a VANTIA</h2>
@@ -166,13 +166,19 @@ function Requirements() {
         <li>Registro de mordida</li>
         <li>Información de los implantes</li>
       </ul>
+      {quoteOnly && <p className="help">Su valor depende del caso: no se suma ahora y VANTIA te envía la cotización.</p>}
     </section>
   )
 }
 
-function Quantity({ answers, problems, onChange }: QuestionsProps) {
+function Quantity({ product, answers, problems, onChange }: QuestionsProps) {
+  const scan = product.questions === 'MODEL_SCAN'
   return (
-    <Question title="¿Cuántos necesitas?" error={problems.quantity}>
+    <Question
+      title={scan ? '¿Cuántos modelos vas a enviar?' : '¿Cuántos necesitas?'}
+      help={scan ? 'Los llevas o los envías a VANTIA para escanearlos.' : undefined}
+      error={problems.quantity}
+    >
       <Stepper label="Cantidad" value={answers.quantity} onChange={(quantity) => onChange({ quantity })} />
     </Question>
   )
@@ -194,7 +200,11 @@ function Notes({ answers, onChange }: QuestionsProps) {
 
 function PreferredDate({ answers, problems, onChange }: QuestionsProps) {
   return (
-    <Question title="¿Qué día te interesa?" help="El escaneo se hace en el consultorio. VANTIA te confirma si ese día está disponible." error={problems.date}>
+    <Question
+      title="¿Qué día te interesa?"
+      help="El escaneo se hace en el consultorio. VANTIA se comunica contigo para coordinarlo, según disponibilidad."
+      error={problems.date}
+    >
       <input type="datetime-local" aria-label="Día y hora" value={answers.date} onChange={(e) => onChange({ date: e.target.value })} />
     </Question>
   )

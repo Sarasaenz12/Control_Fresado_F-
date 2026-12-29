@@ -11,6 +11,8 @@ export interface SentOrder {
   /** Pesos, con el recargo Prime. */
   total: number
   mayChange: boolean
+  /** Qué debe hacer o esperar ahora. */
+  nextSteps: string[]
 }
 
 /** Cómo hablar con VANTIA y a dónde transferirle. Lo escribe Camila; nulo = todavía no. */

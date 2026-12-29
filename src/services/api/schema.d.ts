@@ -5741,6 +5741,8 @@ export interface operations {
                     /** @enum {string} */
                     priority: "NORMAL" | "PRIME";
                     observations: string | null;
+                    /** @enum {string|null} */
+                    pendingCase: "MODEL" | "SCANS" | null;
                     /** @enum {string} */
                     paymentMethod: "TRANSFER" | "CASH";
                     patient: {
