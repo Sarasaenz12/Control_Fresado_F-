@@ -1,12 +1,13 @@
 // ===== Abonos: consultas al servidor =====
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import type { CollectionApi, PaymentApi, PaymentBody } from '../../domain/paymentsApi'
+import type { ClientReceiptApi, CollectionApi, PaymentApi, PaymentBody } from '../../domain/paymentsApi'
 import { orderKeys, type OrderList, type OrderListParams } from './orders'
 
 /** Bajo `['orders']`: un cambio de precio o un abono mueve el saldo, la ficha y las listas a la vez. */
 export const paymentKeys = {
   order: (orderId: string) => [...orderKeys.all, 'payments', orderId] as const,
+  receipts: (orderId: string) => [...orderKeys.all, 'client-receipts', orderId] as const,
   counts: () => [...orderKeys.all, 'list', 'payment-counts'] as const,
   collection: (group: CollectionApi, params: OrderListParams) => [...orderKeys.all, 'list', 'payments', group, params] as const,
 }
@@ -56,6 +57,23 @@ export async function savePayment({ orderId, body, file }: { orderId: string; bo
   }
 }
 
+const receiptIds = (orderId: string, receiptId: string) => ({ path: { orderId, receiptId } })
+
+export const fetchClientReceipts = (orderId: string): Promise<ClientReceiptApi[]> =>
+  api.unwrap<ClientReceiptApi[]>(api.client.GET('/api/orders/{orderId}/client-receipts', { params: ids(orderId) } as never) as never)
+
+export const downloadClientReceipt = (orderId: string, receiptId: string): Promise<Blob> =>
+  api.unwrap<Blob>(
+    api.client.GET('/api/orders/{orderId}/client-receipts/{receiptId}/file', { params: receiptIds(orderId, receiptId), parseAs: 'blob' } as never) as never,
+  )
+
+export const rejectClientReceipt = ({ orderId, receiptId, reason }: { orderId: string; receiptId: string; reason: string }): Promise<ClientReceiptApi> =>
+  api.unwrap<ClientReceiptApi>(
+    api.client.POST('/api/orders/{orderId}/client-receipts/{receiptId}/reject', { params: receiptIds(orderId, receiptId), body: { reason } } as never) as never,
+  )
+
+export const useClientReceiptsQuery = (orderId: string) => useQuery({ queryKey: paymentKeys.receipts(orderId), queryFn: () => fetchClientReceipts(orderId) })
+
 export const usePaymentsQuery = (orderId: string) => useQuery({ queryKey: paymentKeys.order(orderId), queryFn: () => fetchPayments(orderId) })
 
 export const usePaymentCountsQuery = () => useQuery({ queryKey: paymentKeys.counts(), queryFn: fetchPaymentCounts })
@@ -72,3 +90,4 @@ function usePaymentMutation<V, R>(mutationFn: (v: V) => Promise<R>) {
 export const useSavePayment = () => usePaymentMutation(savePayment)
 export const useVoidPayment = () => usePaymentMutation(voidPayment)
 export const useUploadReceipt = () => usePaymentMutation(uploadReceipt)
+export const useRejectClientReceipt = () => usePaymentMutation(rejectClientReceipt)

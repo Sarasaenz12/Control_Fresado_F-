@@ -60,6 +60,10 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **«Mis pedidos»** (`pages/my-orders/`, reglas en `domain/myOrders.ts`): todas las órdenes unidas a su ficha, también las del
   formulario. Muestra en qué va la orden y cada trabajo, lo que falta o por qué se canceló, los pagos, lo que debe con la llave y
   el QR, y la última factura en PDF. Hay que haber confirmado el correo.
+- **Una cotización** se acepta o no desde el trabajo, por el valor que se ve; si VANTIA lo cambió, avisa y no responde. No
+  aceptarla se confirma, porque ese trabajo no se hace; si ya se empezó, solo se puede aceptar.
+- **El comprobante de pago** (`ReceiptBox`, `domain/receipts.ts`) no descuenta nada: queda en revisión hasta que Leidy o Camila
+  anotan el abono, o dice por qué no sirvió.
 - **Los archivos que faltaron** se suben desde la orden y suben apenas se eligen; de una cancelada ya no.
 - **Lo que no se sabe no se inventa**: si solo el formulario dice que pagó una parte, no se muestra un saldo.
 - **El carrito vive en el aparato** hasta enviarlo (`cart/`): lo elegido en `localStorage` y los archivos en la base de datos del

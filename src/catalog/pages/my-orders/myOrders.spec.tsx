@@ -52,6 +52,7 @@ const makeOrder = (over: Partial<MyOrder> = {}): MyOrder => ({
   paid: 50000,
   toReturn: 0,
   payments: [{ id: 'p1', amount: 50000, paidOn: '2026-12-28', method: 'TRANSFER' }],
+  receipts: [],
   patient: { name: 'Paciente Demo', identification: null },
   observations: null,
   files: [],
@@ -64,12 +65,14 @@ let signedIn: boolean
 let verified: boolean
 let failing: boolean
 let broken: string[]
+let answers: unknown[]
 beforeEach(() => {
   orders = [makeOrder()]
   signedIn = true
   verified = true
   failing = false
   broken = []
+  answers = []
   saved.mockClear()
   localStorage.clear()
   vi.stubGlobal('XMLHttpRequest', FakeUpload)
@@ -82,12 +85,17 @@ class FakeUpload {
   responseText = '{}'
   withCredentials = false
   onload = () => undefined
-  open = () => undefined
+  private url = ''
+  open(_method: string, url: string) {
+    this.url = url
+  }
   setRequestHeader = () => undefined
   send(form: FormData) {
     const { name } = form.get('file') as File
     this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 })
     if (broken.includes(name)) this.status = 500
+    else if (this.url.endsWith('/me/orders/o1/receipts'))
+      orders = orders.map((o) => ({ ...o, receipts: [...o.receipts, { id: name, name, sentAt: '2026-12-29T15:00:00.000Z', rejection: null }] }))
     else orders = orders.map((o) => ({ ...o, files: [...o.files, { id: name, position: o.files.length + 1, name }] }))
     setTimeout(this.onload)
   }
@@ -106,6 +114,14 @@ async function server(input: RequestInfo | URL, init?: RequestInit) {
   if (path === 'me/orders') {
     const offset = Number(url.searchParams.get('offset'))
     return json(200, { items: orders.slice(offset, offset + 2), total: orders.length })
+  }
+  if (path === 'me/orders/o1/works/w1/quote') {
+    const body = JSON.parse(await req.text())
+    answers.push(body)
+    if (orders[0].works[0].quote?.amount !== body.amount)
+      return json(409, { status: 409, code: 'QUOTE_CHANGED', message: 'VANTIA cambió el valor de la cotización.' })
+    orders = [makeOrder({ works: [{ ...work, quote: null, rejected: body.answer === 'REJECTED' }] })]
+    return new Response(null, { status: 204 })
   }
   if (path.endsWith('/invoice')) return new Response('%PDF', { headers: { 'content-type': 'application/pdf' } })
   const order = orders.find((o) => path === `me/orders/${o.id}`)
@@ -266,6 +282,76 @@ describe('un pedido', () => {
     expect(await screen.findByText('boca.stl')).toBeInTheDocument()
     const problems = screen.getAllByRole('alert').map((e) => e.textContent)
     expect(problems.join(' ')).toMatch(/«vacio.stl» está vacío.*«roto.stl» no subió/)
+  })
+
+  describe('una cotización', () => {
+    const quoted = { ...work, state: 'RECEIVED' as const, amount: null, quote: { amount: 130000 } }
+
+    it('se acepta por el valor que se ve', async () => {
+      orders = [makeOrder({ works: [quoted] })]
+      const user = open('#/mis-pedidos/o1')
+      await user.click(await screen.findByRole('button', { name: 'Acepto el valor' }))
+      await vi.waitFor(() => expect(screen.queryByText(/lo cotizó/)).not.toBeInTheDocument())
+      expect(answers).toEqual([{ answer: 'ACCEPTED', amount: 130000 }])
+    })
+
+    it('no aceptarla se confirma antes', async () => {
+      orders = [makeOrder({ works: [quoted] })]
+      const user = open('#/mis-pedidos/o1')
+      await user.click(await screen.findByRole('button', { name: 'No lo acepto' }))
+      await user.click(screen.getByRole('button', { name: 'Volver' }))
+      await user.click(screen.getByRole('button', { name: 'No lo acepto' }))
+      expect(answers).toEqual([])
+      await user.click(screen.getByRole('button', { name: 'Sí, no lo hagan' }))
+      expect(await screen.findByText('No se cobra')).toBeInTheDocument()
+      expect(answers).toEqual([{ answer: 'REJECTED', amount: 130000 }])
+    })
+
+    it('si VANTIA cambió el valor, lo dice', async () => {
+      orders = [makeOrder({ works: [quoted] })]
+      const user = open('#/mis-pedidos/o1')
+      const accept = await screen.findByRole('button', { name: 'Acepto el valor' })
+      orders = [makeOrder({ works: [{ ...quoted, quote: { amount: 150000 } }] })]
+      await user.click(accept)
+      expect(await screen.findByRole('alert')).toHaveTextContent('VANTIA cambió el valor')
+    })
+
+    it('de un trabajo empezado solo se puede aceptar', async () => {
+      orders = [makeOrder({ works: [{ ...quoted, state: 'READY' }] })]
+      open('#/mis-pedidos/o1')
+      await screen.findByRole('button', { name: 'Acepto el valor' })
+      expect(screen.queryByRole('button', { name: 'No lo acepto' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('el comprobante', () => {
+    const upload = async (user: ReturnType<typeof userEvent.setup>, file: File) =>
+      user.upload(await screen.findByLabelText('Subir comprobante', { selector: 'input' }), file)
+
+    it('se sube y queda en revisión', async () => {
+      const user = open('#/mis-pedidos/o1')
+      await upload(user, new File(['a'], 'pago.png', { type: 'image/png' }))
+      expect(await screen.findByText(/VANTIA lo está revisando/)).toBeInTheDocument()
+      expect(screen.getByText('pago.png')).toBeInTheDocument()
+    })
+
+    it('dice por qué no sirve uno, antes o después de enviarlo', async () => {
+      orders = [makeOrder({ receipts: [{ id: 'r1', name: 'viejo.png', sentAt: '2026-12-29T15:00:00.000Z', rejection: 'No se lee' }] })]
+      broken = ['roto.png']
+      const user = open('#/mis-pedidos/o1')
+      expect(await screen.findByText('No lo pudimos usar: No se lee')).toBeInTheDocument()
+      await upload(user, new File([], 'vacio.png', { type: 'image/png' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('está vacío')
+      await upload(user, new File(['a'], 'roto.png', { type: 'image/png' }))
+      await vi.waitFor(() => expect(screen.getByRole('alert')).not.toHaveTextContent('está vacío'))
+    })
+
+    it('no se pide cuando ya está pagado', async () => {
+      orders = [makeOrder({ paymentStatus: 'PAID', due: 0 })]
+      open('#/mis-pedidos/o1')
+      await screen.findByText('No debes nada')
+      expect(screen.queryByText('Comprobante de pago')).not.toBeInTheDocument()
+    })
   })
 
   it('descarga la factura, y avisa si no pudo', async () => {

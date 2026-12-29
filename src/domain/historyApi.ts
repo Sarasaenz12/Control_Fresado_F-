@@ -68,6 +68,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_PAYMENT_RECORDED: 'Abono anotado',
   ORDER_PAYMENT_VOIDED: 'Abono anulado',
   ORDER_PAYMENT_RECEIPT_SET: 'Comprobante del abono subido',
+  ORDER_RECEIPT_SENT: 'El cliente subió un comprobante',
+  ORDER_RECEIPT_REJECTED: 'El comprobante del cliente no sirvió',
   ORDER_REQUEST_UPDATED: 'Paciente, pago u observaciones cambiados',
   ORDER_FILE_ADDED: 'Archivo subido a la orden',
   ORDER_FILE_REMOVED: 'Archivo quitado de la orden',
@@ -240,9 +242,11 @@ function withProduct(s: Snapshot): Snapshot {
 }
 
 /** «Aceptada por el cliente ($900.000)», el valor solo, o que todavía no tiene. */
-function quoteText({ quote, answer }: NonNullable<Snapshot>): string {
+function quoteText({ quote, answer, origin }: NonNullable<Snapshot>): string {
   const value = typeof quote === 'number' ? formatPrice(quote) : 'Sin valor'
-  return answer ? `${QUOTE_ANSWER_LABEL[answer as QuoteAnswerApi]} (${value})` : value
+  if (!answer) return value
+  const by = origin === 'CATALOG' ? ' desde el catálogo' : ''
+  return `${QUOTE_ANSWER_LABEL[answer as QuoteAnswerApi]}${by} (${value})`
 }
 
 /** «$150.000 · Transferencia · 26 dic 2026 · Nequi». */
@@ -335,7 +339,7 @@ const PLAIN_FIELD: Record<string, { label: string; read: (v: unknown, refs: Audi
   paymentStatus: { label: 'pago', read: (v) => PAYMENT_LABEL[v as PaymentStatusApi] ?? v },
   // Una referencia se crea con cuatro códigos (material, marca, tipo y color): su nombre los dice todos.
   materialId: { label: 'referencia', read: (_, r) => r.reference ?? r.missing },
-  origin: { label: 'de dónde llegó', read: (v) => (v === 'CATALOG' ? 'Pedido del catálogo' : v) },
+  origin: { label: 'de dónde llegó', read: (v) => (v === 'CATALOG' ? 'Del catálogo' : v) },
   number: { label: 'número', read: (v) => v },
   name: { label: 'nombre', read: (v) => v },
   phone: { label: 'celular', read: (v) => v },

@@ -1442,7 +1442,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Órdenes por cobrar (`OWED`), por estado o por devolver (`REFUND`), con los filtros de GET /api/orders */
+        /** Órdenes por cobrar (`OWED`), por estado, por devolver (`REFUND`) o con comprobantes por revisar (`TO_REVIEW`), con los filtros de GET /api/orders */
         get: operations["PaymentsController_collection"];
         put?: never;
         post?: never;
@@ -1499,6 +1499,57 @@ export interface paths {
         /** Sube o reemplaza el comprobante (PDF/PNG/JPEG), campo «file» */
         put: operations["PaymentsController_attachReceipt"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{orderId}/client-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comprobantes que subió el cliente, también los ya revisados */
+        get: operations["ReceiptsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{orderId}/client-receipts/{receiptId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Archivo de un comprobante en espera o rechazado */
+        get: operations["ReceiptsController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{orderId}/client-receipts/{receiptId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** No sirve, con el motivo que lee el cliente. Si sirve, se anota su abono */
+        post: operations["ReceiptsController_reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1980,6 +2031,40 @@ export interface paths {
         get: operations["MyOrdersController_invoice"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/me/orders/{orderId}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sube el comprobante de un pago (PDF/PNG/JPEG), campo «file»; VANTIA lo revisa y anota el abono */
+        post: operations["MyOrdersController_sendReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/me/orders/{orderId}/works/{workId}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acepta o no la cotización de un trabajo, por el valor que vio */
+        post: operations["MyOrdersController_answerQuote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4801,7 +4886,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                group: "OWED" | "PENDING" | "PARTIAL" | "PAID" | "REFUND";
+                group: "OWED" | "PENDING" | "PARTIAL" | "PAID" | "REFUND" | "TO_REVIEW";
             };
             cookie?: never;
         };
@@ -4851,6 +4936,8 @@ export interface operations {
                     /** @enum {string} */
                     method: "CASH" | "TRANSFER" | "CARD" | "OTHER";
                     reference?: string;
+                    /** Format: uuid */
+                    clientReceiptId?: string;
                 };
             };
         };
@@ -4924,6 +5011,71 @@ export interface operations {
                 "multipart/form-data": {
                     /** Format: binary */
                     file?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReceiptsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReceiptsController_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReceiptsController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
                 };
             };
         };
@@ -5632,6 +5784,60 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MyOrdersController_sendReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MyOrdersController_answerQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                workId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    answer: "ACCEPTED" | "REJECTED";
+                    amount: number;
+                };
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

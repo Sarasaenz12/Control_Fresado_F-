@@ -1,8 +1,28 @@
 import { useState } from 'react'
 import { CASE_ACCEPT } from '../domain/caseFiles'
 
-/** Donde se sueltan o se eligen los archivos del caso. `rejected` dice por qué alguno no sirve. */
-export function FileDrop({ rejected, disabled, onFiles }: { rejected: string[]; disabled?: boolean; onFiles: (files: File[]) => void }) {
+interface FileDropProps {
+  /** Por qué alguno no sirve. */
+  rejected: string[]
+  disabled?: boolean
+  onFiles: (files: File[]) => void
+  /** Si no se dicen, son los archivos del caso. */
+  title?: string
+  hint?: string
+  accept?: string
+  multiple?: boolean
+}
+
+/** Donde se sueltan o se eligen archivos. */
+export function FileDrop({
+  rejected,
+  disabled,
+  onFiles,
+  title = 'Elegir archivos',
+  hint = 'STL, PLY, OBJ, ZIP, PDF o fotos · hasta 100 MB cada uno',
+  accept = CASE_ACCEPT,
+  multiple = true,
+}: FileDropProps) {
   const [over, setOver] = useState(false)
   const take = (list: FileList | null) => {
     if (!disabled && list?.length) onFiles([...list])
@@ -22,14 +42,14 @@ export function FileDrop({ rejected, disabled, onFiles }: { rejected: string[]; 
           take(e.dataTransfer.files)
         }}
       >
-        <strong>Elegir archivos</strong>
-        <span>STL, PLY, OBJ, ZIP, PDF o fotos · hasta 100 MB cada uno</span>
+        <strong>{title}</strong>
+        <span>{hint}</span>
         <input
           type="file"
-          multiple
+          multiple={multiple}
           disabled={disabled}
-          accept={CASE_ACCEPT}
-          aria-label="Elegir archivos"
+          accept={accept}
+          aria-label={title}
           onChange={(e) => {
             take(e.target.files)
             // Para poder elegir otra vez el mismo archivo después de quitarlo.
