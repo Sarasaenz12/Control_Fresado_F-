@@ -1,8 +1,7 @@
 // ===== Lo que se le envía a VANTIA (puro) =====
 import type { WorkAnswers } from '../../shared/questions'
 import { shadeLabel } from '../../shared/shades'
-import { needsCase, needsPatientId, type Cart, type CaseMethod, type OrderLine } from './cart'
-import { isScan } from './caseFiles'
+import { needsCase, needsPatientId, type Cart, type OrderLine } from './cart'
 import type { CatalogProduct } from './products'
 import { answersOf, asks, chargesOf, extrasOf, type Answers, type Extras } from './questions'
 
@@ -30,13 +29,7 @@ export function itemsOf(product: CatalogProduct, a: Answers, extras: Extras): Or
   })
 }
 
-/** Lo que falta para tener el caso: el servidor se lo recuerda al cliente y se lo dice al laboratorio. */
-function pendingCase(method: CaseMethod | null, fileNames: string[]): 'MODEL' | 'SCANS' | null {
-  if (method === 'PHYSICAL') return 'MODEL'
-  return method === 'DIGITAL' && !fileNames.some(isScan) ? 'SCANS' : null
-}
-
-export function orderBody(cart: Cart, lines: OrderLine[], products: CatalogProduct[], fileNames: string[], requestKey: string) {
+export function orderBody(cart: Cart, lines: OrderLine[], products: CatalogProduct[], requestKey: string) {
   const { details } = cart
   const extras = extrasOf(products)
   return {
@@ -45,7 +38,8 @@ export function orderBody(cart: Cart, lines: OrderLine[], products: CatalogProdu
     priority: details.priority!,
     paymentMethod: details.paymentMethod!,
     observations: details.observations.trim() || null,
-    pendingCase: needsCase(lines) ? pendingCase(cart.caseMethod, fileNames) : null,
+    // El modelo físico llega aparte: el servidor se lo recuerda al cliente y se lo dice al laboratorio.
+    pendingCase: needsCase(lines) && cart.caseMethod === 'PHYSICAL' ? ('MODEL' as const) : null,
     patient: {
       name: details.patientName.trim(),
       // Si quitó el escaneo al paciente, su identificación ya no hace falta y no se envía.

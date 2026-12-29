@@ -9,7 +9,7 @@ import { Question } from './Question'
 
 /** Lo primero del pedido: para qué paciente es. */
 export function PatientPage({ lines }: { lines: OrderLine[] }) {
-  const { cart, setDetails } = useCart()
+  const { cart, hasScans, setDetails } = useCart()
   const { details } = cart
   const [submitted, setSubmitted] = useState(false)
   const questions = useRef<HTMLDivElement>(null)
@@ -22,7 +22,7 @@ export function PatientPage({ lines }: { lines: OrderLine[] }) {
   }, [submitted])
 
   const next = () => {
-    if (Object.keys(problems).length === 0) return go(stepPath(stepAfter({ page: 'patient' }, cart, lines)))
+    if (Object.keys(problems).length === 0) return go(stepPath(stepAfter({ page: 'patient' }, cart, lines, hasScans)))
     setSubmitted(false)
     requestAnimationFrame(() => setSubmitted(true))
   }

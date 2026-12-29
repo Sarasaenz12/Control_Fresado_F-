@@ -279,7 +279,7 @@ describe('las preguntas', () => {
     await title('¿Qué nos vas a enviar?')
     await press(user, /^Archivos STL/)
     await press(user, 'Continuar')
-    expect(screen.getByText(/Todavía no has subido ningún STL/)).toBeInTheDocument()
+    expect(screen.getByText('Sube al menos un archivo STL para continuar.')).toBeInTheDocument()
     const input = screen.getByLabelText('Elegir archivos', { selector: 'input' })
     await user.upload(input, [new File(['solid'], 'superior.stl')])
     await user.upload(input, [new File(['solid'], 'inferior.stl')])
@@ -411,9 +411,9 @@ describe('las preguntas', () => {
     await press(user, 'Continuar')
     await title('¿Qué nos vas a enviar?')
     await press(user, 'Continuar')
-    expect(screen.getByText('Elige una de las dos.')).toBeInTheDocument()
+    expect(screen.getByText('Elige una opción.')).toBeInTheDocument()
     await press(user, /^Archivos STL/)
-    expect(screen.queryByText('Elige una de las dos.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Elige una opción.')).not.toBeInTheDocument()
 
     const zone = screen.getByText('Elegir archivos', { selector: 'strong' }).closest('label')!
     fireEvent.dragOver(zone)
@@ -425,10 +425,14 @@ describe('las preguntas', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('«programa.exe» no se puede subir')
     expect(box.items.map((i) => i.file.name)).toEqual(['foto.jpg'])
 
-    // Una foto no es un escaneo: avisa, y la segunda vez deja seguir.
+    // Una foto no es un escaneo: sin un STL no se sigue.
     await press(user, 'Continuar')
-    expect(screen.getByText(/Todavía no has subido ningún STL/)).toBeInTheDocument()
-    await press(user, 'Continuar sin los STL')
+    expect(screen.getByText('Sube al menos un archivo STL para continuar.')).toBeInTheDocument()
+    await press(user, 'Continuar')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('¿Qué nos vas a enviar?')
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'superior.stl')] } })
+    await screen.findByText('superior.stl')
+    await press(user, 'Continuar')
     expect(await title('Ya casi terminas')).toBeInTheDocument()
   })
 
@@ -441,7 +445,7 @@ describe('las preguntas', () => {
     await press(user, /^Archivos STL/)
     goTo('#/pedido/resumen')
     await title('Revisa tu pedido')
-    expect(screen.getByText('Todavía no has subido archivos.')).toBeInTheDocument()
+    expect(screen.getByText('Falta subir tus archivos STL.')).toBeInTheDocument()
     // Todo está por cotizar: no hay suma que mostrar.
     expect(screen.getByText('A cotizar', { selector: 'strong' })).toBeInTheDocument()
     await press(user, 'Quitar Abutment Personalizado')

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
 import { FileDrop } from '../../components/FileDrop'
-import { stepAfter, type CaseMethod, type OrderLine } from '../../domain/cart'
-import { fileSize, isScan } from '../../domain/caseFiles'
+import { canSkipCase, caseProblem, stepAfter, type CaseMethod, type OrderLine } from '../../domain/cart'
+import { fileSize } from '../../domain/caseFiles'
 import { go, PATHS, stepPath } from '../../router'
 import { OrderFrame } from './OrderFrame'
 import { Choices, Question } from './Question'
@@ -11,25 +11,30 @@ const METHODS: { value: CaseMethod; label: string; detail: string }[] = [
   { value: 'DIGITAL', label: 'Archivos STL', detail: 'Los subes aquí' },
   { value: 'PHYSICAL', label: 'Modelo físico', detail: 'Lo llevas o lo envías a VANTIA' },
 ]
-const UPLOAD = {
+/** Solo si nada de lo que pide se fabrica desde un caso. */
+const SKIP: (typeof METHODS)[number] = { value: 'NONE', label: 'Ni STL ni modelo', detail: 'Este servicio no los necesita' }
+const PHOTOS = { title: 'Fotos o radiografías', help: 'Opcional: lo que nos ayude a planear el trabajo.' }
+const UPLOAD: Record<CaseMethod, { title: string; help: string }> = {
   DIGITAL: {
     title: 'Sube tus archivos STL',
-    help: 'Arcada superior, arcada inferior y registro de mordida. También puedes subir fotos. Si aún no los tienes, los subes después en «Mis pedidos».',
+    help: 'Arcada superior, arcada inferior y registro de mordida. También puedes subir fotos. Son obligatorios: tu caso pasa a producción apenas llega.',
   },
-  PHYSICAL: { title: 'Fotos o radiografías', help: 'Opcional: lo que nos ayude a planear el trabajo.' },
+  PHYSICAL: PHOTOS,
+  NONE: PHOTOS,
 }
 
 /** Cómo llega el caso: los archivos del escáner o el modelo físico. */
 export function CasePage({ lines }: { lines: OrderLine[] }) {
-  const { cart, files, setCaseMethod, addFiles, removeFile } = useCart()
+  const { cart, files, hasScans, setCaseMethod, addFiles, removeFile } = useCart()
   const [rejected, setRejected] = useState<string[]>([])
   const [warned, setWarned] = useState(false)
   const method = cart.caseMethod
   const last = lines.filter((l) => l.product).at(-1)
-  const withoutScans = method === 'DIGITAL' && !files.some(({ file }) => isScan(file.name))
+  const options = canSkipCase(lines) ? [...METHODS, SKIP] : METHODS
+  const problem = caseProblem(method, lines, hasScans)
   const next = () => {
-    if (!method || (withoutScans && !warned)) return setWarned(true)
-    go(stepPath(stepAfter({ page: 'case' }, cart, lines)))
+    if (problem) return setWarned(true)
+    go(stepPath(stepAfter({ page: 'case' }, cart, lines, hasScans)))
   }
   return (
     <OrderFrame
@@ -37,10 +42,10 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
       title="¿Qué nos vas a enviar?"
       back={last ? { href: PATHS.procedure(last.id), label: 'Anterior' } : { href: PATHS.cart, label: 'Carrito' }}
     >
-      <Question title="Elige cómo llega tu caso" error={warned && !method ? 'Elige una de las dos.' : undefined}>
+      <Question title="Elige cómo llega tu caso" error={warned && problem === 'METHOD' ? 'Elige una opción.' : undefined}>
         <Choices
           label="Cómo llega tu caso"
-          options={METHODS}
+          options={options}
           value={method}
           onChange={(m) => {
             setCaseMethod(m)
@@ -49,7 +54,11 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
         />
       </Question>
       {method && (
-        <Question title={UPLOAD[method].title} help={UPLOAD[method].help}>
+        <Question
+          title={UPLOAD[method].title}
+          help={UPLOAD[method].help}
+          error={warned && problem === 'SCANS' ? 'Sube al menos un archivo STL para continuar.' : undefined}
+        >
           <FileDrop rejected={rejected} onFiles={(chosen) => setRejected(addFiles(chosen))} />
           {files.length > 0 && (
             <ul className="files" aria-label="Archivos elegidos">
@@ -68,13 +77,8 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
         </Question>
       )}
       <div className="bottom">
-        {warned && withoutScans && (
-          <p className="notice" role="alert">
-            Todavía no has subido ningún STL. Puedes continuar y subirlos después en «Mis pedidos».
-          </p>
-        )}
         <button type="button" className="btn" onClick={next}>
-          {warned && withoutScans ? 'Continuar sin los STL' : 'Continuar'}
+          Continuar
         </button>
       </div>
     </OrderFrame>

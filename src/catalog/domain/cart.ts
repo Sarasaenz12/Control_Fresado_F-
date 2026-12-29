@@ -1,6 +1,6 @@
 // ===== El carrito: los procedimientos de un pedido, en qué va cada uno y cuánto suma (puro) =====
 import { EMPTY_DETAILS, findDetailProblems, findPatientProblems, PRIME_PERCENT, type OrderDetails, type Priority } from './details'
-import type { CatalogProduct } from './products'
+import type { CatalogProduct, ProductQuestions } from './products'
 import { chargesOf, EMPTY_ANSWERS, extrasOf, findProblems, type Answers } from './questions'
 
 export interface CartLine {
@@ -11,8 +11,8 @@ export interface CartLine {
   reviewed: boolean
 }
 
-/** Cómo llega el caso al laboratorio. */
-export type CaseMethod = 'DIGITAL' | 'PHYSICAL'
+/** Cómo llega el caso al laboratorio. `NONE`: ese servicio no parte de un caso. */
+export type CaseMethod = 'DIGITAL' | 'PHYSICAL' | 'NONE'
 
 export interface Cart {
   /** Correo de quien lo armó; nulo = todavía no ha entrado. */
@@ -56,8 +56,23 @@ export function orderLines(cart: Cart, products: CatalogProduct[]): OrderLine[] 
   })
 }
 
+const SCANNED_BY_VANTIA: ProductQuestions[] = ['MODEL_SCAN', 'PATIENT_SCAN']
 /** Un escáner no necesita archivos ni modelo aparte: lo coordina VANTIA. */
-export const needsCase = (lines: OrderLine[]) => lines.some(({ product }) => product && !['MODEL_SCAN', 'PATIENT_SCAN'].includes(product.questions))
+export const needsCase = (lines: OrderLine[]) => lines.some(({ product }) => product && !SCANNED_BY_VANTIA.includes(product.questions))
+
+/** Servicios que no se fabrican desde un caso (toma de color, asistencia, anodizado): pueden ir sin STL ni modelo. */
+export const canSkipCase = (lines: OrderLine[]) =>
+  lines.every(
+    ({ product }) =>
+      !product || SCANNED_BY_VANTIA.includes(product.questions) || (['SERVICE', 'TITANIUM'].includes(product.category) && product.questions !== 'ABUTMENT'),
+  )
+
+/** Lo que falta del caso. Los STL no se dejan para después: el pedido pasa a producción apenas llega. */
+export function caseProblem(method: CaseMethod | null, lines: OrderLine[], hasScans: boolean): 'METHOD' | 'SCANS' | null {
+  if (!needsCase(lines)) return null
+  if (!method || (method === 'NONE' && !canSkipCase(lines))) return 'METHOD'
+  return method === 'DIGITAL' && !hasScans ? 'SCANS' : null
+}
 
 /** El escaneo al paciente se agenda con su documento. */
 export const needsPatientId = (lines: OrderLine[]) => lines.some(({ product }) => product?.questions === 'PATIENT_SCAN')
@@ -65,11 +80,11 @@ export const needsPatientId = (lines: OrderLine[]) => lines.some(({ product }) =
 export type OrderStep = { page: 'patient' } | { page: 'procedure'; lineId: string } | { page: 'case' } | { page: 'details' } | { page: 'summary' }
 
 /** Lo primero que falta: el paciente, el siguiente procedimiento sin responder, luego los archivos, los últimos datos y al final el resumen. */
-export function nextStep(cart: Cart, lines: OrderLine[]): OrderStep {
+export function nextStep(cart: Cart, lines: OrderLine[], hasScans: boolean): OrderStep {
   if (Object.keys(findPatientProblems(cart.details, needsPatientId(lines))).length > 0) return { page: 'patient' }
   const pending = lines.find((line) => line.product && !line.ready)
   if (pending) return { page: 'procedure', lineId: pending.id }
-  if (needsCase(lines) && !cart.caseMethod) return { page: 'case' }
+  if (caseProblem(cart.caseMethod, lines, hasScans)) return { page: 'case' }
   return { page: Object.keys(findDetailProblems(cart.details)).length > 0 ? 'details' : 'summary' }
 }
 
@@ -77,8 +92,8 @@ export function nextStep(cart: Cart, lines: OrderLine[]): OrderStep {
  * A dónde lleva «Continuar»: el paciente, cada procedimiento en su orden (también los ya respondidos), los archivos, los
  * últimos datos y el resumen. Si ya está todo, solo se vino a cambiar algo y vuelve al resumen.
  */
-export function stepAfter(current: OrderStep, cart: Cart, lines: OrderLine[]): OrderStep {
-  if (nextStep(cart, lines).page === 'summary') return { page: 'summary' }
+export function stepAfter(current: OrderStep, cart: Cart, lines: OrderLine[], hasScans: boolean): OrderStep {
+  if (nextStep(cart, lines, hasScans).page === 'summary') return { page: 'summary' }
   const steps: OrderStep[] = [
     { page: 'patient' },
     ...lines.filter((line) => line.product).map((line) => ({ page: 'procedure' as const, lineId: line.id })),

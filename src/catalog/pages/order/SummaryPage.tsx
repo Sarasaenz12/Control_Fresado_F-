@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
 import { SubmitButton } from '../../components/fields'
 import { useSubmit } from '../../components/useSubmit'
-import { cartTotal, needsCase, needsPatientId, nextStep, type OrderLine } from '../../domain/cart'
+import { cartTotal, caseProblem, needsCase, needsPatientId, nextStep, type CaseMethod, type OrderLine } from '../../domain/cart'
 import { findPatientProblems, labelOf, PAYMENT_METHODS, PRIORITIES } from '../../domain/details'
 import { money, type CatalogProduct } from '../../domain/products'
 import { chargesOf, describe, extrasOf } from '../../domain/questions'
@@ -19,12 +19,16 @@ interface SummaryPageProps {
   sending: Pick<ReturnType<typeof useSendOrder>, 'progress' | 'error' | 'send'>
 }
 
+const CASE_TITLES: Record<CaseMethod, string> = { DIGITAL: 'Envías archivos STL', PHYSICAL: 'Envías el modelo físico', NONE: 'Sin STL ni modelo' }
+const CASE_WARNINGS = { METHOD: 'Falta elegir cómo llega tu caso.', SCANS: 'Falta subir tus archivos STL.' }
+
 /** Todo lo que va a pedir, para revisarlo antes de enviarlo. */
 export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
-  const { cart, files, remove } = useCart()
+  const { cart, files, hasScans, remove } = useCart()
   const extras = extrasOf(products)
-  const pending = nextStep(cart, lines)
+  const pending = nextStep(cart, lines, hasScans)
   const withCase = needsCase(lines)
+  const caseWarning = caseProblem(cart.caseMethod, lines, hasScans)
   const { details } = cart
   const withPatient = Object.keys(findPatientProblems(details, needsPatientId(lines))).length === 0
   const allAnswered = lines.every((line) => !line.product || line.ready)
@@ -85,15 +89,14 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
       </ul>
       {withCase && (
         <section className="box">
-          <h2>{cart.caseMethod === 'PHYSICAL' ? 'Envías el modelo físico' : cart.caseMethod === 'DIGITAL' ? 'Envías archivos STL' : 'Tu caso'}</h2>
-          {files.length > 0 ? (
+          <h2>{cart.caseMethod ? CASE_TITLES[cart.caseMethod] : 'Tu caso'}</h2>
+          {caseWarning && <p className="err">{CASE_WARNINGS[caseWarning]}</p>}
+          {files.length > 0 && (
             <ul className="bullets">
               {files.map(({ id, file }) => (
                 <li key={id}>{file.name}</li>
               ))}
             </ul>
-          ) : (
-            <p className="help">{cart.caseMethod === 'DIGITAL' ? 'Todavía no has subido archivos.' : 'Sin archivos.'}</p>
           )}
           <p className="acts">
             <a href={PATHS.case}>Cambiar</a>

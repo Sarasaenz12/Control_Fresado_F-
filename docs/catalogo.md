@@ -79,8 +79,10 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato, las rev
   aparte (los apoyos van del mismo material del trabajo, y si no hay de ese material, como en resina o feldespato, no se ofrecen), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.
 - **Mientras se llena el pedido no salen precios**: ya se vieron en el catálogo; la suma sale en el resumen.
 - **Cada color lleva su muestra**, recortada de la imagen de su guía (`shared/shades.ts`): en el celular la guía completa es pequeña.
-- **Los STL se piden, pero no detienen el pedido**: como en el formulario, se pueden enviar después, y la página lo avisa.
-- **Al terminar sale «Qué sigue»**: lo que hay que llevar o esperar (modelo físico, STL, abutment, escaneo, color). El texto lo
+- **Los STL son obligatorios** (Sara, 29-dic-2026): el pedido pasa al técnico apenas llega, así que no se dejan para después
+  (`caseProblem`). La otra opción es el modelo físico. Lo que no se fabrica desde un caso (servicios y anodizado) puede ir sin
+  ninguno. Un archivo que falla al subir se intenta otra vez; si vuelve a fallar, la página pide subirlo antes de cerrarla.
+- **Al terminar sale «Qué sigue»**: lo que hay que llevar o esperar (modelo físico, abutment, escaneo, color). El texto lo
   arma el servidor (`nextSteps`), porque es el mismo del correo.
 - **La boca en 3D** (`components/odontogram/`) es el «Selector de dientes VANTIA». Se baja solo al elegir dientes (unos 1,7 MB con
   la librería). Los números y el campo escrito hacen lo mismo y quedan si no se alcanza a bajar o el navegador no puede con 3D. El modelo

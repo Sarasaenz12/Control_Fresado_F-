@@ -30,7 +30,7 @@ export function SentPage({ sent, service, progress, onRetryFiles }: SentPageProp
     >
       {failed.length > 0 && (
         <Notice tone="bad">
-          <p>Tu orden entró, pero estos archivos no alcanzaron a subir:</p>
+          <p>Tu orden entró, pero estos archivos no alcanzaron a subir. Súbelos antes de cerrar esta página:</p>
           <ul className="bullets">
             {failed.map(({ id, file }) => (
               <li key={id}>{file.name}</li>

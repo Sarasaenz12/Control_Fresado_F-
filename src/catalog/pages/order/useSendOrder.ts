@@ -27,14 +27,15 @@ export function useSendOrder(service: OrdersService, onStale: () => void) {
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<Sent | null>(null)
   const busy = progress !== null
+  const incomplete = busy || (sent !== null && sent.failed.length > 0)
 
   useEffect(() => {
-    if (!busy) return
-    // Cerrar la página a la mitad dejaría la orden sin sus archivos: el navegador pregunta antes.
+    if (!incomplete) return
+    // Cerrar la página ahora dejaría la orden sin sus archivos: el navegador pregunta antes.
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [busy])
+  }, [incomplete])
 
   async function upload(orderId: string, pending: CaseFile[], onDone?: (id: string) => void) {
     const failed: CaseFile[] = []
@@ -55,11 +56,11 @@ export function useSendOrder(service: OrdersService, onStale: () => void) {
     setError(null)
     setProgress('Enviando tu pedido…')
     try {
-      const names = files.map(({ file }) => file.name)
-      const body = orderBody(cart, lines, products, names, keyToSend())
+      const body = orderBody(cart, lines, products, keyToSend())
       const order = await service.send(body)
       // Cada archivo que sube sale del aparato: si la página se cierra, al reenviar solo van los que faltan.
-      const failed = await upload(order.id, files, removeFile)
+      // Lo que falla se intenta otra vez: el pedido pasa a producción y necesita sus STL.
+      const failed = await upload(order.id, await upload(order.id, files, removeFile), removeFile)
       setSent({ order, paymentMethod: body.paymentMethod, failed })
       empty()
       replaceRoute(PATHS.sent)

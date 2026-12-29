@@ -64,15 +64,14 @@ describe('el pedido completo', () => {
     lines: [newLine('1', 'Corona'), newLine('2', 'ya no existe')],
     details: { ...EMPTY_DETAILS, patientName: ' Paciente Demo ', patientId: '123', patientConsent: true, priority: 'NORMAL', paymentMethod: 'CASH' },
   }
-  const body = (over: Partial<Cart>, names: string[] = []) => orderBody({ ...cart, ...over }, orderLines(cart, products), products, names, 'k1')
+  const body = (over: Partial<Cart>) => orderBody({ ...cart, ...over }, orderLines(cart, products), products, 'k1')
 
   it('lo que ya no está en su catálogo no va, ni la identificación si ya no hace falta', () => {
     expect(body({})).toMatchObject({ requestKey: 'k1', items: [{ productId: 'Corona' }], patient: { name: 'Paciente Demo', identification: null } })
   })
 
-  it('el laboratorio sabe si espera el modelo o los STL', () => {
+  it('el laboratorio sabe si espera el modelo físico', () => {
     expect(body({ caseMethod: 'PHYSICAL' }).pendingCase).toBe('MODEL')
-    expect(body({ caseMethod: 'DIGITAL' }, ['foto.jpg']).pendingCase).toBe('SCANS')
-    expect(body({ caseMethod: 'DIGITAL' }, ['superior.stl']).pendingCase).toBeNull()
+    expect(body({ caseMethod: 'DIGITAL' }).pendingCase).toBeNull()
   })
 })
