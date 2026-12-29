@@ -159,7 +159,7 @@ async function start(user: User, ...names: string[]) {
 }
 async function addAndContinue(user: User, ...names: string[]) {
   for (const name of names) await user.click(await screen.findByRole('button', { name: `Agregar ${name} al carrito` }))
-  await user.click(screen.getByRole('link', { name: /Continúa tu orden/ }))
+  await user.click(screen.getByRole('link', { name: /^Tu carrito/ }))
   await user.click(await screen.findByRole('link', { name: 'Continuar' }))
 }
 async function answerCrown(user: User) {
@@ -218,7 +218,7 @@ describe('el carrito', () => {
     const add = await screen.findByRole('button', { name: 'Agregar Corona Zirconio al carrito' })
     await user.click(add)
     await user.click(add)
-    await user.click(screen.getByRole('link', { name: /Continúa tu orden \(2\)/ }))
+    await user.click(screen.getByRole('link', { name: 'Tu carrito: 2' }))
     await user.click((await screen.findAllByRole('button', { name: 'Quitar Corona Zirconio' }))[0]!)
     await press(user, 'Quitar Corona Zirconio')
     expect(await title('Tu carrito está vacío')).toBeInTheDocument()

@@ -3,7 +3,7 @@ import { useId } from 'react'
 
 /** El carrito de VANTIA: una muelita que es la canasta, tejida en dorado. Va siempre sobre negro. */
 export function BasketIcon() {
-  const gold = useId() // sale dos veces en la página: cada una con su degradado
+  const gold = useId()
   return (
     <svg viewBox="0 0 64 64" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1">

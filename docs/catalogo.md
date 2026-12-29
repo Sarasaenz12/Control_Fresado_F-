@@ -71,7 +71,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **El carrito vive en el aparato** hasta enviarlo (`cart/`): lo elegido en `localStorage` y los archivos en la base de datos del
   navegador. Quien no ha entrado puede llenarlo y al entrar lo conserva; al cerrar la sesión, o si entra otra persona, se borra
   todo, porque el computador puede ser compartido.
-- **El carrito es una canasta en forma de muela** (`BasketIcon`), arriba y en el botón flotante. Después de agregar un producto se ve
+- **El carrito es una canasta en forma de muela** (`BasketIcon`), arriba. Después de agregar un producto se ve
   cuántos lleva, con − y +. **Cada uno es otro procedimiento**: puede ir en otro color o en otros dientes. El − quita primero uno
   sin responder.
 - **Qué se pregunta lo decide el producto** (`questions`, que Camila cambia en su ficha) y `domain/questions.ts` dice qué

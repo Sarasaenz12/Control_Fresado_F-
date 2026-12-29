@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useCart } from '../cart/CartProvider'
 import { AddToCart } from '../components/AddToCart'
-import { BasketIcon } from '../components/icons'
 import { MenuFilters } from '../components/MenuFilters'
 import { MenuIntro } from '../components/MenuIntro'
 import { ProductCard } from '../components/ProductCard'
@@ -75,14 +74,6 @@ export function Catalog({ service, kind, signedIn, productId }: CatalogProps) {
           {menu.footer} <a href={PATHS.dataPolicy}>Datos y cookies</a>
         </footer>
       </main>
-      {ordering && !sheetOpen && (
-        <a className="order-fab" href={PATHS.cart}>
-          <span className="msg">{inCart > 0 ? `Continúa tu orden (${inCart})` : 'Crea tu orden aquí'}</span>
-          <span className="hand" aria-hidden="true">
-            <BasketIcon />
-          </span>
-        </a>
-      )}
       {sheetOpen && <ProductSheet product={opened} menu={menu} photo={opened && photoOf(opened)} signedIn={signedIn} onClose={close} />}
     </div>
   )
