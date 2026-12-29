@@ -26,8 +26,9 @@ import { Empty, IconButton } from './ui'
 import { BarChart3 } from 'lucide-react'
 
 export const C = brand.chart
-const axis = { fontSize: 11, fill: '#8A8D99' }
-const grid = { stroke: '#E6E7EC', strokeDasharray: '3 3', vertical: false }
+const frame = brand.chartFrame
+const axis = { fontSize: 11, fill: frame.axis }
+const grid = { stroke: frame.grid, strokeDasharray: '3 3', vertical: false }
 
 export function ChartTooltip({ active, payload, label, unit }: any) {
   if (!active || !payload?.length) return null
@@ -107,7 +108,7 @@ export function SimpleChart({
             innerRadius={type === 'donut' ? '58%' : 0}
             outerRadius="82%"
             paddingAngle={type === 'donut' ? 2 : 0}
-            stroke="#fff"
+            stroke={frame.surface}
             strokeWidth={2}
           >
             {pie.map((_, i) => (
@@ -175,7 +176,7 @@ export function SimpleChart({
             <YAxis tick={axis} tickLine={false} axisLine={false} allowDecimals={false} />
           </>
         )}
-        <Tooltip cursor={{ fill: 'rgba(14,92,107,0.05)' }} content={<ChartTooltip unit={unit} />} />
+        <Tooltip cursor={{ fill: frame.hover }} content={<ChartTooltip unit={unit} />} />
         <Bar dataKey={valueName} radius={horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0]} maxBarSize={36}>
           {rows.map((_, i) => (
             <Cell key={i} fill={c0} />
@@ -221,7 +222,7 @@ export function MultiBar({
           <CartesianGrid {...grid} />
           <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} />
           <YAxis tick={axis} tickLine={false} axisLine={false} allowDecimals={false} />
-          <Tooltip cursor={{ fill: 'rgba(14,92,107,0.05)' }} content={<ChartTooltip unit={unit} />} />
+          <Tooltip cursor={{ fill: frame.hover }} content={<ChartTooltip unit={unit} />} />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
           {keys.map((k, i) => (
             <Bar
@@ -279,7 +280,7 @@ export function ExportablePng({ name, children }: { name: string; children: Reac
   const ref = useRef<HTMLDivElement>(null)
   const exportPng = async () => {
     if (!ref.current) return
-    const url = await toPng(ref.current, { backgroundColor: '#ffffff', pixelRatio: 2 })
+    const url = await toPng(ref.current, { backgroundColor: frame.surface, pixelRatio: 2 })
     const a = document.createElement('a')
     a.href = url
     a.download = `${name.replace(/\s+/g, '_')}.png`
@@ -320,7 +321,7 @@ export function ChartCard({
   const Icon = icon
   const exportPng = async () => {
     if (!ref.current) return
-    const url = await toPng(ref.current, { backgroundColor: '#ffffff', pixelRatio: 2, filter: (n) => !(n as HTMLElement).classList?.contains('no-print') })
+    const url = await toPng(ref.current, { backgroundColor: frame.surface, pixelRatio: 2, filter: (n) => !(n as HTMLElement).classList?.contains('no-print') })
     const a = document.createElement('a')
     a.href = url
     a.download = `${(exportName ?? String(title)).replace(/[^\wáéíóúñ-]+/gi, '_')}.png`

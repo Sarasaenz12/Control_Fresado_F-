@@ -72,7 +72,7 @@ export function Modal({
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 'sm:max-w-5xl' }[size]
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px] anim-in" role="presentation" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] anim-in" role="presentation" onClick={onClose} />
       <div
         ref={panel}
         tabIndex={-1}
@@ -93,7 +93,7 @@ export function Modal({
           <IconButton icon={X} label="Cerrar" onClick={onClose} className="-mr-2 -mt-1" />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
-        {footer && <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 py-3 pb-safe sm:flex-row sm:justify-end">{footer}</footer>}
+        {footer && <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">{footer}</footer>}
       </div>
     </div>,
     document.body,

@@ -88,7 +88,7 @@ export function OrdersFromApi({ clientId, stage }: { clientId?: string; stage?: 
           options={ORDER_SORT_OPTIONS}
           className="sm:w-40"
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {dateInput('from', 'Desde')}
           {dateInput('to', 'Hasta')}
         </div>

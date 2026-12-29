@@ -19,7 +19,7 @@ export function UserMenu({ onLogout }: { onLogout: () => void }) {
         aria-haspopup="menu"
         aria-expanded={menu}
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-sm font-bold text-white">{initials(profile.name)}</span>
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-sm font-bold text-on">{initials(profile.name)}</span>
         <span className="hidden text-left leading-tight lg:block">
           <span className="block text-sm font-semibold">{profile.name.split(' ')[0]}</span>
           <span className="block text-[11px] text-ink-3">{greeting(new Date().getHours())}</span>

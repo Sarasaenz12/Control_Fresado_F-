@@ -36,7 +36,7 @@ export function BellPopover({ count, urgent, label, children }: { count: number;
           <span
             aria-hidden="true"
             className={cx(
-              'absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ring-2 ring-canvas',
+              'absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on ring-2 ring-canvas',
               urgent ? 'bg-bad' : 'bg-warn',
             )}
           >

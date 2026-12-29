@@ -96,7 +96,7 @@ function ReprocessesLocalPage() {
           type={dim === 'fecha' ? 'line' : 'hbar'}
           valueName="Reprocesos"
           height={220}
-          color="#AA7838"
+          color="#F08A5D"
         />
       </ChartCard>
       <div className="card">

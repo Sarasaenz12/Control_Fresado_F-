@@ -37,7 +37,7 @@ export function Tabs<T extends string>({
             {t.icon && <t.icon className="h-4 w-4" />}
             {t.label}
             {t.count !== undefined && t.count > 0 && (
-              <span className={cx('rounded-full px-1.5 text-[10px] font-bold', value === t.value ? 'bg-brand text-white' : 'bg-canvas text-ink-2')}>
+              <span className={cx('rounded-full px-1.5 text-[10px] font-bold', value === t.value ? 'bg-brand text-on' : 'bg-canvas text-ink-2')}>
                 {t.count}
               </span>
             )}

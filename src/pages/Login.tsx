@@ -37,15 +37,15 @@ export function Login() {
 
   return (
     <div className="grid min-h-full lg:grid-cols-[1.05fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-brand p-12 text-white lg:flex lg:flex-col">
+      <div className="relative hidden overflow-hidden border-r border-line bg-surface p-12 text-white lg:flex lg:flex-col">
         <Logo light />
         <div className="my-auto max-w-md">
           <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#A99CF8]" />
+            <ShieldCheck className="h-3.5 w-3.5 text-brand" />
             Acceso privado del laboratorio
           </p>
           <h1 className="text-4xl font-semibold leading-tight tracking-tight">
-            Cada disco, cada fresado, <span className="text-[#A99CF8]">verificado.</span>
+            Cada disco, cada fresado, <span className="text-brand">verificado.</span>
           </h1>
           <p className="mt-4 text-white/70">{brand.tagline}. Centraliza órdenes, verificaciones, discos y estadísticas en un solo lugar.</p>
           <div className="mt-10 grid grid-cols-3 gap-3">
@@ -55,18 +55,18 @@ export function Login() {
               [BarChart3, 'Reportes al instante'],
             ].map(([I, t]: any) => (
               <div key={t} className="rounded-2xl bg-white/[0.07] p-4">
-                <I className="mb-3 h-5 w-5 text-[#A99CF8]" />
+                <I className="mb-3 h-5 w-5 text-brand" />
                 <p className="text-sm font-medium">{t}</p>
               </div>
             ))}
           </div>
         </div>
-        <svg className="pointer-events-none absolute -bottom-40 -right-40 h-[520px] w-[520px] opacity-[0.08]" viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r="96" fill="none" stroke="#fff" strokeWidth="2" />
-          <circle cx="100" cy="100" r="70" fill="none" stroke="#fff" strokeWidth="2" />
-          <circle cx="100" cy="100" r="44" fill="none" stroke="#fff" strokeWidth="2" />
+        <svg className="pointer-events-none absolute -bottom-40 -right-40 h-[520px] w-[520px] opacity-[0.07]" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="96" fill="none" stroke="rgb(var(--brand))" strokeWidth="2" />
+          <circle cx="100" cy="100" r="70" fill="none" stroke="rgb(var(--brand))" strokeWidth="2" />
+          <circle cx="100" cy="100" r="44" fill="none" stroke="rgb(var(--brand))" strokeWidth="2" />
           {[...Array(10)].map((_, i) => (
-            <circle key={i} cx={100 + 83 * Math.cos(i * 0.628)} cy={100 + 83 * Math.sin(i * 0.628)} r="7" fill="#fff" />
+            <circle key={i} cx={100 + 83 * Math.cos(i * 0.628)} cy={100 + 83 * Math.sin(i * 0.628)} r="7" fill="rgb(var(--brand))" />
           ))}
         </svg>
       </div>

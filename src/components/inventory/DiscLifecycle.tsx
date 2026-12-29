@@ -58,7 +58,7 @@ export function DiscLifecycle({ d }: { d: Disc }) {
               <span
                 className={cx(
                   'z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-                  st.done ? 'bg-brand text-white' : 'border-2 border-dashed border-line bg-surface text-ink-3',
+                  st.done ? 'bg-brand text-on' : 'border-2 border-dashed border-line bg-surface text-ink-3',
                 )}
               >
                 <st.icon className="h-4 w-4" />

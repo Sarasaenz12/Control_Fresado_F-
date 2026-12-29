@@ -34,7 +34,7 @@ export function CatalogsFromApi() {
             aria-current={view === v.key}
             className={cx(
               'flex shrink-0 items-center rounded-xl px-3 py-2 text-sm font-medium lg:w-full',
-              view === v.key ? 'bg-brand text-white' : 'bg-surface text-ink-2 hover:bg-canvas lg:bg-transparent',
+              view === v.key ? 'bg-brand text-on' : 'bg-surface text-ink-2 hover:bg-canvas lg:bg-transparent',
             )}
           >
             {v.label}

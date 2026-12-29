@@ -15,7 +15,7 @@ store/       estado global (React context) y acciones
 components/  piezas de UI reutilizables
 layout/      armazón de la app (menú, cabecera)
 pages/       una pantalla por ruta (hojas del árbol)
-theme/       identidad visual (paleta del prototipo)
+theme/       identidad visual (negro, dorado y azul, como el catálogo)
 test/        constructores de estado ficticio para pruebas
 ```
 
@@ -25,7 +25,7 @@ test/        constructores de estado ficticio para pruebas
 
 ## Accesibilidad (WCAG 2.1 AA)
 
-- **Contraste:** la paleta de `src/index.css` es la del prototipo (decisión P10) con `--ink-3`, `--ok`, `--warn`, `--bad` y `--accent` oscurecidos lo justo, en el mismo tono, para llegar a 4,5:1 sobre su fondo.
+- **Contraste:** los colores de `src/index.css` son los del catálogo (negro, dorado y azul; reemplazan la paleta del prototipo, P10). En pantalla el fondo es negro; lo que se imprime y la vista de un documento (`.paper`) usan los mismos nombres en claro. Todo texto llega a 4,5:1 sobre su fondo; sobre dorado, azul o rojo se escribe con `text-on`, nunca con `text-white`.
 - **Diálogos (`Modal`):** se anuncian por su título (`aria-labelledby`), el foco entra al abrir, Tab y Shift+Tab dan la vuelta dentro, Escape cierra y el foco vuelve al botón que lo abrió.
 - **Mensajes anunciados:** `Alert` con `tone="bad"` es `role="alert"`; el error o la ayuda de `Field` y los avisos flotantes (`Toasts`) están en regiones `aria-live="polite"`.
 - **Teclado:** las tablas que se desplazan de lado (`DataTable`) son enfocables; los nombres accesibles coinciden con el texto visible («Colapsar menú», «Avisos: n»).

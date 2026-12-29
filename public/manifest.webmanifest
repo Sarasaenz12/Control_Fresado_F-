@@ -3,8 +3,8 @@
   "short_name": "VANTIA",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4F4F6",
-  "theme_color": "#2A2E3A",
+  "background_color": "#08080A",
+  "theme_color": "#08080A",
   "lang": "es",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

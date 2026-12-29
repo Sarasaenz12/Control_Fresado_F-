@@ -3,8 +3,8 @@ export const brand = {
   name: 'VANTIA',
   product: 'Control de Fresado',
   tagline: 'Verificación y trazabilidad de fresados dentales',
-  /** Colores en HEX equivalentes a las variables CSS, usados por las gráficas. */
-  chart: ['#6D5DE8', '#2A2E3A', '#A99CF8', '#8C90A0', '#E3B23C', '#4FA3A5', '#D97757', '#C9CCD6', '#5B7F3A', '#3E2F9E'],
-  brandHex: '#2A2E3A',
-  accentHex: '#A99CF8',
+  /** Colores de las gráficas, sobre el fondo oscuro: primero el dorado y el azul de la marca. */
+  chart: ['#D49E2E', '#4CB8FF', '#A9A9B2', '#57C2A0', '#F08A5D', '#B79CF0', '#E8D9A8', '#8DB84F', '#E77A97', '#2F8FD6'],
+  /** Lo que las gráficas no pueden leer de las variables: una imagen exportada no las conserva. */
+  chartFrame: { surface: '#15151A', axis: '#A9A9B2', grid: '#3A3222', hover: 'rgba(212,158,46,0.1)' },
 }
