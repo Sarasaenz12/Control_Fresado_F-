@@ -1,0 +1,286 @@
+// «Mis pedidos» contra un servidor simulado.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import axe from 'axe-core'
+import { createApi } from '../../../services/api/client'
+import { App } from '../../App'
+import { CartProvider } from '../../cart/CartProvider'
+import { memoryFileBox } from '../../cart/memoryFileBox.testing'
+import type { MyOrder } from '../../domain/myOrders'
+import { createAccountService } from '../../services/accountService'
+import { createOrdersService } from '../../services/ordersService'
+import { createProductsService } from '../../services/productsService'
+import { SessionProvider } from '../../session/SessionProvider'
+
+const saved = vi.hoisted(() => vi.fn())
+vi.mock('../../../services/download', () => ({ saveBlob: saved }))
+
+const doctor = { email: 'doctora@prueba.test', name: 'Dra. Prueba', type: 'DOCTOR', rethus: '1', address: 'Calle 1', phone: '300' }
+const work: MyOrder['works'][number] = {
+  id: 'w1',
+  workType: 'Corona Zirconio',
+  pieces: 2,
+  teeth: '11,21',
+  color: 'VITA A2',
+  details: 'Sobre diente',
+  rejected: false,
+  state: 'IN_PRODUCTION',
+  units: 2,
+  amount: 200000,
+  quote: null,
+}
+const makeOrder = (over: Partial<MyOrder> = {}): MyOrder => ({
+  id: 'o1',
+  number: 'D001',
+  receivedAt: '2026-12-28T15:00:00.000Z',
+  dueDate: '2026-12-31',
+  priority: 'NORMAL',
+  state: 'IN_PRODUCTION',
+  patientName: 'Paciente Demo',
+  missingInfo: null,
+  cancellation: null,
+  total: 200000,
+  totalIsFinal: true,
+  paymentStatus: 'PARTIAL',
+  due: 150000,
+  hasQuoteToAnswer: false,
+  works: [work],
+  subtotal: 200000,
+  prime: 0,
+  discount: 0,
+  paid: 50000,
+  toReturn: 0,
+  payments: [{ id: 'p1', amount: 50000, paidOn: '2026-12-28', method: 'TRANSFER' }],
+  patient: { name: 'Paciente Demo', identification: null },
+  observations: null,
+  files: [],
+  invoice: null,
+  ...over,
+})
+
+let orders: MyOrder[]
+let signedIn: boolean
+let verified: boolean
+let failing: boolean
+let broken: string[]
+beforeEach(() => {
+  orders = [makeOrder()]
+  signedIn = true
+  verified = true
+  failing = false
+  broken = []
+  saved.mockClear()
+  localStorage.clear()
+  vi.stubGlobal('XMLHttpRequest', FakeUpload)
+})
+
+/** El archivo que sube queda en la orden, como en el servidor. */
+class FakeUpload {
+  upload: { onprogress?: (e: object) => void } = {}
+  status = 201
+  responseText = '{}'
+  withCredentials = false
+  onload = () => undefined
+  open = () => undefined
+  setRequestHeader = () => undefined
+  send(form: FormData) {
+    const { name } = form.get('file') as File
+    this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 })
+    if (broken.includes(name)) this.status = 500
+    else orders = orders.map((o) => ({ ...o, files: [...o.files, { id: name, position: o.files.length + 1, name }] }))
+    setTimeout(this.onload)
+  }
+}
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+async function server(input: RequestInfo | URL, init?: RequestInit) {
+  const req = input instanceof Request ? input : new Request(input, init)
+  const url = new URL(req.url)
+  const path = url.pathname.replace('/api/portal/', '')
+  const client = { ...doctor, emailVerified: verified }
+  if (path === 'auth/login') signedIn = true
+  if (path.startsWith('auth/')) return signedIn ? json(200, { client, accessToken: 't' }) : json(401, { status: 401, code: 'UNAUTHENTICATED', message: 'x' })
+  if (path === 'me/contact') return json(200, { phone: '300 000 0000', email: null, address: null, transferKey: '@llave-demo', hasTransferQr: true })
+  if (failing) return json(500, { status: 500, code: 'INTERNAL', message: 'x' })
+  if (path === 'me/orders') {
+    const offset = Number(url.searchParams.get('offset'))
+    return json(200, { items: orders.slice(offset, offset + 2), total: orders.length })
+  }
+  if (path.endsWith('/invoice')) return new Response('%PDF', { headers: { 'content-type': 'application/pdf' } })
+  const order = orders.find((o) => path === `me/orders/${o.id}`)
+  if (order) return json(200, order)
+  if (path.startsWith('me/orders/')) return json(404, { status: 404, code: 'ORDER_NOT_FOUND', message: 'El pedido no existe.' })
+  return json(200, [])
+}
+function open(hash = '#/mis-pedidos') {
+  window.location.hash = hash
+  const api = createApi({ baseUrl: 'http://api.test', sessionPath: '/api/portal/auth', fetch: server as typeof fetch })
+  const deps = { service: createAccountService(api), onSessionExpired: () => () => undefined }
+  render(
+    <SessionProvider deps={deps}>
+      <CartProvider fileBox={memoryFileBox()}>
+        <App products={createProductsService(api, 'http://api.test')} orders={createOrdersService(api, 'http://api.test')} />
+      </CartProvider>
+    </SessionProvider>,
+  )
+  return userEvent.setup()
+}
+const title = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name })
+const pick = (user: ReturnType<typeof userEvent.setup>, ...files: File[]) => user.upload(screen.getByLabelText('Elegir archivos', { selector: 'input' }), files)
+
+describe('la lista', () => {
+  it('muestra en qué va cada pedido y lo que debe, y lo abre', async () => {
+    orders = [makeOrder({ missingInfo: 'El STL inferior', hasQuoteToAnswer: true })]
+    const user = open()
+    const row = await screen.findByRole('link', { name: /D001/ })
+    for (const text of ['En producción', 'Paciente Demo', 'Debes 150.000 COP', 'Falta información', 'Tienes una cotización por responder'])
+      expect(row).toHaveTextContent(text)
+    expect((await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([])
+    await user.click(row)
+    await title('Orden D001')
+  })
+
+  it('trae más cuando hay muchos', async () => {
+    orders = ['1', '2', '3'].map((n) => makeOrder({ id: n, number: `D00${n}`, state: 'DELIVERED', patientName: null }))
+    const user = open()
+    await screen.findByRole('link', { name: /D002/ })
+    expect(screen.queryByRole('link', { name: /D003/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ver más pedidos' }))
+    await screen.findByRole('link', { name: /D003/ })
+    expect(screen.queryByRole('button', { name: 'Ver más pedidos' })).not.toBeInTheDocument()
+  })
+
+  it('avisa si no pudo traer más', async () => {
+    orders = ['1', '2', '3'].map((n) => makeOrder({ id: n, number: `D00${n}` }))
+    const user = open()
+    await screen.findByRole('link', { name: /D002/ })
+    failing = true
+    await user.click(screen.getByRole('button', { name: 'Ver más pedidos' }))
+    await screen.findByRole('alert')
+  })
+
+  it('sin pedidos lleva a los productos', async () => {
+    orders = []
+    open()
+    await title('Todavía no tienes pedidos')
+    expect(screen.getByRole('link', { name: 'Ver los productos' })).toHaveAttribute('href', '#/')
+  })
+
+  it('si falla, se puede intentar otra vez', async () => {
+    failing = true
+    const user = open()
+    await title('No pudimos abrir tus pedidos')
+    failing = false
+    await user.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+    await title('Tus pedidos')
+  })
+
+  it('primero hay que entrar', async () => {
+    signedIn = false
+    const user = open()
+    await screen.findByText('Entra a tu cuenta para ver tus pedidos.')
+    await user.type(screen.getByLabelText('Correo'), 'doctora@prueba.test')
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-demo')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    await title('Tus pedidos')
+  })
+
+  it('y confirmar el correo', async () => {
+    verified = false
+    open()
+    await title('Primero confirma tu correo')
+    expect(screen.getByRole('button', { name: 'Enviar otra vez' })).toBeInTheDocument()
+  })
+})
+
+describe('un pedido', () => {
+  it('muestra el avance, los pagos y a dónde transferir lo que falta', async () => {
+    orders = [makeOrder({ priority: 'PRIME', prime: 60000, discount: 10000, total: 250000, due: 200000, observations: 'Ajustar oclusión' })]
+    open('#/mis-pedidos/o1')
+    await title('Orden D001')
+    expect(within(screen.getByRole('list', { name: 'En qué va tu orden' })).getByText('En producción')).toHaveAttribute('aria-current', 'step')
+    for (const text of [
+      '2 × 100.000 COP = 200.000 COP',
+      'Dientes 11,21 · VITA A2 · Sobre diente',
+      'Recargo Prime (30 %)',
+      '− 10.000 COP',
+      '250.000 COP',
+      'Pago del 28/12/2026 · Transferencia',
+      'Te falta pagar',
+      'Ajustar oclusión',
+    ])
+      expect(screen.getByText(text)).toBeInTheDocument()
+    expect(await screen.findByText('@llave-demo')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Descargar factura' })).not.toBeInTheDocument()
+    expect((await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([])
+  })
+
+  it('dice qué falta y qué está por cotizar', async () => {
+    orders = [
+      makeOrder({
+        missingInfo: 'El STL inferior',
+        totalIsFinal: false,
+        works: [
+          { ...work, teeth: null, pieces: 1, amount: null, quote: { amount: 130000 } },
+          { ...work, id: 'w2', teeth: null, rejected: true },
+        ],
+      }),
+    ]
+    open('#/mis-pedidos/o1')
+    await screen.findByText(/El STL inferior/)
+    expect(screen.getByText(/lo cotizó en 130.000 COP/)).toBeInTheDocument()
+    expect(screen.getByText('No se cobra')).toBeInTheDocument()
+    expect(screen.getByText(/el total puede subir/)).toBeInTheDocument()
+  })
+
+  it('cancelado: dice por qué, lo que le devuelven, y ya no deja subir archivos', async () => {
+    orders = [makeOrder({ cancellation: { at: '2026-12-28T15:00:00.000Z', reason: 'La pidió el doctor' }, due: 0, toReturn: 50000 })]
+    open('#/mis-pedidos/o1')
+    await screen.findByText(/La pidió el doctor/)
+    expect(screen.getByText('VANTIA te devuelve')).toBeInTheDocument()
+    expect(screen.queryByText('Archivos')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'En qué va tu orden' })).not.toBeInTheDocument()
+  })
+
+  it('pagado, sin saldo que cobrar', async () => {
+    orders = [makeOrder({ paymentStatus: 'PAID', due: 0, state: null })]
+    open('#/mis-pedidos/o1')
+    await screen.findByText('No debes nada')
+    expect(screen.queryByText('Paga por transferencia')).not.toBeInTheDocument()
+    expect(screen.getByText(/ningún trabajo de esta orden quedó aprobado/)).toBeInTheDocument()
+  })
+
+  it('no inventa cuánto falta cuando solo se sabe que pagó una parte', async () => {
+    orders = [makeOrder({ due: null, payments: [], total: 0, totalIsFinal: false })]
+    open('#/mis-pedidos/o1')
+    await screen.findByText(/Pregúntale a VANTIA cuánto te falta/)
+    expect(screen.getByText('Por confirmar')).toBeInTheDocument()
+  })
+
+  it('sube los archivos que faltaban y dice cuál no se pudo', async () => {
+    broken = ['roto.stl']
+    const user = open('#/mis-pedidos/o1')
+    await screen.findByText('Todavía no has subido archivos.')
+    await pick(user, new File(['a'], 'boca.stl'), new File(['b'], 'roto.stl'), new File([], 'vacio.stl'))
+    expect(await screen.findByText('boca.stl')).toBeInTheDocument()
+    const problems = screen.getAllByRole('alert').map((e) => e.textContent)
+    expect(problems.join(' ')).toMatch(/«vacio.stl» está vacío.*«roto.stl» no subió/)
+  })
+
+  it('descarga la factura, y avisa si no pudo', async () => {
+    orders = [makeOrder({ invoice: { version: 1, total: 200000, issuedAt: '2026-12-28T15:00:00.000Z' } })]
+    const user = open('#/mis-pedidos/o1')
+    await user.click(await screen.findByRole('button', { name: 'Descargar factura' }))
+    expect(saved).toHaveBeenCalledWith(expect.anything(), 'Factura-D001.pdf')
+    failing = true
+    await user.click(screen.getByRole('button', { name: 'Descargar factura' }))
+    await screen.findByRole('alert')
+  })
+
+  it('el de otro cliente no existe', async () => {
+    open('#/mis-pedidos/ajeno')
+    await title('No pudimos abrir este pedido')
+    expect(screen.getByText('El pedido no existe.')).toBeInTheDocument()
+  })
+})

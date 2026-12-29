@@ -1,8 +1,9 @@
 import { lazy, Suspense, useState } from 'react'
 import { parseTeeth, QUADRANTS, teethLabel, toggleTooth, toothName } from '../../domain/teeth'
+import { NoMouth } from './NoMouth'
 
-// La boca pesa: solo se baja cuando hay que elegir dientes.
-const Mouth = lazy(() => import('./Mouth'))
+// La boca pesa: solo se baja cuando hay que elegir dientes. Si no llega, el pedido sigue con los números.
+const Mouth = lazy(() => import('./Mouth').catch(() => ({ default: NoMouth })))
 
 interface ToothPickerProps {
   /** Para los lectores de pantalla: qué dientes se están eligiendo. */

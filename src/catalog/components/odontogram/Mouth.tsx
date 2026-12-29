@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ALL_TEETH, toothName } from '../../domain/teeth'
 import { createMouthScene, type MouthScene, type MouthView } from './mouthScene'
+import { NoMouth } from './NoMouth'
 
 const VIEWS: { view: MouthView; label: string }[] = [
   { view: 'odontogram', label: 'Odontograma' },
@@ -64,7 +65,7 @@ export default function Mouth({ teeth, onToggle }: MouthProps) {
   useEffect(() => mouth.current?.select(teeth), [teeth])
   useEffect(() => mouth.current?.hover(hovered), [hovered])
 
-  if (status === 'failed') return <p className="help">No se pudo mostrar la boca en 3D. Elige los dientes con los números.</p>
+  if (status === 'failed') return <NoMouth />
   return (
     <section className={view === 'odontogram' ? 'mouth flat' : 'mouth'} aria-label="Boca en 3D">
       <p className="tip" aria-live="polite">

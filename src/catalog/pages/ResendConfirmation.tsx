@@ -11,7 +11,7 @@ export function ResendConfirmation({ email }: { email: string }) {
   return (
     <Notice tone="info">
       <p>
-        Confirma tu correo para poder enviar pedidos. El enlace le llega a <strong>{email}</strong>; mira también en correo no deseado.
+        Confirma tu correo para poder enviar pedidos y ver cómo van. El enlace le llega a <strong>{email}</strong>; mira también en correo no deseado.
       </p>
       {error && <p className="err">{error}</p>}
       <button

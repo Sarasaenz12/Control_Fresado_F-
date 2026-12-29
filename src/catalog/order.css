@@ -166,6 +166,9 @@
     border-radius: 16px;
     background: linear-gradient(180deg, var(--panel2), var(--panel));
   }
+  .box > p:last-child {
+    margin-bottom: 0;
+  }
   .field {
     margin: 14px 0;
   }

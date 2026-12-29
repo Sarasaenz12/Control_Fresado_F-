@@ -4,7 +4,7 @@ Página de los clientes: doctores y técnicos que compran. Es **otra página**, 
 
 ## Por qué en este mismo proyecto
 
-Comparte con el aplicativo el cliente de la API, los tipos del contrato y las revisiones automáticas, pero se construye aparte: `npm run build` deja el aplicativo en `dist/` y el catálogo en `dist-catalogo/`. Lo comprueba `npm run arquitectura`: el catálogo solo puede usar `src/services/api/` y el aplicativo no puede usar nada de `src/catalog/`.
+Comparte con el aplicativo el cliente de la API, los tipos del contrato y las revisiones automáticas, pero se construye aparte: `npm run build` deja el aplicativo en `dist/` y el catálogo en `dist-catalogo/`. Lo comprueba `npm run arquitectura`: el catálogo solo puede usar `src/services/api/` y `src/services/download.ts`, y el aplicativo no puede usar nada de `src/catalog/`.
 
 | Dónde | Qué hay |
 |---|---|
@@ -28,6 +28,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 | `#/pacientes` | La guía para pacientes también para quien ya entró: es lo que un doctor les muestra a los suyos (`/<id>` abre una ficha) |
 | `#/entrar` | Entrar. Con `/<id>` vuelve al producto que estaba mirando (igual en `#/crear-cuenta`) |
 | `#/cuenta` | Los datos del cliente y cerrar sesión |
+| `#/mis-pedidos` | Sus órdenes, las más recientes primero. Con `/<id>`, una por dentro |
 | `#/carrito` | Lo que va a pedir. Se puede llenar sin haber entrado; para continuar hay que entrar |
 | `#/pedido/paciente` · `/<procedimiento>` · `/archivos` · `/datos` · `/resumen` · `/enviado` | El paciente, las preguntas de cada procedimiento, los archivos o el modelo físico, la prioridad y el pago, el resumen con el total y, al enviar, el número de la orden |
 | `#/crear-cuenta` | «¿Eres odontólogo?» y el formulario. Al odontólogo se le exige el ReTHUS |
@@ -56,6 +57,11 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
   obligatorio, con la autorización; la identificación, solo si se pide escaneo al paciente.
 - **Después de enviar no se cambia nada aquí**: la página dice a dónde escribirle a VANTIA. Si paga por transferencia muestra la
   llave y el código QR que Camila puso en Configuración › Papeles, y también van en el correo.
+- **«Mis pedidos»** (`pages/my-orders/`, reglas en `domain/myOrders.ts`): todas las órdenes unidas a su ficha, también las del
+  formulario. Muestra en qué va la orden y cada trabajo, lo que falta o por qué se canceló, los pagos, lo que debe con la llave y
+  el QR, y la última factura en PDF. Hay que haber confirmado el correo.
+- **Los archivos que faltaron** se suben desde la orden y suben apenas se eligen; de una cancelada ya no.
+- **Lo que no se sabe no se inventa**: si solo el formulario dice que pagó una parte, no se muestra un saldo.
 - **El carrito vive en el aparato** hasta enviarlo (`cart/`): lo elegido en `localStorage` y los archivos en la base de datos del
   navegador. Quien no ha entrado puede llenarlo y al entrar lo conserva; al cerrar la sesión, o si entra otra persona, se borra
   todo, porque el computador puede ser compartido.
@@ -67,7 +73,7 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **Cada color lleva su muestra**, recortada de la imagen de su guía (`domain/shades.ts`): en el celular la guía completa es pequeña.
 - **Los STL se piden, pero no detienen el pedido**: como en el formulario, se pueden enviar después, y la página lo avisa.
 - **La boca en 3D** (`components/odontogram/`) es el «Selector de dientes VANTIA». Se baja solo al elegir dientes (unos 1,7 MB con
-  la librería). Los números y el campo escrito hacen lo mismo y quedan si el navegador no puede con 3D. El modelo
+  la librería). Los números y el campo escrito hacen lo mismo y quedan si no se alcanza a bajar o el navegador no puede con 3D. El modelo
   (`catalogo/public/modelos/boca-3d.glb`) es el original simplificado de 7,8 a 1,5 MB.
 - **Colores propios**: `styles.css` lo común, `menu.css` los productos y `account.css` la cuenta. No usa los del aplicativo.
 - El tipo y el ReTHUS solo se leen en la cuenta: los corrige Camila en la ficha del cliente.

@@ -36,10 +36,10 @@ module.exports = {
     },
     {
       name: 'catalogo-aparte',
-      comment: 'El catálogo de los clientes es otra página: del aplicativo solo comparte el cliente de la API.',
+      comment: 'El catálogo de los clientes es otra página: del aplicativo solo comparte el cliente de la API y cómo se guarda un archivo.',
       severity: 'error',
       from: { path: '^src/catalog/' },
-      to: { path: '^src/', pathNot: ['^src/catalog/', '^src/services/api/(client|connect|errors)\\.ts$'] },
+      to: { path: '^src/', pathNot: ['^src/catalog/', '^src/services/(api/(client|connect|errors)|download)\\.ts$'] },
     },
     {
       name: 'aplicativo-sin-catalogo',

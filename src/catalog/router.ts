@@ -40,6 +40,8 @@ export const PATHS = {
   summary: '#/pedido/resumen',
   sent: '#/pedido/enviado',
   account: '#/cuenta',
+  myOrders: '#/mis-pedidos',
+  myOrder: (id: string) => `#/mis-pedidos/${id}`,
   forgot: '#/olvide-mi-clave',
   dataPolicy: '#/datos',
 }

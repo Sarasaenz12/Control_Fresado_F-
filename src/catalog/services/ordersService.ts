@@ -1,5 +1,6 @@
 // ===== Los pedidos del cliente contra el servidor =====
 import type { Api } from '../../services/api/client'
+import type { MyOrder, MyOrderSummary } from '../domain/myOrders'
 import type { OrderBody } from '../domain/sendOrder'
 
 export interface SentOrder {
@@ -29,6 +30,13 @@ export const createOrdersService = ({ client, unwrap, upload }: Api, apiUrl: str
     form.append('file', file)
     return upload<void>('POST', `/api/portal/orders/${orderId}/files`, form, onProgress)
   },
+  /** Sus pedidos, los más recientes primero, saltando los que ya se ven. */
+  list: (offset: number) =>
+    unwrap<{ items: MyOrderSummary[]; total: number }>(client.GET('/api/portal/me/orders', { params: { query: { offset } } } as never) as never),
+  get: (orderId: string) => unwrap<MyOrder>(client.GET('/api/portal/me/orders/{orderId}', { params: { path: { orderId } } } as never) as never),
+  /** El PDF de la última factura. */
+  invoice: (orderId: string) =>
+    unwrap<Blob>(client.GET('/api/portal/me/orders/{orderId}/invoice', { params: { path: { orderId } }, parseAs: 'blob' } as never) as never),
   contact: () => unwrap<Contact>(client.GET('/api/portal/me/contact') as never),
   transferQrUrl: `${apiUrl}/api/portal/transfer-qr`,
 })
