@@ -3347,6 +3347,10 @@ export interface operations {
                             /** @enum {string} */
                             colorPending?: "CLIENT" | "VANTIA";
                             anodizing?: string;
+                            secondAnodizing?: string;
+                            /** @enum {string} */
+                            implantInfo?: "DIGITAL" | "ANALOG";
+                            scanBody?: string;
                             waitsForDesign?: boolean;
                             preferredDate?: string;
                             notes?: string;
@@ -4012,7 +4016,7 @@ export interface operations {
                     /** @enum {string} */
                     category: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "TITANIUM" | "DIAGNOSTIC" | "SERVICE";
                     /** @enum {string} */
-                    questions?: "CROWN" | "TOOTH" | "PER_TOOTH" | "PROVISIONAL" | "SUPPORT" | "GINGIVA" | "COLOR_SERVICE" | "ANODIZING" | "ABUTMENT" | "MODEL_SCAN" | "PATIENT_SCAN" | "QUANTITY";
+                    questions?: "CROWN" | "TOOTH" | "PER_TOOTH" | "PROVISIONAL" | "SUPPORT" | "GINGIVA" | "COLOR_SERVICE" | "ANODIZING" | "ABUTMENT_COLOR" | "ABUTMENT" | "IMPLANT_PARTS" | "MODEL_PRINT" | "ARTICULATED_MODELS" | "IMPRESSION_MODELS" | "ASSISTANCE" | "MODEL_SCAN" | "PATIENT_SCAN" | "QUANTITY";
                     /** @default null */
                     material?: string | null;
                     /** @default null */
@@ -4109,7 +4113,7 @@ export interface operations {
                     /** @enum {string} */
                     category?: "CROWN" | "VENEER" | "INLAY" | "PROVISIONAL" | "TITANIUM" | "DIAGNOSTIC" | "SERVICE";
                     /** @enum {string} */
-                    questions?: "CROWN" | "TOOTH" | "PER_TOOTH" | "PROVISIONAL" | "SUPPORT" | "GINGIVA" | "COLOR_SERVICE" | "ANODIZING" | "ABUTMENT" | "MODEL_SCAN" | "PATIENT_SCAN" | "QUANTITY";
+                    questions?: "CROWN" | "TOOTH" | "PER_TOOTH" | "PROVISIONAL" | "SUPPORT" | "GINGIVA" | "COLOR_SERVICE" | "ANODIZING" | "ABUTMENT_COLOR" | "ABUTMENT" | "IMPLANT_PARTS" | "MODEL_PRINT" | "ARTICULATED_MODELS" | "IMPRESSION_MODELS" | "ASSISTANCE" | "MODEL_SCAN" | "PATIENT_SCAN" | "QUANTITY";
                     material?: string | null;
                     aestheticLevel?: number | null;
                     position?: number | null;
@@ -4770,6 +4774,10 @@ export interface operations {
                         /** @enum {string} */
                         colorPending?: "CLIENT" | "VANTIA";
                         anodizing?: string;
+                        secondAnodizing?: string;
+                        /** @enum {string} */
+                        implantInfo?: "DIGITAL" | "ANALOG";
+                        scanBody?: string;
                         waitsForDesign?: boolean;
                         preferredDate?: string;
                         notes?: string;
@@ -4810,6 +4818,10 @@ export interface operations {
                         /** @enum {string} */
                         colorPending?: "CLIENT" | "VANTIA";
                         anodizing?: string;
+                        secondAnodizing?: string;
+                        /** @enum {string} */
+                        implantInfo?: "DIGITAL" | "ANALOG";
+                        scanBody?: string;
                         waitsForDesign?: boolean;
                         preferredDate?: string;
                         notes?: string;
@@ -5736,6 +5748,10 @@ export interface operations {
                             /** @enum {string} */
                             colorPending?: "CLIENT" | "VANTIA";
                             anodizing?: string;
+                            secondAnodizing?: string;
+                            /** @enum {string} */
+                            implantInfo?: "DIGITAL" | "ANALOG";
+                            scanBody?: string;
                             waitsForDesign?: boolean;
                             preferredDate?: string;
                             notes?: string;

@@ -3,7 +3,7 @@
 // sabe se deja sin definir.
 import { Field, Select } from '../ui'
 import { implantTeethOf, listedTeeth, showsTopic, type AnswerTopic, type ProcedureDraft } from '../../domain/manualOrderApi'
-import { asksAbout, MOUNTINGS, type ProductQuestions, type WorkAnswers } from '../../shared/questions'
+import { asksAbout, IMPLANT_INFO, MOUNTINGS, type ProductQuestions, type WorkAnswers } from '../../shared/questions'
 import { ANODIZING_COLORS } from '../../shared/shades'
 import { toggleTooth } from '../../shared/teeth'
 
@@ -72,6 +72,39 @@ export function WorkAnswerFields({ n, p, questions, notesError, onChange }: Prop
             onChange={(anodizing) => set({ anodizing })}
             placeholder={UNKNOWN}
             options={ANODIZING}
+          />
+        </Field>
+      )}
+      {shows('bicolor') && answers.anodizing && (
+        <Field label="Segundo color (se cobra aparte)" className={half}>
+          <Select
+            aria-label={`Segundo color ${n}`}
+            value={answers.secondAnodizing ?? ''}
+            onChange={(secondAnodizing) => set({ secondAnodizing })}
+            placeholder="Un solo color"
+            options={ANODIZING.filter((o) => o.value !== answers.anodizing)}
+          />
+        </Field>
+      )}
+      {shows('implantInfo') && (
+        <Field label="Información del implante" className={half}>
+          <Select
+            aria-label={`Información del implante ${n}`}
+            value={answers.implantInfo ?? ''}
+            onChange={(v) => set({ implantInfo: v as WorkAnswers['implantInfo'] })}
+            placeholder={UNKNOWN}
+            options={IMPLANT_INFO}
+          />
+        </Field>
+      )}
+      {shows('scanBody') && (
+        <Field label="Scan body" className={half}>
+          <input
+            aria-label={`Scan body ${n}`}
+            className="input"
+            maxLength={100}
+            value={answers.scanBody ?? ''}
+            onChange={(e) => set({ scanBody: e.target.value })}
           />
         </Field>
       )}

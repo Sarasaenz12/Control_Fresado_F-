@@ -61,8 +61,17 @@ function text(value: string, max: number, errors: OrderErrors, key: string, requ
 }
 
 /** Lo que se pregunta además de dientes, color y piezas. Las indicaciones se pueden escribir siempre. */
-export type AnswerTopic = 'mounting' | 'shade' | 'design' | 'anodizing' | 'date'
-const FIELD_OF = { mounting: 'mounting', shade: 'colorPending', design: 'waitsForDesign', anodizing: 'anodizing', date: 'preferredDate' } as const
+export type AnswerTopic = 'mounting' | 'shade' | 'design' | 'anodizing' | 'bicolor' | 'implantInfo' | 'scanBody' | 'date'
+const FIELD_OF = {
+  mounting: 'mounting',
+  shade: 'colorPending',
+  design: 'waitsForDesign',
+  anodizing: 'anodizing',
+  bicolor: 'secondAnodizing',
+  implantInfo: 'implantInfo',
+  scanBody: 'scanBody',
+  date: 'preferredDate',
+} as const
 
 /** Lo pregunta su producto; si no se sabe cuál es, solo sale lo que ya tenía respuesta. */
 export const showsTopic = ({ answers }: ProcedureDraft, topic: AnswerTopic, questions?: ProductQuestions) =>
@@ -70,16 +79,20 @@ export const showsTopic = ({ answers }: ProcedureDraft, topic: AnswerTopic, ques
 
 /** Las respuestas que siguen valiendo: sin lo vacío, lo de otro producto ni lo de dientes que ya no están. */
 function relevantAnswers(p: ProcedureDraft, questions?: ProductQuestions): WorkAnswers {
-  const { mounting, colorPending, waitsForDesign, anodizing, preferredDate } = p.answers
+  const { mounting, colorPending, waitsForDesign, anodizing, secondAnodizing, implantInfo, preferredDate } = p.answers
   const asked = (topic: AnswerTopic) => showsTopic(p, topic, questions)
   const implantTeeth = mounting === 'BOTH' ? implantTeethOf(p) : []
   const notes = p.answers.notes?.trim()
+  const scanBody = p.answers.scanBody?.trim()
   return {
     ...(mounting && asked('mounting') && { mounting }),
     ...(implantTeeth.length > 0 && asked('mounting') && { implantTeeth }),
     ...(colorPending && !p.color && asked('shade') && { colorPending }),
     ...(waitsForDesign && asked('design') && { waitsForDesign }),
     ...(anodizing && asked('anodizing') && { anodizing }),
+    ...(anodizing && secondAnodizing && asked('bicolor') && { secondAnodizing }),
+    ...(implantInfo && asked('implantInfo') && { implantInfo }),
+    ...(scanBody && asked('scanBody') && { scanBody }),
     ...(preferredDate && asked('date') && { preferredDate }),
     ...(notes && { notes }),
   }

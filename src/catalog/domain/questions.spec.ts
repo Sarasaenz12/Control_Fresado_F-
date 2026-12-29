@@ -138,8 +138,53 @@ group('qué se cobra', () => {
   })
 
   it('un servicio, por cantidad; sin precio queda a cotizar', () => {
-    expect(chargesOf(product('b', 'ABUTMENT', null), answers({ quantity: 2 }), extras)).toMatchObject([{ units: 2, unitPrice: null }])
+    expect(chargesOf(product('b', 'IMPLANT_PARTS', null), answers({ quantity: 2 }), extras)).toMatchObject([{ units: 2, unitPrice: null }])
     expect(chargesOf(product('e', 'PATIENT_SCAN'), answers({}), extras)).toMatchObject([{ units: 1 }])
+  })
+})
+
+group('los servicios de implantes', () => {
+  const withHelp = extrasOf([product('asistencia', 'ASSISTANCE', 100000)])
+  const chroma = product('chroma', 'ABUTMENT_COLOR', 95000)
+  const parts = product('aditamentos', 'IMPLANT_PARTS', 395000)
+
+  it('un abutment de dos colores: distintos, y cada uno se cobra', () => {
+    expect(missing(chroma)).toEqual(['teeth', 'bicolor', 'anodizing'])
+    const one = { teeth: [11, 12], bicolor: false, anodizing: 'Cian' }
+    expect(missing(chroma, one)).toEqual([])
+    expect(missing(chroma, { ...one, bicolor: true })).toEqual(['secondAnodizing'])
+    expect(missing(chroma, { ...one, bicolor: true, secondAnodizing: 'Cian' })).toEqual(['secondAnodizing'])
+    const two = answers({ ...one, bicolor: true, secondAnodizing: 'Oro' })
+    expect(chargesOf(chroma, two, extras)[0]).toMatchObject({ units: 4 })
+    expect(answersOf(chroma, two)).toEqual({ anodizing: 'Cian', secondAnodizing: 'Oro' })
+    expect(describe(chroma, two, extras)[1]).toEqual({ label: 'Colores del anodizado', value: 'Cian y Oro' })
+    // Volvió a «Un color»: el segundo ya no cuenta.
+    const back = answers({ ...one, secondAnodizing: 'Oro' })
+    expect(chargesOf(chroma, back, extras)[0]).toMatchObject({ units: 2 })
+    expect(answersOf(chroma, back)).toEqual({ anodizing: 'Cian' })
+  })
+
+  it('el personalizado: información del implante y dientes; el scan body es opcional', () => {
+    const custom = product('p', 'ABUTMENT', null)
+    expect(missing(custom)).toEqual(['teeth', 'implantInfo'])
+    const done = answers({ teeth: [14], implantInfo: 'DIGITAL', scanBody: ' ABC ' })
+    expect(missing(custom, done)).toEqual([])
+    expect(answersOf(custom, done)).toEqual({ implantInfo: 'DIGITAL', scanBody: 'ABC' })
+    expect(describe(custom, done, extras).map((r) => r.value)).toEqual(['14', 'Información digital', 'ABC'])
+  })
+
+  it('la asistencia solo se ofrece con información análoga, y se cobra aparte', () => {
+    expect(missing(parts, { implantInfo: 'DIGITAL' }, withHelp)).toEqual([])
+    expect(missing(parts, { implantInfo: 'ANALOG' }, withHelp)).toEqual(['wantsAssistance'])
+    expect(missing(parts, { implantInfo: 'ANALOG' })).toEqual([])
+    const ids = (over: Partial<Answers>) => chargesOf(parts, answers({ wantsAssistance: true, ...over }), withHelp).map((c) => c.productId)
+    expect(ids({ implantInfo: 'ANALOG' })).toEqual(['aditamentos', 'asistencia'])
+    expect(ids({ implantInfo: 'DIGITAL' })).toEqual(['aditamentos'])
+    const read = (wantsAssistance: boolean) => describe(parts, answers({ implantInfo: 'ANALOG', wantsAssistance }), withHelp).at(-1)
+    expect([read(true), read(false)]).toEqual([
+      { label: 'Asistencia', value: 'Sí' },
+      { label: 'Asistencia', value: 'No' },
+    ])
   })
 })
 
@@ -182,7 +227,7 @@ group('cómo se lee', () => {
   })
 
   it('los servicios', () => {
-    expect(read(product('a', 'ANODIZING'), { anodizing: '17 · Cian', quantity: 2 })).toEqual(['Color del anodizado: 17 · Cian', 'Cantidad: 2'])
+    expect(read(product('a', 'ANODIZING'), { anodizing: '17 · Cian' })).toEqual(['Color del anodizado: 17 · Cian'])
     expect(read(product('m', 'MODEL_SCAN'), { notes: ' Con cuidado ' })).toEqual(['Cantidad: 1', 'Indicaciones: Con cuidado'])
     expect(read(product('e', 'PATIENT_SCAN'), { date: '2027-01-15T09:00' })).toEqual(['Día que te interesa: 15/01/2027, 09:00'])
   })

@@ -26,7 +26,13 @@ const product = (name: string, questions: string) => ({
   hasPhoto: false,
   versions: { DOCTOR: { name, summary: '', description: '', note: null, facts: [], active: true, price: 100000, quoteOnly: false } },
 })
-const products = [product('Corona', 'CROWN'), product('Anodizado', 'ANODIZING'), product('Encía', 'GINGIVA')]
+const products = [
+  product('Corona', 'CROWN'),
+  product('Anodizado', 'ANODIZING'),
+  product('Encía', 'GINGIVA'),
+  product('Chroma', 'ABUTMENT_COLOR'),
+  product('Personalizado', 'ABUTMENT'),
+]
 
 /** Orden con una corona en Recibida, una carilla en producción y un puente listo. Guarda lo que se le envía. */
 function server({
@@ -160,6 +166,32 @@ describe('cambiar los trabajos de una orden', () => {
     await user.click(dialog.getByRole('button', { name: 'Agregar' }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]!.body).toEqual({ workType: 'Encía', pieces: 1, answers: { waitsForDesign: true } })
+  })
+
+  it('un abutment de dos colores, y uno personalizado con la información del implante', async () => {
+    const sent = server({ number: 'D001' })
+    const { user } = open()
+    const add = async (name: string) => {
+      await user.click(await button('Agregar trabajo'))
+      const dialog = within(screen.getByRole('dialog'))
+      await user.type(dialog.getByLabelText('Procedimiento 1'), name)
+      return dialog
+    }
+    const chroma = await add('Chroma')
+    await user.selectOptions(await chroma.findByLabelText('Color del anodizado 1'), '17 · Cian')
+    const second = chroma.getByLabelText<HTMLSelectElement>('Segundo color 1')
+    expect([...second.options].map((o) => o.value)).not.toContain('17 · Cian')
+    const gold = second.options[1]!.value
+    await user.selectOptions(second, gold)
+    await user.click(chroma.getByRole('button', { name: 'Agregar' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toEqual({ workType: 'Chroma', pieces: 1, answers: { anodizing: '17 · Cian', secondAnodizing: gold } })
+    const custom = await add('Personalizado')
+    await user.selectOptions(await custom.findByLabelText('Información del implante 1'), 'Análoga')
+    await user.type(custom.getByLabelText('Scan body 1'), 'ABC')
+    await user.click(custom.getByRole('button', { name: 'Agregar' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent[1]!.body).toEqual({ workType: 'Personalizado', pieces: 1, answers: { implantInfo: 'ANALOG', scanBody: 'ABC' } })
   })
 
   it('agrega un trabajo, y no lo envía si falta el procedimiento', async () => {

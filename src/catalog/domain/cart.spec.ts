@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canSkipCase,
+  asksScanUse,
   cartFor,
   cartTotal,
+  caseMethods,
   caseProblem,
   EMPTY_CART,
   lineToRemove,
@@ -95,7 +96,34 @@ describe('en qué va el pedido', () => {
     expect([caseProblem(by(null), of('corona'), true), caseProblem(by('NONE'), of('modelo', 'corona'), true)]).toEqual(['METHOD', 'METHOD'])
     expect(caseProblem(by('NONE'), of('modelo'), false)).toBeNull()
     expect(caseProblem(by(null), of('escaner'), false)).toBeNull()
-    expect([canSkipCase(of('modelo', 'escaner')), canSkipCase(of('abutment'))]).toEqual([true, false])
+  })
+
+  it('lo que se imprime y la información del implante dicen cómo tiene que llegar el caso', () => {
+    const more = [
+      ...products,
+      { ...product('corona', 'CROWN', 90000), category: 'CROWN' as const },
+      { ...product('impreso', 'MODEL_PRINT', 50000), category: 'DIAGNOSTIC' as const },
+      { ...product('impresion', 'IMPRESSION_MODELS', 70000), category: 'DIAGNOSTIC' as const },
+    ]
+    const abutment = (implantInfo: 'DIGITAL' | 'ANALOG' | null) => {
+      const l = line('abutment')
+      return { ...l, answers: { ...l.answers, implantInfo } }
+    }
+    const methods = (...lines: CartLine[]) => caseMethods(orderLines(cart(...lines), more))
+    expect(methods(line('modelo'), line('escaner'))).toEqual(['DIGITAL', 'PHYSICAL', 'BOTH', 'NONE'])
+    expect(methods(line('corona'))).toEqual(['DIGITAL', 'PHYSICAL', 'BOTH'])
+    expect(methods(abutment(null))).not.toContain('NONE')
+    expect(methods(line('impreso'))).toEqual(['DIGITAL', 'BOTH'])
+    expect(methods(abutment('ANALOG'))).toEqual(['PHYSICAL', 'BOTH'])
+    expect(methods(abutment('ANALOG'), line('impreso'))).toEqual(['BOTH'])
+    // La impresión física llega aparte: ni STL ni modelo.
+    const impression = orderLines(cart(line('impresion')), more)
+    expect(caseProblem({ caseMethod: null, scanUse: null }, impression, false)).toBeNull()
+    // Eligió modelo físico y después pidió algo que se imprime desde un STL.
+    expect(caseProblem({ caseMethod: 'PHYSICAL', scanUse: null }, orderLines(cart(line('impreso')), more), false)).toBe('METHOD')
+    // Un servicio no se fresa: no se pregunta para qué son sus STL.
+    expect(asksScanUse({ caseMethod: 'DIGITAL' }, orderLines(cart(line('impreso')), more))).toBe(false)
+    expect(asksScanUse({ caseMethod: 'DIGITAL' }, orderLines(cart(line('impreso'), line('corona')), more))).toBe(true)
   })
 
   it('un pedido solo de escáner no pide archivos', () => {

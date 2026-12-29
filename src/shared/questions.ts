@@ -9,10 +9,35 @@ export const MOUNTINGS: { value: Mounting; label: string }[] = [
   { value: 'BOTH', label: 'Ambas' },
 ]
 
+/** Cómo llega la información del implante: archivos del escáner, o modelos con análogos. */
+export type ImplantInfo = 'DIGITAL' | 'ANALOG'
+export const IMPLANT_INFO: { value: ImplantInfo; label: string }[] = [
+  { value: 'DIGITAL', label: 'Digital' },
+  { value: 'ANALOG', label: 'Análoga' },
+]
+
 export type Topic =
-  'teeth' | 'mounting' | 'gingiva' | 'supports' | 'shade' | 'fewShades' | 'design' | 'anodizing' | 'quantity' | 'requirements' | 'notes' | 'date'
+  | 'teeth'
+  | 'mounting'
+  | 'gingiva'
+  | 'supports'
+  | 'shade'
+  | 'fewShades'
+  | 'design'
+  | 'anodizing'
+  | 'bicolor'
+  | 'implantInfo'
+  | 'scanBody'
+  | 'assistance'
+  | 'quantity'
+  | 'notes'
+  | 'date'
+  | 'scans'
+  | 'impression'
+  | 'appointment'
 
 // `fewShades`: los provisionales solo tienen cuatro colores. `design`: puede esperar a que VANTIA lo defina en el diseño.
+// `scans`, `impression` y `appointment` no preguntan: dicen qué sigue (subir los STL, hacer llegar la impresión, agendar la cita).
 const TOPICS = {
   CROWN: ['teeth', 'mounting', 'gingiva', 'supports', 'shade'],
   TOOTH: ['teeth', 'supports', 'shade'],
@@ -20,9 +45,15 @@ const TOPICS = {
   PROVISIONAL: ['teeth', 'supports', 'fewShades'],
   SUPPORT: ['teeth', 'shade', 'design'],
   GINGIVA: ['teeth', 'shade', 'design'],
-  COLOR_SERVICE: ['quantity'],
-  ANODIZING: ['anodizing', 'quantity'],
-  ABUTMENT: ['requirements', 'quantity'],
+  COLOR_SERVICE: ['appointment'],
+  ASSISTANCE: ['appointment'],
+  ANODIZING: ['anodizing'],
+  ABUTMENT_COLOR: ['teeth', 'bicolor', 'anodizing'],
+  ABUTMENT: ['implantInfo', 'teeth', 'scanBody'],
+  IMPLANT_PARTS: ['quantity', 'implantInfo', 'assistance'],
+  MODEL_PRINT: ['quantity', 'scans'],
+  ARTICULATED_MODELS: ['scans'],
+  IMPRESSION_MODELS: ['quantity', 'impression'],
   MODEL_SCAN: ['quantity', 'notes'],
   PATIENT_SCAN: ['date'],
   QUANTITY: ['quantity'],
@@ -42,6 +73,10 @@ export interface WorkAnswers {
   /** Falta el color: lo confirma el cliente, o VANTIA hace la toma. */
   colorPending?: 'CLIENT' | 'VANTIA'
   anodizing?: string
+  /** Bicolor: el otro color. Cada color se cobra. */
+  secondAnodizing?: string
+  implantInfo?: ImplantInfo
+  scanBody?: string
   /** Cuántos van se define en el diseño: queda a cotizar. */
   waitsForDesign?: boolean
   /** Como lo da el navegador: `2027-01-15T09:00`. */

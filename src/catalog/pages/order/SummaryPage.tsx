@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
 import { SubmitButton } from '../../components/fields'
 import { useSubmit } from '../../components/useSubmit'
-import { cartTotal, caseProblem, needsCase, needsPatientId, nextStep, type CaseMethod, type OrderLine, type ScanUse } from '../../domain/cart'
+import { asksScanUse, cartTotal, caseProblem, needsCase, needsPatientId, nextStep, type CaseMethod, type OrderLine, type ScanUse } from '../../domain/cart'
 import { findPatientProblems, labelOf, PAYMENT_METHODS, PRIORITIES } from '../../domain/details'
 import { money, type CatalogProduct } from '../../domain/products'
 import { chargesOf, describe, extrasOf } from '../../domain/questions'
@@ -100,7 +100,7 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
       {withCase && (
         <section className="box">
           <h2>{cart.caseMethod ? CASE_TITLES[cart.caseMethod] : 'Tu caso'}</h2>
-          {cart.caseMethod === 'DIGITAL' && cart.scanUse && <p>{SCAN_USE[cart.scanUse]}</p>}
+          {asksScanUse(cart, lines) && cart.scanUse && <p>{SCAN_USE[cart.scanUse]}</p>}
           {caseWarning && <p className="err">{CASE_WARNINGS[caseWarning]}</p>}
           {files.length > 0 && (
             <ul className="bullets">

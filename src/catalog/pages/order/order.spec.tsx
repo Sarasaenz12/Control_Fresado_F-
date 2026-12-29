@@ -25,10 +25,11 @@ const doctor = {
   phone: '3000000000',
 }
 const sheet = { material: null, aestheticLevel: null, hasPhoto: false, summary: 'Frase', description: 'Descripción', note: null, facts: [] }
+const SERVICES: CatalogProduct['questions'][] = ['ABUTMENT', 'ABUTMENT_COLOR', 'IMPLANT_PARTS', 'MODEL_PRINT', 'ASSISTANCE', 'COLOR_SERVICE']
 const product = (id: string, questions: CatalogProduct['questions'], name: string, price: number | null): CatalogProduct => ({
   ...sheet,
   id,
-  category: 'CROWN',
+  category: SERVICES.includes(questions) ? 'SERVICE' : 'CROWN',
   questions,
   name,
   price,
@@ -42,7 +43,10 @@ const CATALOG = [
   { ...product('provisional', 'PROVISIONAL', 'Provisional PMMA', 55000), material: 'PMMA' },
   { ...product('resina', 'TOOTH', 'Carilla Resina', 180000), material: 'Resina fresada' },
   product('toma', 'COLOR_SERVICE', 'Toma de color', 95000),
-  product('chroma', 'ANODIZING', 'Abutment Chroma', 95000),
+  product('chroma', 'ABUTMENT_COLOR', 'Abutment Chroma', 95000),
+  product('aditamentos', 'IMPLANT_PARTS', 'Aditamentos', 395000),
+  product('asistencia', 'ASSISTANCE', 'Asistencia', 100000),
+  product('impreso', 'MODEL_PRINT', 'Impresión de modelo', 50000),
   product('abutment', 'ABUTMENT', 'Abutment Personalizado', null),
   product('modelos', 'MODEL_SCAN', 'Escaneo de modelos', 40000),
   product('paciente', 'PATIENT_SCAN', 'Escaneo al paciente', 90000),
@@ -198,6 +202,11 @@ async function reachSummary(user: User, options?: Parameters<typeof answerDetail
 async function acceptAndSend(user: User) {
   await user.click(screen.getByRole('checkbox', { name: /información es correcta/ }))
   await press(user, 'Enviar pedido')
+}
+
+const answerAbutment = async (user: ReturnType<typeof open>['user'], info: 'Digital' | 'Análoga' = 'Análoga') => {
+  await user.click(answerIn('Información del implante').getByRole('button', { name: info }))
+  await user.click(answerIn('Dientes').getByRole('button', { name: /^11,/ }))
 }
 
 describe('el carrito', () => {
@@ -379,24 +388,31 @@ describe('las preguntas', () => {
     await start(user, 'Abutment Chroma', 'Abutment Personalizado', 'Escaneo de modelos', 'Escaneo al paciente')
     await title('Abutment Chroma')
     expect(screen.getByText('Procedimiento 1 de 4')).toBeInTheDocument()
-    await press(user, '17 · Cian')
-    await press(user, 'Uno más')
+    await user.click(answerIn('Dientes').getByRole('button', { name: /^11,/ }))
+    await press(user, /^Dos colores/)
+    await user.click(answerIn('Color del anodizado').getByRole('button', { name: '17 · Cian' }))
     const here = window.location.hash
     goTo('#/pedido/resumen')
     expect((await screen.findAllByText('Falta responder este procedimiento.')).length).toBe(4)
     expect(screen.queryByText('Total')).not.toBeInTheDocument()
     goTo(here)
     await title('Abutment Chroma')
+    await user.click(answerIn('Segundo color del anodizado').getByRole('button', { name: '17 · Cian' }))
+    await press(user, 'Siguiente procedimiento')
+    expect(await screen.findByText('Elige dos colores distintos.')).toBeInTheDocument()
+    await user.click(answerIn('Segundo color del anodizado').getAllByRole('button')[0]!)
     await press(user, 'Siguiente procedimiento')
     await title('Abutment Personalizado')
-    expect(screen.getByText('Registro de mordida')).toBeInTheDocument()
     expect(screen.getByText(/VANTIA te envía la cotización/)).toBeInTheDocument()
+    await answerAbutment(user)
+    expect(screen.getByText('Registro oclusal')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Referencia del scan body'), 'ABC')
+    await press(user, 'Siguiente procedimiento')
+    await title('Escaneo de modelos')
     await user.clear(screen.getByLabelText('Cantidad'))
     await press(user, 'Siguiente procedimiento')
     expect(await screen.findByText(/Escribe cuántos necesitas/)).toBeInTheDocument()
     await user.type(screen.getByLabelText('Cantidad'), '1')
-    await press(user, 'Siguiente procedimiento')
-    await title('Escaneo de modelos')
     expect(screen.getByText('¿Cuántos modelos vas a enviar?')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Indicaciones para el escaneo'), 'Con cuidado')
     await press(user, 'Siguiente procedimiento')
@@ -405,6 +421,8 @@ describe('las preguntas', () => {
     await user.type(day, '2027-01-15T09:00')
     await press(user, 'Continuar')
     await title('¿Qué nos vas a enviar?')
+    // La información análoga del implante llega con el modelo: solo STL no alcanza.
+    expect(answerIn('Cómo llega tu caso').getAllByRole('button')).toHaveLength(2)
     goTo('#/pedido/resumen')
     await title('Revisa tu pedido')
     expect(screen.getByRole('link', { name: 'Responder lo que falta' })).toHaveAttribute('href', '#/pedido/archivos')
@@ -412,10 +430,35 @@ describe('las preguntas', () => {
     expect(screen.getByText(/Falta sumar lo que está «A cotizar»/)).toBeInTheDocument()
   })
 
+  it('los aditamentos ofrecen la asistencia; la impresión exige STL y las citas solo avisan', async () => {
+    const { user } = open()
+    await start(user, 'Aditamentos', 'Impresión de modelo', 'Toma de color')
+    await title('Aditamentos')
+    await user.click(answerIn('Información del implante').getByRole('button', { name: 'Análoga' }))
+    expect(screen.getByText('El montaje de los modelos articulados')).toBeInTheDocument()
+    await press(user, 'Siguiente procedimiento')
+    expect(await screen.findByText('Dinos si necesitas asistencia.')).toBeInTheDocument()
+    await user.click(answerIn('Asistencia').getByRole('button', { name: 'Sí' }))
+    await press(user, 'Siguiente procedimiento')
+    await title('Impresión de modelo')
+    expect(screen.getByText('Se imprime desde tus STL')).toBeInTheDocument()
+    await press(user, 'Siguiente procedimiento')
+    await title('Toma de color')
+    expect(screen.getByText('Se agenda contigo')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cantidad')).not.toBeInTheDocument()
+    await press(user, 'Continuar')
+    await title('¿Qué nos vas a enviar?')
+    expect(answerIn('Cómo llega tu caso').getAllByRole('button')).toHaveLength(1)
+    goTo('#/pedido/resumen')
+    await title('Revisa tu pedido')
+    expect(screen.getByText('640.000 COP', { selector: 'strong' })).toBeInTheDocument()
+  })
+
   it('si vuelve al carrito, «Continuar» empieza otra vez por el paciente y el primer procedimiento', async () => {
     const { user } = open()
     await start(user, 'Abutment Personalizado', 'Escaneo de modelos')
     await title('Abutment Personalizado')
+    await answerAbutment(user)
     await press(user, 'Siguiente procedimiento')
     await title('Escaneo de modelos')
     goTo('#/carrito')
@@ -480,10 +523,12 @@ describe('las preguntas', () => {
     const { user } = open()
     await start(user, 'Abutment Personalizado')
     await title('Abutment Personalizado')
+    await answerAbutment(user, 'Digital')
     await press(user, 'Continuar')
     await title('¿Qué nos vas a enviar?')
     await press(user, /^Archivos STL/)
-    await press(user, /^STL para diseño/)
+    // Un servicio no se fresa.
+    expect(screen.queryByText('¿Para qué son tus STL?')).not.toBeInTheDocument()
     goTo('#/pedido/resumen')
     await title('Revisa tu pedido')
     expect(screen.getByText('Falta subir tus archivos STL.')).toBeInTheDocument()

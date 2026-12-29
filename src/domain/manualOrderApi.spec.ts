@@ -105,6 +105,8 @@ describe('las respuestas de un trabajo', () => {
     product('Anodizado', 'ANODIZING'),
     product('Encía', 'GINGIVA'),
     product('Provisional', 'PROVISIONAL'),
+    product('Chroma', 'ABUTMENT_COLOR'),
+    product('Personalizado', 'ABUTMENT'),
   ]
   const draft = (over: Partial<ProcedureDraft>): ProcedureDraft => ({ ...emptyProcedureDraft(), workType: 'Corona', teeth: '11,12', ...over })
   const answersOf = (d: ProcedureDraft, list?: CatalogProcedure[]) => {
@@ -147,6 +149,13 @@ describe('las respuestas de un trabajo', () => {
     expect(answersOf(draft({ workType: 'Encía', answers }), catalog)).toEqual(answers)
     expect(answersOf(draft({ workType: 'Encía', answers: { waitsForDesign: false } }), catalog)).toBeUndefined()
     expect(answersOf(draft({ answers }), catalog)).toBeUndefined()
+  })
+
+  it('los abutments: el segundo color necesita el primero, y cada uno lleva lo suyo', () => {
+    const answers = { anodizing: 'Cian', secondAnodizing: 'Oro', implantInfo: 'ANALOG' as const, scanBody: ' ABC ' }
+    expect(answersOf(draft({ workType: 'Chroma', answers }), catalog)).toEqual({ anodizing: 'Cian', secondAnodizing: 'Oro' })
+    expect(answersOf(draft({ workType: 'Chroma', answers: { ...answers, anodizing: '' } }), catalog)).toBeUndefined()
+    expect(answersOf(draft({ workType: 'Personalizado', answers }), catalog)).toEqual({ implantInfo: 'ANALOG', scanBody: 'ABC' })
   })
 
   it('las indicaciones tienen un largo máximo', () => {
