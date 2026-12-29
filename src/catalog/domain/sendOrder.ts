@@ -3,7 +3,7 @@ import { asksColor, type WorkAnswers } from '../../shared/questions'
 import { shadeLabel } from '../../shared/shades'
 import { asksScanUse, needsCase, needsPatientId, type Cart, type OrderLine } from './cart'
 import type { CatalogProduct } from './products'
-import { answersOf, asks, chargesOf, extrasOf, type Answers, type Extras } from './questions'
+import { answersOf, asks, chargesOf, extrasOf, splitByColors, type Answers, type Extras } from './questions'
 
 export interface OrderItem {
   productId: string
@@ -16,8 +16,11 @@ export interface OrderItem {
   price: number | null
 }
 
-/** Un procedimiento del carrito: el trabajo y, aparte, la encía, sus apoyos y la toma de color. */
-export function itemsOf(product: CatalogProduct, a: Answers, extras: Extras): OrderItem[] {
+/** Un procedimiento del carrito: el trabajo (dos, si unos van de un color y otros de dos) y, aparte, la encía, sus apoyos y la toma de color. */
+export const itemsOf = (product: CatalogProduct, answers: Answers, extras: Extras): OrderItem[] =>
+  splitByColors(product, answers).flatMap((part) => itemsOfPart(product, part, extras))
+
+function itemsOfPart(product: CatalogProduct, a: Answers, extras: Extras): OrderItem[] {
   return chargesOf(product, a, extras).map(({ productId, units, unitPrice, teeth, waitsForDesign }) => {
     const item = { productId, quantity: units, price: unitPrice, teeth, color: null }
     if (productId === product.id) {

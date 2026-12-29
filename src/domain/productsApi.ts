@@ -37,6 +37,7 @@ export const PRODUCT_QUESTIONS_LABEL = {
   ANODIZING: 'Color del anodizado (barra)',
   ABUTMENT_COLOR: 'Abutment: dientes y uno o dos colores de anodizado',
   ABUTMENT: 'Abutment: información del implante, dientes y scan body',
+  TOOTH_SERVICE: 'Servicio por diente: solo los dientes',
   IMPLANT_PARTS: 'Aditamentos: cantidad e información del implante',
   MODEL_PRINT: 'Cantidad de modelos, con STL obligatorio',
   ARTICULATED_MODELS: 'Modelos articulados, con STL obligatorio',

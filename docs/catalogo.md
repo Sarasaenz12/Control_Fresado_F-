@@ -79,10 +79,11 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato, las rev
   aparte (los apoyos van del mismo material del trabajo, y si no hay de ese material, como en resina o feldespato, no se ofrecen), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.
 - **Mientras se llena el pedido no salen precios**: ya se vieron en el catálogo; la suma sale en el resumen.
 - **Cada color lleva su muestra**, recortada de la imagen de su guía (`shared/shades.ts`): en el celular la guía completa es pequeña.
-- **Son las preguntas del formulario de Google**, revisado el 29-dic-2026. La encía adicional sale solo en las coronas y cobra la
+- **Son las preguntas del formulario de Google**, el de doctores y el de técnicos, revisados el 29-dic-2026. La encía adicional sale solo en las coronas y cobra la
   CAD/CAM por diente (el producto con las preguntas `GINGIVA`). La encía y los apoyos pueden «Esperar el diseño»: van «A cotizar»
   y no suman. Carillas e incrustaciones no preguntan apoyos; los provisionales vienen en cuatro colores.
-- **Los servicios preguntan lo suyo**: un abutment Chroma va de uno o dos colores y cada color se cobra; la información del
+- **Los servicios preguntan lo suyo**: un abutment Chroma va de uno o dos colores y cada color se cobra; si unos van de uno y otros de dos se
+  piden juntos y llegan a la orden como dos trabajos (`splitByColors`); las caracterizaciones preguntan los dientes; la información del
   implante es digital o análoga, y con la análoga los aditamentos ofrecen la asistencia; la toma de color y la asistencia no
   llevan cantidad, avisan que se agenda la cita. Según eso cambia cómo puede llegar el caso (`caseMethods`): lo que se imprime
   y la información digital exigen STL; la análoga, el modelo físico. Para qué son los STL se pregunta solo en los trabajos en dientes.
