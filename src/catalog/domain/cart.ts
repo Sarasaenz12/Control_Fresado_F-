@@ -67,6 +67,23 @@ export function nextStep(cart: Cart, lines: OrderLine[]): OrderStep {
   return { page: Object.keys(findDetailProblems(cart.details)).length > 0 ? 'details' : 'summary' }
 }
 
+/**
+ * A dónde lleva «Continuar»: el paciente, cada procedimiento en su orden (también los ya respondidos), los archivos, los
+ * últimos datos y el resumen. Si ya está todo, solo se vino a cambiar algo y vuelve al resumen.
+ */
+export function stepAfter(current: OrderStep, cart: Cart, lines: OrderLine[]): OrderStep {
+  if (nextStep(cart, lines).page === 'summary') return { page: 'summary' }
+  const steps: OrderStep[] = [
+    { page: 'patient' },
+    ...lines.filter((line) => line.product).map((line) => ({ page: 'procedure' as const, lineId: line.id })),
+    ...(needsCase(lines) ? [{ page: 'case' as const }] : []),
+    { page: 'details' },
+    { page: 'summary' },
+  ]
+  const key = (step: OrderStep) => (step.page === 'procedure' ? step.lineId : step.page)
+  return steps[steps.findIndex((step) => key(step) === key(current)) + 1] ?? { page: 'summary' }
+}
+
 /** Suma del pedido. `toQuote`: hay algo «A cotizar», que no suma, y el total puede cambiar. */
 export function cartTotal(lines: OrderLine[], products: CatalogProduct[], priority: Priority | null = null) {
   const extras = extrasOf(products)

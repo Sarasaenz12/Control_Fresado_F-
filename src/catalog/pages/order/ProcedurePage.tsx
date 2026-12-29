@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
-import { nextStep, orderLines, type OrderLine } from '../../domain/cart'
+import { orderLines, stepAfter, type OrderLine } from '../../domain/cart'
 import type { CatalogProduct } from '../../domain/products'
 import { findProblems, type Answers, type Extras } from '../../domain/questions'
 import { go, PATHS, stepPath } from '../../router'
@@ -40,7 +40,7 @@ export function ProcedurePage({ line, product, lines, products, extras }: Proced
     }
     answer(line.id, line.answers, true)
     const answered = { ...cart, lines: cart.lines.map((l) => (l.id === line.id ? { ...l, reviewed: true } : l)) }
-    go(stepPath(nextStep(answered, orderLines(answered, products))))
+    go(stepPath(stepAfter({ page: 'procedure', lineId: line.id }, answered, orderLines(answered, products))))
   }
   return (
     <OrderFrame

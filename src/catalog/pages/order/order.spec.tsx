@@ -210,7 +210,7 @@ describe('el carrito', () => {
     await press(user, 'Entrar')
     await title('Tu carrito')
     expect(screen.queryByText(/COP/)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Falta responder' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continuar' })).toHaveAttribute('href', '#/pedido/paciente')
   })
 
   it('el mismo producto se agrega varias veces y se quita uno a uno', async () => {
@@ -352,6 +352,22 @@ describe('las preguntas', () => {
     expect(screen.getByRole('link', { name: 'Responder lo que falta' })).toHaveAttribute('href', '#/pedido/archivos')
     expect(screen.getByText('320.000 COP', { selector: 'strong' })).toBeInTheDocument()
     expect(screen.getByText(/Falta sumar lo que está «A cotizar»/)).toBeInTheDocument()
+  })
+
+  it('si vuelve al carrito, «Continuar» empieza otra vez por el paciente y el primer procedimiento', async () => {
+    const { user } = open()
+    await start(user, 'Abutment Personalizado', 'Escaneo de modelos')
+    await title('Abutment Personalizado')
+    await press(user, 'Siguiente procedimiento')
+    await title('Escaneo de modelos')
+    goTo('#/carrito')
+    await user.click(await screen.findByRole('link', { name: 'Continuar' }))
+    await title('Empecemos por el paciente')
+    expect(screen.getByLabelText('Nombre y apellido del paciente')).toHaveValue('Paciente Demo')
+    await press(user, 'Continuar')
+    await title('Abutment Personalizado')
+    await press(user, 'Siguiente procedimiento')
+    await title('Escaneo de modelos')
   })
 
   it('lo respondido sigue ahí al volver a abrir la página', async () => {

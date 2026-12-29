@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
 import { TextField } from '../../components/fields'
-import { needsPatientId, nextStep, type OrderLine } from '../../domain/cart'
+import { needsPatientId, stepAfter, type OrderLine } from '../../domain/cart'
 import { findPatientProblems } from '../../domain/details'
 import { go, PATHS, stepPath } from '../../router'
 import { OrderFrame } from './OrderFrame'
@@ -22,7 +22,7 @@ export function PatientPage({ lines }: { lines: OrderLine[] }) {
   }, [submitted])
 
   const next = () => {
-    if (Object.keys(problems).length === 0) return go(stepPath(nextStep(cart, lines)))
+    if (Object.keys(problems).length === 0) return go(stepPath(stepAfter({ page: 'patient' }, cart, lines)))
     setSubmitted(false)
     requestAnimationFrame(() => setSubmitted(true))
   }

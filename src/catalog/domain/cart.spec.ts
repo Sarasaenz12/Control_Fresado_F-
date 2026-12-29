@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cartFor, cartTotal, EMPTY_CART, newLine, nextStep, orderLines, type Cart, type CartLine } from './cart'
+import { cartFor, cartTotal, EMPTY_CART, newLine, nextStep, orderLines, stepAfter, type Cart, type CartLine } from './cart'
 import { EMPTY_DETAILS, type OrderDetails } from './details'
 import type { CatalogProduct, ProductQuestions } from './products'
 
@@ -45,6 +45,19 @@ describe('en qué va el pedido', () => {
     expect(step(done)).toEqual({ page: 'case' })
     expect(step({ ...done, caseMethod: 'PHYSICAL' })).toEqual({ page: 'details' })
     expect(step({ ...done, caseMethod: 'PHYSICAL', details })).toEqual({ page: 'summary' })
+  })
+
+  it('«Continuar» va en orden, también por lo ya respondido; con todo listo vuelve al resumen', () => {
+    const c = cart(line('modelo', { reviewed: true }), line('viejo'), line('abutment'))
+    const after = (page: Parameters<typeof stepAfter>[0], over: Partial<Cart> = {}) =>
+      stepAfter(page, { ...c, ...over }, orderLines({ ...c, ...over }, products))
+    expect(after({ page: 'patient' })).toEqual({ page: 'procedure', lineId: 'modelo' })
+    expect(after({ page: 'procedure', lineId: 'modelo' })).toEqual({ page: 'procedure', lineId: 'abutment' })
+    expect(after({ page: 'procedure', lineId: 'abutment' })).toEqual({ page: 'case' })
+    expect(after({ page: 'case' })).toEqual({ page: 'details' })
+    expect(after({ page: 'details' })).toEqual({ page: 'summary' })
+    const all: Partial<Cart> = { lines: [line('modelo', { reviewed: true })], caseMethod: 'PHYSICAL', details }
+    expect(after({ page: 'patient' }, all)).toEqual({ page: 'summary' })
   })
 
   it('un pedido solo de escáner no pide archivos', () => {
