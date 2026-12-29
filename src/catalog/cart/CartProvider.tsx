@@ -1,7 +1,7 @@
 // ===== El carrito de quien está mirando =====
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cartFor, EMPTY_CART, newLine, type Cart, type CaseMethod } from '../domain/cart'
-import { checkFiles } from '../domain/caseFiles'
+import { checkFiles, isScan } from '../domain/caseFiles'
 import type { OrderDetails } from '../domain/details'
 import type { Answers } from '../domain/questions'
 import { useSession } from '../session/SessionProvider'
@@ -10,6 +10,8 @@ import { loadCart, saveCart, type CaseFile, type FileBox } from './cartStorage'
 interface CartValue {
   cart: Cart
   files: CaseFile[]
+  /** Ya hay al menos un escaneo entre sus archivos. */
+  hasScans: boolean
   add: (productId: string) => void
   remove: (lineId: string) => void
   answer: (lineId: string, answers: Answers, reviewed: boolean) => void
@@ -66,6 +68,7 @@ export function CartProvider({ fileBox, children }: { fileBox: FileBox; children
     () => ({
       cart,
       files,
+      hasScans: files.some(({ file }) => isScan(file.name)),
       add: (productId) => change((c) => ({ lines: [...c.lines, newLine(nextId(), productId)] })),
       remove: (lineId) => change((c) => ({ lines: c.lines.filter((l) => l.id !== lineId) })),
       answer: (lineId, answers, reviewed) => change((c) => ({ lines: c.lines.map((l) => (l.id === lineId ? { ...l, answers, reviewed } : l)) })),

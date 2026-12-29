@@ -17,7 +17,7 @@ interface ProcedurePageProps {
 
 /** Las preguntas de un procedimiento. Lo que responde se guarda a medida que lo toca. */
 export function ProcedurePage({ line, product, lines, products, extras }: ProcedurePageProps) {
-  const { cart, answer } = useCart()
+  const { cart, hasScans, answer } = useCart()
   const [submitted, setSubmitted] = useState(false)
   const questions = useRef<HTMLDivElement>(null)
   const asked = lines.filter((l) => l.product)
@@ -40,7 +40,7 @@ export function ProcedurePage({ line, product, lines, products, extras }: Proced
     }
     answer(line.id, line.answers, true)
     const answered = { ...cart, lines: cart.lines.map((l) => (l.id === line.id ? { ...l, reviewed: true } : l)) }
-    go(stepPath(stepAfter({ page: 'procedure', lineId: line.id }, answered, orderLines(answered, products))))
+    go(stepPath(stepAfter({ page: 'procedure', lineId: line.id }, answered, orderLines(answered, products), hasScans)))
   }
   return (
     <OrderFrame

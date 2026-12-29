@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { cartFor, cartTotal, EMPTY_CART, lineToRemove, newLine, nextStep, orderLines, stepAfter, type Cart, type CartLine } from './cart'
+import {
+  canSkipCase,
+  cartFor,
+  cartTotal,
+  caseProblem,
+  EMPTY_CART,
+  lineToRemove,
+  newLine,
+  nextStep,
+  orderLines,
+  stepAfter,
+  type Cart,
+  type CartLine,
+} from './cart'
 import { EMPTY_DETAILS, type OrderDetails } from './details'
 import type { CatalogProduct, ProductQuestions } from './products'
 
@@ -28,7 +41,7 @@ const line = (id: string, over: Partial<CartLine> = {}): CartLine => ({ ...newLi
 const patient: OrderDetails = { ...EMPTY_DETAILS, patientName: 'Paciente Demo', patientConsent: true }
 const cart = (...lines: CartLine[]): Cart => ({ ...EMPTY_CART, details: patient, lines })
 const details: OrderDetails = { ...patient, priority: 'NORMAL', paymentMethod: 'CASH' }
-const step = (c: Cart) => nextStep(c, orderLines(c, products))
+const step = (c: Cart) => nextStep(c, orderLines(c, products), false)
 
 describe('quitar uno desde el producto', () => {
   it('sale el último sin responder; si no hay, el último', () => {
@@ -59,7 +72,7 @@ describe('en qué va el pedido', () => {
   it('«Continuar» va en orden, también por lo ya respondido; con todo listo vuelve al resumen', () => {
     const c = cart(line('modelo', { reviewed: true }), line('viejo'), line('abutment'))
     const after = (page: Parameters<typeof stepAfter>[0], over: Partial<Cart> = {}) =>
-      stepAfter(page, { ...c, ...over }, orderLines({ ...c, ...over }, products))
+      stepAfter(page, { ...c, ...over }, orderLines({ ...c, ...over }, products), false)
     expect(after({ page: 'patient' })).toEqual({ page: 'procedure', lineId: 'modelo' })
     expect(after({ page: 'procedure', lineId: 'modelo' })).toEqual({ page: 'procedure', lineId: 'abutment' })
     expect(after({ page: 'procedure', lineId: 'abutment' })).toEqual({ page: 'case' })
@@ -67,6 +80,18 @@ describe('en qué va el pedido', () => {
     expect(after({ page: 'details' })).toEqual({ page: 'summary' })
     const all: Partial<Cart> = { lines: [line('modelo', { reviewed: true })], caseMethod: 'PHYSICAL', details }
     expect(after({ page: 'patient' }, all)).toEqual({ page: 'summary' })
+  })
+
+  it('los STL no se dejan para después; solo un servicio que no parte de un caso puede ir sin nada', () => {
+    const crown = { ...product('corona', 'CROWN', 90000), category: 'CROWN' as const }
+    const of = (...ids: string[]) => orderLines(cart(...ids.map((id) => line(id))), [...products, crown])
+    expect(caseProblem('DIGITAL', of('corona'), false)).toBe('SCANS')
+    expect(caseProblem('DIGITAL', of('corona'), true)).toBeNull()
+    expect(caseProblem('PHYSICAL', of('corona'), false)).toBeNull()
+    expect([caseProblem(null, of('corona'), true), caseProblem('NONE', of('modelo', 'corona'), true)]).toEqual(['METHOD', 'METHOD'])
+    expect(caseProblem('NONE', of('modelo'), false)).toBeNull()
+    expect(caseProblem(null, of('escaner'), false)).toBeNull()
+    expect([canSkipCase(of('modelo', 'escaner')), canSkipCase(of('abutment'))]).toEqual([true, false])
   })
 
   it('un pedido solo de escáner no pide archivos', () => {
