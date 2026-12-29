@@ -744,31 +744,21 @@
     width: 27px;
     height: 27px;
   }
-  .cart-link {
-    position: relative;
-    display: block;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    transition: transform 0.2s;
-  }
-  .cart-link:hover {
-    transform: translateY(-2px);
-  }
-  .cart-link svg {
-    display: block;
-  }
-  .badge {
+  .cart-count {
     position: absolute;
-    top: -5px;
-    right: -11px;
-    min-width: 20px;
+    top: -9px;
+    right: -12px;
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
     padding: 0 5px;
-    border-radius: 10px;
-    background: var(--blue);
-    color: #08080a;
-    font: 700 12px/20px var(--head);
-    text-align: center;
+    border-radius: 11px;
+    background: var(--gold);
+    box-shadow: 0 0 0 2px var(--black);
+    color: var(--black);
+    font: 700 12px/1 var(--head);
+    font-variant-numeric: lining-nums;
   }
   .acts {
     display: flex;
