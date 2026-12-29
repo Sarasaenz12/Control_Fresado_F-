@@ -63,9 +63,25 @@ describe('lo que se envía de un procedimiento', () => {
   })
 
   it('un abutment de dos colores va una vez por color', () => {
-    const answers = { ...EMPTY_ANSWERS, teeth: [11, 12], bicolor: true, anodizing: '17 · Cian', secondAnodizing: 'Oro' }
+    const answers = { ...EMPTY_ANSWERS, teeth: [11, 12], colorCount: 'TWO' as const, anodizing: '17 · Cian', secondAnodizing: 'Oro' }
     expect(itemsOf(products[3]!, answers, extras)).toEqual([
       { productId: 'Chroma', teeth: [11, 12], quantity: 4, color: null, answers: { anodizing: '17 · Cian', secondAnodizing: 'Oro' }, price: null },
+    ])
+  })
+
+  it('si unos abutments van de un color y otros de dos, llegan como dos trabajos', () => {
+    const answers = {
+      ...EMPTY_ANSWERS,
+      teeth: [11, 12],
+      colorCount: 'MIXED' as const,
+      bicolorTeeth: [12],
+      anodizing: 'Cian',
+      bicolorAnodizing: 'Oro',
+      secondAnodizing: 'Moca',
+    }
+    expect(itemsOf(products[3]!, answers, extras)).toEqual([
+      { productId: 'Chroma', teeth: [11], quantity: 1, color: null, answers: { anodizing: 'Cian' }, price: null },
+      { productId: 'Chroma', teeth: [12], quantity: 2, color: null, answers: { anodizing: 'Oro', secondAnodizing: 'Moca' }, price: null },
     ])
   })
 })

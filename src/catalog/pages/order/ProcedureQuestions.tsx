@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ToothPicker } from '../../components/odontogram/ToothPicker'
 import type { CatalogProduct } from '../../domain/products'
-import { asks, matchingAssistance, matchingGingiva, matchingSupport, type Answers, type Extras, type Problems } from '../../domain/questions'
+import { asks, matchingAssistance, matchingGingiva, matchingSupport, type Answers, type ColorCount, type Extras, type Problems } from '../../domain/questions'
 import { IMPLANT_INFO, MOUNTINGS, type ImplantInfo, type Topic } from '../../../shared/questions'
 import { ANODIZING_COLORS, ANODIZING_IMAGE, FEW_SHADES, guideOf, GUIDES } from '../../../shared/shades'
 import { toggleTooth } from '../../../shared/teeth'
@@ -54,6 +54,29 @@ function Teeth({ answers, problems, onChange }: QuestionsProps) {
   )
 }
 
+interface SomeTeethProps {
+  label: string
+  teeth: number[]
+  chosen: number[]
+  onChange: (chosen: number[]) => void
+}
+
+/** Cuáles de los dientes ya elegidos. */
+function SomeTeeth({ label, teeth, chosen, onChange }: SomeTeethProps) {
+  return (
+    <>
+      <div className="tones" role="group" aria-label={label}>
+        {teeth.map((tooth) => (
+          <button key={tooth} type="button" aria-pressed={chosen.includes(tooth)} onClick={() => onChange(toggleTooth(chosen, tooth))}>
+            {tooth}
+          </button>
+        ))}
+      </div>
+      {teeth.length === 0 && <p className="help">Primero elige los dientes, arriba.</p>}
+    </>
+  )
+}
+
 function MountingQuestion({ answers, problems, onChange }: QuestionsProps) {
   return (
     <Question title="¿Va sobre diente o sobre implante?" error={problems.mounting ?? problems.implantTeeth}>
@@ -62,19 +85,12 @@ function MountingQuestion({ answers, problems, onChange }: QuestionsProps) {
         <div className="follow">
           <h3>¿Cuáles van sobre implante?</h3>
           <p className="help">Los demás quedan sobre diente.</p>
-          <div className="tones" role="group" aria-label="Dientes sobre implante">
-            {answers.teeth.map((tooth) => (
-              <button
-                key={tooth}
-                type="button"
-                aria-pressed={answers.implantTeeth.includes(tooth)}
-                onClick={() => onChange({ implantTeeth: toggleTooth(answers.implantTeeth, tooth) })}
-              >
-                {tooth}
-              </button>
-            ))}
-          </div>
-          {answers.teeth.length === 0 && <p className="help">Primero elige los dientes, arriba.</p>}
+          <SomeTeeth
+            label="Dientes sobre implante"
+            teeth={answers.teeth}
+            chosen={answers.implantTeeth}
+            onChange={(implantTeeth) => onChange({ implantTeeth })}
+          />
         </div>
       )}
     </Question>
@@ -190,48 +206,61 @@ function FewShades({ answers, problems, onChange }: QuestionsProps) {
   )
 }
 
-const COLOR_COUNTS = [
-  { value: false, label: 'Un color' },
-  { value: true, label: 'Dos colores', detail: 'Se cobra cada color' },
+const COLOR_COUNTS: { value: ColorCount; label: string; detail?: string }[] = [
+  { value: 'ONE', label: 'Un color' },
+  { value: 'TWO', label: 'Dos colores', detail: 'Todos de dos colores' },
+  { value: 'MIXED', label: 'De las dos formas', detail: 'Unos de un color y otros de dos' },
 ]
 
 function Bicolor({ answers, problems, onChange }: QuestionsProps) {
   return (
-    <Question
-      title="¿De un color o de dos?"
-      help="Cada color se cobra por abutment. Si unos van de un color y otros de dos, agrégalos al carrito por separado."
-      error={problems.bicolor}
-    >
-      <Choices label="Cuántos colores" options={COLOR_COUNTS} value={answers.bicolor} onChange={(bicolor) => onChange({ bicolor })} />
+    <Question title="¿De un color o de dos?" help="Cada color se cobra por abutment." error={problems.colorCount ?? problems.bicolorTeeth}>
+      <Choices label="Cuántos colores" options={COLOR_COUNTS} value={answers.colorCount} onChange={(colorCount) => onChange({ colorCount })} />
+      {answers.colorCount === 'MIXED' && (
+        <div className="follow">
+          <h3>¿Cuáles van de dos colores?</h3>
+          <p className="help">Los demás quedan de un color.</p>
+          <SomeTeeth
+            label="Dientes de dos colores"
+            teeth={answers.teeth}
+            chosen={answers.bicolorTeeth}
+            onChange={(bicolorTeeth) => onChange({ bicolorTeeth })}
+          />
+        </div>
+      )}
     </Question>
   )
 }
 
+type AnodizingField = 'anodizing' | 'bicolorAnodizing' | 'secondAnodizing'
+/** Los colores que hay que elegir según de cuántos van. */
+const ANODIZING_STEPS: Record<ColorCount, { field: AnodizingField; title: string; label: string }[]> = {
+  ONE: [{ field: 'anodizing', title: '', label: 'Color del anodizado' }],
+  TWO: [
+    { field: 'anodizing', title: 'Primer color', label: 'Color del anodizado' },
+    { field: 'secondAnodizing', title: 'Segundo color', label: 'Segundo color del anodizado' },
+  ],
+  MIXED: [
+    { field: 'anodizing', title: 'Los de un color', label: 'Color del anodizado' },
+    { field: 'bicolorAnodizing', title: 'Los de dos colores: primer color', label: 'Primer color de los de dos' },
+    { field: 'secondAnodizing', title: 'Los de dos colores: segundo color', label: 'Segundo color del anodizado' },
+  ],
+}
+
 function Anodizing({ product, answers, problems, onChange }: QuestionsProps) {
-  const two = asks(product, 'bicolor') && answers.bicolor
+  const steps = ANODIZING_STEPS[(asks(product, 'bicolor') && answers.colorCount) || 'ONE']
   return (
-    <Question title={two ? 'Elige los dos colores' : 'Elige el color del anodizado'} error={problems.anodizing ?? problems.secondAnodizing}>
+    <Question
+      title={steps.length > 1 ? 'Elige los colores' : 'Elige el color del anodizado'}
+      error={problems.anodizing ?? problems.bicolorAnodizing ?? problems.secondAnodizing}
+    >
       <img className="guide" src={ANODIZING_IMAGE} alt="Paleta de colores del anodizado de titanio" width={1600} height={533} />
-      {two && <h3>Primer color</h3>}
-      <Palette
-        label="Color del anodizado"
-        image={ANODIZING_IMAGE}
-        tones={ANODIZING_COLORS}
-        value={answers.anodizing}
-        onChange={(anodizing) => onChange({ anodizing })}
-      />
-      {two && (
-        <div className="follow">
-          <h3>Segundo color</h3>
-          <Palette
-            label="Segundo color del anodizado"
-            image={ANODIZING_IMAGE}
-            tones={ANODIZING_COLORS}
-            value={answers.secondAnodizing}
-            onChange={(secondAnodizing) => onChange({ secondAnodizing })}
-          />
+      {steps.map(({ field, title, label }, i) => (
+        <div key={field} className={i > 0 ? 'follow' : undefined}>
+          {title && <h3>{title}</h3>}
+          <Palette label={label} image={ANODIZING_IMAGE} tones={ANODIZING_COLORS} value={answers[field]} onChange={(color) => onChange({ [field]: color })} />
         </div>
-      )}
+      ))}
     </Question>
   )
 }

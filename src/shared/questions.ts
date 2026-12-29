@@ -50,6 +50,7 @@ const TOPICS = {
   ANODIZING: ['anodizing'],
   ABUTMENT_COLOR: ['teeth', 'bicolor', 'anodizing'],
   ABUTMENT: ['implantInfo', 'teeth', 'scanBody'],
+  TOOTH_SERVICE: ['teeth'],
   IMPLANT_PARTS: ['quantity', 'implantInfo', 'assistance'],
   MODEL_PRINT: ['quantity', 'scans'],
   ARTICULATED_MODELS: ['scans'],

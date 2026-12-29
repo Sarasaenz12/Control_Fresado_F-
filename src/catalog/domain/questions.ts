@@ -8,6 +8,9 @@ import type { CatalogProduct } from './products'
 /** Encía adicional o apoyos: también puede esperar a que VANTIA lo defina en el diseño, y entonces queda a cotizar. */
 export type Need = 'NO' | 'YES' | 'DESIGN'
 
+/** De cuántos colores van los abutments. `MIXED`: unos de uno y otros de dos. */
+export type ColorCount = 'ONE' | 'TWO' | 'MIXED'
+
 /** Lo que respondió de un procedimiento. Nulo o vacío = todavía no. */
 export interface Answers {
   teeth: number[]
@@ -24,9 +27,13 @@ export interface Answers {
   shade: string | null
   /** Solo con `NONE`: ¿quiere que VANTIA le tome el color? */
   wantsColorService: boolean | null
-  /** ¿El abutment lleva dos colores? */
-  bicolor: boolean | null
+  colorCount: ColorCount | null
+  /** Solo con `MIXED`: cuáles de sus dientes van de dos colores. */
+  bicolorTeeth: number[]
+  /** El color; con `TWO`, el primero; con `MIXED`, el de los que van de uno. */
   anodizing: string | null
+  /** Solo con `MIXED`: el primero de los que van de dos. */
+  bicolorAnodizing: string | null
   secondAnodizing: string | null
   implantInfo: ImplantInfo | null
   scanBody: string
@@ -50,8 +57,10 @@ export const EMPTY_ANSWERS: Answers = {
   guide: null,
   shade: null,
   wantsColorService: null,
-  bicolor: null,
+  colorCount: null,
+  bicolorTeeth: [],
   anodizing: null,
+  bicolorAnodizing: null,
   secondAnodizing: null,
   implantInfo: null,
   scanBody: '',
@@ -132,11 +141,20 @@ export function findProblems(product: CatalogProduct, a: Answers, extras: Extras
     } else if (!a.shade) problems.shade = 'Elige el color.'
   }
   if (asks(product, 'fewShades') && a.guide !== 'NONE' && !a.shade) problems.shade = 'Elige el color.'
-  if (asks(product, 'bicolor') && a.bicolor === null) problems.bicolor = 'Dinos si van de un color o de dos.'
+  if (asks(product, 'bicolor')) {
+    if (!a.colorCount) problems.colorCount = 'Dinos si van de un color o de dos.'
+    else if (a.colorCount === 'MIXED') {
+      const two = bicolorsOf(a).length
+      if (two === 0) problems.bicolorTeeth = 'Marca cuáles van de dos colores.'
+      else if (two === a.teeth.length) problems.bicolorTeeth = 'Si todos van de dos colores, elige «Dos colores».'
+    }
+  }
   if (asks(product, 'anodizing') && !a.anodizing) problems.anodizing = 'Elige el color del anodizado.'
-  if (isBicolor(product, a)) {
-    if (!a.secondAnodizing) problems.secondAnodizing = 'Elige el segundo color.'
-    else if (a.secondAnodizing === a.anodizing) problems.secondAnodizing = 'Elige dos colores distintos.'
+  const two = splitByColors(product, a).find((part) => isBicolor(product, part))
+  if (two) {
+    if (a.colorCount === 'MIXED' && !two.anodizing) problems.bicolorAnodizing = 'Elige el primer color de los que van de dos.'
+    if (!two.secondAnodizing) problems.secondAnodizing = 'Elige el segundo color.'
+    else if (two.secondAnodizing === two.anodizing) problems.secondAnodizing = 'Elige dos colores distintos.'
   }
   if (asks(product, 'implantInfo') && !a.implantInfo) problems.implantInfo = 'Dinos cómo nos compartes la información del implante.'
   if (matchingAssistance(product, a, extras) && a.wantsAssistance === null) problems.wantsAssistance = 'Dinos si necesitas asistencia.'
@@ -145,10 +163,21 @@ export function findProblems(product: CatalogProduct, a: Answers, extras: Extras
   return problems
 }
 
-const isBicolor = (product: CatalogProduct, a: Answers) => asks(product, 'bicolor') && a.bicolor === true
+const isBicolor = (product: CatalogProduct, a: Answers) => asks(product, 'bicolor') && a.colorCount === 'TWO'
 
-/** Si después quitó un diente, deja de contar como implante. */
+/** Si después quitó un diente, deja de contar como implante o como de dos colores. */
 const implantsOf = (a: Answers) => a.implantTeeth.filter((t) => a.teeth.includes(t))
+const bicolorsOf = (a: Answers) => a.bicolorTeeth.filter((t) => a.teeth.includes(t))
+
+/** Unos de un color y otros de dos son dos trabajos para el laboratorio: cada uno con sus dientes y sus colores. */
+export function splitByColors(product: CatalogProduct, a: Answers): Answers[] {
+  if (!asks(product, 'bicolor') || a.colorCount !== 'MIXED') return [a]
+  const two = bicolorsOf(a)
+  return [
+    { ...a, colorCount: 'ONE', teeth: a.teeth.filter((t) => !two.includes(t)) },
+    { ...a, colorCount: 'TWO', teeth: two, anodizing: a.bicolorAnodizing },
+  ]
+}
 
 const units = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
@@ -202,9 +231,14 @@ export function describe(product: CatalogProduct, a: Answers, extras: Extras): {
     if (a.guide !== 'NONE') add('Color', a.shade ? shadeLabel(a.guide, a.shade) : '')
     else add('Color', asks(product, 'shade') && a.wantsColorService ? 'VANTIA hace la toma de color' : 'Por confirmar con VANTIA')
   }
-  if (asks(product, 'anodizing') && a.anodizing) {
-    const second = isBicolor(product, a) && a.secondAnodizing
-    add(second ? 'Colores del anodizado' : 'Color del anodizado', [a.anodizing, second].filter(Boolean).join(' y '))
+  if (asks(product, 'anodizing')) {
+    const parts = splitByColors(product, a)
+    for (const part of parts) {
+      const two = isBicolor(product, part)
+      const colors = [part.anodizing, two && part.secondAnodizing].filter(Boolean).join(' y ')
+      if (parts.length > 1) add(two ? 'De dos colores' : 'De un color', `${teethLabel(part.teeth)} · ${colors}`)
+      else if (colors) add(two ? 'Colores del anodizado' : 'Color del anodizado', colors)
+    }
   }
   if (asks(product, 'quantity')) add('Cantidad', String(a.quantity))
   if (asks(product, 'implantInfo') && a.implantInfo) add('Implante', a.implantInfo === 'DIGITAL' ? 'Información digital' : 'Información análoga')
@@ -241,8 +275,9 @@ export function chargesOf(product: CatalogProduct, a: Answers, extras: Extras): 
   })
   /** Todavía no se sabe cuántos van: no se suma. */
   const byDesign = (p: CatalogProduct): Charge => ({ ...charge(p, 1), unitPrice: null, waitsForDesign: true })
-  const count = asks(product, 'teeth') ? a.teeth.length : asks(product, 'quantity') ? (a.quantity ?? 1) : 1
-  const charges = [charge(product, isBicolor(product, a) ? count * 2 : count)]
+  const countOf = (part: Answers) => (asks(product, 'teeth') ? part.teeth.length : asks(product, 'quantity') ? (part.quantity ?? 1) : 1)
+  const count = splitByColors(product, a).reduce((sum, part) => sum + countOf(part) * (isBicolor(product, part) ? 2 : 1), 0)
+  const charges = [charge(product, count)]
   const gingiva = matchingGingiva(product, extras)
   if (gingiva && a.gingiva === 'YES') charges.push(charge(gingiva, a.gingivaTeeth.length, a.gingivaTeeth))
   if (gingiva && a.gingiva === 'DESIGN') charges.push(byDesign(gingiva))
