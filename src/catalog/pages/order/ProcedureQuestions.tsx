@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { ToothPicker } from '../../components/odontogram/ToothPicker'
 import type { CatalogProduct } from '../../domain/products'
-import { asks, matchingGingiva, matchingSupport, type Answers, type Extras, type Problems } from '../../domain/questions'
-import { MOUNTINGS, type Topic } from '../../../shared/questions'
+import { asks, matchingAssistance, matchingGingiva, matchingSupport, type Answers, type Extras, type Problems } from '../../domain/questions'
+import { IMPLANT_INFO, MOUNTINGS, type ImplantInfo, type Topic } from '../../../shared/questions'
 import { ANODIZING_COLORS, ANODIZING_IMAGE, FEW_SHADES, guideOf, GUIDES } from '../../../shared/shades'
 import { toggleTooth } from '../../../shared/teeth'
 import { Choices, NEEDS, Palette, Question, Stepper, YES_NO } from './Question'
@@ -20,15 +20,22 @@ export function ProcedureQuestions(props: QuestionsProps) {
   const when = (topic: Topic, question: ReactNode) => asks(props.product, topic) && question
   return (
     <>
-      {when('requirements', <Requirements quoteOnly={props.product.quoteOnly} />)}
+      {when('implantInfo', props.product.questions === 'ABUTMENT' && <ImplantInformation {...props} />)}
       {when('teeth', <Teeth {...props} />)}
       {when('mounting', <MountingQuestion {...props} />)}
       {when('gingiva', matchingGingiva(props.product, props.extras) && <Gingiva {...props} />)}
       {when('supports', matchingSupport(props.product, props.extras) && <Supports {...props} />)}
       {when('shade', <Shade {...props} />)}
       {when('fewShades', <FewShades {...props} />)}
+      {when('bicolor', <Bicolor {...props} />)}
       {when('anodizing', <Anodizing {...props} />)}
+      {when('scanBody', <ScanBody {...props} />)}
       {when('quantity', <Quantity {...props} />)}
+      {when('implantInfo', props.product.questions === 'IMPLANT_PARTS' && <ImplantInformation {...props} />)}
+      {when('assistance', matchingAssistance(props.product, props.answers, props.extras) && <Assistance {...props} />)}
+      {when('scans', <Notice topic="scans" />)}
+      {when('impression', <Notice topic="impression" />)}
+      {when('appointment', <Notice topic="appointment" />)}
       {when('notes', <Notes {...props} />)}
       {when('date', <PreferredDate {...props} />)}
     </>
@@ -183,10 +190,29 @@ function FewShades({ answers, problems, onChange }: QuestionsProps) {
   )
 }
 
-function Anodizing({ answers, problems, onChange }: QuestionsProps) {
+const COLOR_COUNTS = [
+  { value: false, label: 'Un color' },
+  { value: true, label: 'Dos colores', detail: 'Se cobra cada color' },
+]
+
+function Bicolor({ answers, problems, onChange }: QuestionsProps) {
   return (
-    <Question title="Elige el color del anodizado" error={problems.anodizing}>
+    <Question
+      title="¿De un color o de dos?"
+      help="Cada color se cobra por abutment. Si unos van de un color y otros de dos, agrégalos al carrito por separado."
+      error={problems.bicolor}
+    >
+      <Choices label="Cuántos colores" options={COLOR_COUNTS} value={answers.bicolor} onChange={(bicolor) => onChange({ bicolor })} />
+    </Question>
+  )
+}
+
+function Anodizing({ product, answers, problems, onChange }: QuestionsProps) {
+  const two = asks(product, 'bicolor') && answers.bicolor
+  return (
+    <Question title={two ? 'Elige los dos colores' : 'Elige el color del anodizado'} error={problems.anodizing ?? problems.secondAnodizing}>
       <img className="guide" src={ANODIZING_IMAGE} alt="Paleta de colores del anodizado de titanio" width={1600} height={533} />
+      {two && <h3>Primer color</h3>}
       <Palette
         label="Color del anodizado"
         image={ANODIZING_IMAGE}
@@ -194,21 +220,89 @@ function Anodizing({ answers, problems, onChange }: QuestionsProps) {
         value={answers.anodizing}
         onChange={(anodizing) => onChange({ anodizing })}
       />
+      {two && (
+        <div className="follow">
+          <h3>Segundo color</h3>
+          <Palette
+            label="Segundo color del anodizado"
+            image={ANODIZING_IMAGE}
+            tones={ANODIZING_COLORS}
+            value={answers.secondAnodizing}
+            onChange={(secondAnodizing) => onChange({ secondAnodizing })}
+          />
+        </div>
+      )}
     </Question>
   )
 }
 
-function Requirements({ quoteOnly }: { quoteOnly?: boolean }) {
+/** Qué hace falta según cómo llega la información del implante. */
+const IMPLANT_NEEDS: Record<'ABUTMENT' | 'IMPLANT_PARTS', Record<ImplantInfo, string[]>> = {
+  ABUTMENT: {
+    DIGITAL: ['Los archivos del escaneo', 'Foto del sticker de cada implante'],
+    ANALOG: ['Modelo superior con análogos', 'Modelo inferior con análogos', 'Registro oclusal', 'Sticker de cada implante'],
+  },
+  IMPLANT_PARTS: { DIGITAL: ['El STL de la plataforma del implante'], ANALOG: ['El montaje de los modelos articulados'] },
+}
+
+function ImplantInformation({ product, answers, problems, onChange }: QuestionsProps) {
+  const needs = IMPLANT_NEEDS[product.questions === 'IMPLANT_PARTS' ? 'IMPLANT_PARTS' : 'ABUTMENT']
+  return (
+    <Question
+      title="¿Cómo nos compartes la información del implante?"
+      help={product.quoteOnly ? 'Su valor depende del caso: no se suma ahora y VANTIA te envía la cotización.' : undefined}
+      error={problems.implantInfo}
+    >
+      <Choices label="Información del implante" options={IMPLANT_INFO} value={answers.implantInfo} onChange={(implantInfo) => onChange({ implantInfo })} />
+      {answers.implantInfo && (
+        <div className="follow">
+          <h3>{answers.implantInfo === 'DIGITAL' ? 'Lo subes más adelante, con tus archivos' : 'Lo llevas o lo envías a VANTIA'}</h3>
+          <ul className="bullets">
+            {needs[answers.implantInfo].map((need) => (
+              <li key={need}>{need}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Question>
+  )
+}
+
+function ScanBody({ answers, onChange }: QuestionsProps) {
+  return (
+    <Question title="¿Qué scan body usaste?" help="Opcional: la referencia.">
+      <input aria-label="Referencia del scan body" maxLength={100} value={answers.scanBody} onChange={(e) => onChange({ scanBody: e.target.value })} />
+    </Question>
+  )
+}
+
+function Assistance({ answers, problems, onChange }: QuestionsProps) {
+  return (
+    <Question
+      title="¿Necesitas asistencia?"
+      help="Si eliges Sí, se suma a tu pedido y VANTIA se comunica contigo para coordinarla."
+      error={problems.wantsAssistance}
+    >
+      <Choices label="Asistencia" options={YES_NO} value={answers.wantsAssistance} onChange={(wantsAssistance) => onChange({ wantsAssistance })} />
+    </Question>
+  )
+}
+
+/** Lo que sigue en los servicios que no preguntan más. */
+const NOTICES = {
+  appointment: { title: 'Se agenda contigo', text: 'Después de enviar tu pedido, VANTIA se comunica contigo para coordinar la cita.' },
+  scans: {
+    title: 'Se imprime desde tus STL',
+    text: 'Más adelante subes los archivos: superior, inferior y registro de mordida, según tu caso. Son obligatorios.',
+  },
+  impression: { title: 'Haznos llegar la impresión', text: 'La llevas o la envías a VANTIA: la escaneamos y desde ahí imprimimos el modelo.' },
+}
+
+function Notice({ topic }: { topic: keyof typeof NOTICES }) {
   return (
     <section className="box question">
-      <h2>Qué debes llevar a VANTIA</h2>
-      <ul className="bullets">
-        <li>Modelo superior</li>
-        <li>Modelo inferior</li>
-        <li>Registro de mordida</li>
-        <li>Información de los implantes</li>
-      </ul>
-      {quoteOnly && <p className="help">Su valor depende del caso: no se suma ahora y VANTIA te envía la cotización.</p>}
+      <h2>{NOTICES[topic].title}</h2>
+      <p className="help">{NOTICES[topic].text}</p>
     </section>
   )
 }

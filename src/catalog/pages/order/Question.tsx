@@ -84,8 +84,10 @@ interface PaletteProps {
 
 /** Los colores de una guía, cada uno con su muestra. */
 export function Palette({ label, image, tones, value, onChange }: PaletteProps) {
+  // «21 · Aguamarina» necesita más ancho que «A2».
+  const named = tones.some((t) => t.value.length > 6)
   return (
-    <div className="palette" role="group" aria-label={label}>
+    <div className={named ? 'palette named' : 'palette'} role="group" aria-label={label}>
       {tones.map((tone) => (
         <button key={tone.value} type="button" aria-pressed={tone.value === value} onClick={() => onChange(tone.value)}>
           <Swatch image={image} crop={tone.crop} />

@@ -20,7 +20,7 @@ const product = (id: string, questions: ProductQuestions, price: number | null, 
   price,
 })
 const crown = product('Corona', 'CROWN', 255000, 'Zirconia')
-const products = [crown, product('Apoyo', 'SUPPORT', 70000, 'Zirconia'), product('Toma', 'COLOR_SERVICE', 95000), product('Chroma', 'ANODIZING', null)]
+const products = [crown, product('Apoyo', 'SUPPORT', 70000, 'Zirconia'), product('Toma', 'COLOR_SERVICE', 95000), product('Chroma', 'ABUTMENT_COLOR', null)]
 const extras = extrasOf(products)
 
 describe('lo que se envía de un procedimiento', () => {
@@ -62,10 +62,10 @@ describe('lo que se envía de un procedimiento', () => {
     })
   })
 
-  it('un servicio va por cantidad, con el color de su anodizado', () => {
-    const answers = { ...EMPTY_ANSWERS, quantity: 2, anodizing: '17 · Cian' }
+  it('un abutment de dos colores va una vez por color', () => {
+    const answers = { ...EMPTY_ANSWERS, teeth: [11, 12], bicolor: true, anodizing: '17 · Cian', secondAnodizing: 'Oro' }
     expect(itemsOf(products[3]!, answers, extras)).toEqual([
-      { productId: 'Chroma', teeth: [], quantity: 2, color: null, answers: { anodizing: '17 · Cian' }, price: null },
+      { productId: 'Chroma', teeth: [11, 12], quantity: 4, color: null, answers: { anodizing: '17 · Cian', secondAnodizing: 'Oro' }, price: null },
     ])
   })
 })

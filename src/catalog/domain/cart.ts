@@ -1,7 +1,8 @@
 // ===== El carrito: los procedimientos de un pedido, en qué va cada uno y cuánto suma (puro) =====
 import { EMPTY_DETAILS, findDetailProblems, findPatientProblems, PRIME_PERCENT, type OrderDetails, type Priority } from './details'
 import type { CatalogProduct, ProductQuestions } from './products'
-import { chargesOf, EMPTY_ANSWERS, extrasOf, findProblems, type Answers } from './questions'
+import { asks, chargesOf, EMPTY_ANSWERS, extrasOf, findProblems, type Answers } from './questions'
+import type { ImplantInfo } from '../../shared/questions'
 
 export interface CartLine {
   id: string
@@ -60,26 +61,37 @@ export function orderLines(cart: Cart, products: CatalogProduct[]): OrderLine[] 
   })
 }
 
-const SCANNED_BY_VANTIA: ProductQuestions[] = ['MODEL_SCAN', 'PATIENT_SCAN']
-/** Un escáner no necesita archivos ni modelo aparte: lo coordina VANTIA. */
+const SCANNED_BY_VANTIA: ProductQuestions[] = ['MODEL_SCAN', 'PATIENT_SCAN', 'IMPRESSION_MODELS']
+/** Lo que VANTIA escanea (el paciente, un modelo o una impresión) no necesita archivos ni modelo aparte. */
 export const needsCase = (lines: OrderLine[]) => lines.some(({ product }) => product && !SCANNED_BY_VANTIA.includes(product.questions))
 
+const SERVICES: CatalogProduct['category'][] = ['SERVICE', 'TITANIUM']
 /** Servicios que no se fabrican desde un caso (toma de color, asistencia, anodizado): pueden ir sin STL ni modelo. */
-export const canSkipCase = (lines: OrderLine[]) =>
-  lines.every(
-    ({ product }) =>
-      !product || SCANNED_BY_VANTIA.includes(product.questions) || (['SERVICE', 'TITANIUM'].includes(product.category) && product.questions !== 'ABUTMENT'),
-  )
+const canSkipCase = (products: CatalogProduct[]) =>
+  products.every((p) => SCANNED_BY_VANTIA.includes(p.questions) || (SERVICES.includes(p.category) && !asks(p, 'implantInfo')))
+
+/** Cómo puede llegar ese caso: lo que se imprime y la información digital exigen STL; la análoga, el modelo. */
+export function caseMethods(lines: OrderLine[]): CaseMethod[] {
+  const infoBy = (info: ImplantInfo) => lines.some(({ product, answers }) => product && asks(product, 'implantInfo') && answers.implantInfo === info)
+  const products = lines.flatMap(({ product }) => product ?? [])
+  const scans = infoBy('DIGITAL') || products.some((p) => asks(p, 'scans'))
+  const model = infoBy('ANALOG')
+  if (scans && model) return ['BOTH']
+  if (scans) return ['DIGITAL', 'BOTH']
+  if (model) return ['PHYSICAL', 'BOTH']
+  return ['DIGITAL', 'PHYSICAL', 'BOTH', ...(canSkipCase(products) ? ['NONE' as const] : [])]
+}
+
+/** Un servicio no se fresa: solo de los trabajos en dientes se pregunta para qué son los STL. */
+export const asksScanUse = ({ caseMethod }: Pick<Cart, 'caseMethod'>, lines: OrderLine[]) =>
+  caseMethod === 'DIGITAL' && lines.some(({ product }) => product && !['DIAGNOSTIC', ...SERVICES].includes(product.category))
 
 /** Lo que falta del caso. Los STL no se dejan para después: el pedido pasa a producción apenas llega. */
-export function caseProblem(
-  { caseMethod: method, scanUse }: Pick<Cart, 'caseMethod' | 'scanUse'>,
-  lines: OrderLine[],
-  hasScans: boolean,
-): 'METHOD' | 'USE' | 'SCANS' | null {
+export function caseProblem(cart: Pick<Cart, 'caseMethod' | 'scanUse'>, lines: OrderLine[], hasScans: boolean): 'METHOD' | 'USE' | 'SCANS' | null {
   if (!needsCase(lines)) return null
-  if (!method || (method === 'NONE' && !canSkipCase(lines))) return 'METHOD'
-  if (method === 'DIGITAL' && !scanUse) return 'USE'
+  const method = cart.caseMethod
+  if (!method || !caseMethods(lines).includes(method)) return 'METHOD'
+  if (asksScanUse(cart, lines) && !cart.scanUse) return 'USE'
   return (method === 'DIGITAL' || method === 'BOTH') && !hasScans ? 'SCANS' : null
 }
 

@@ -1,7 +1,7 @@
 // ===== Lo que se le envía a VANTIA (puro) =====
 import { asksColor, type WorkAnswers } from '../../shared/questions'
 import { shadeLabel } from '../../shared/shades'
-import { needsCase, needsPatientId, type Cart, type OrderLine } from './cart'
+import { asksScanUse, needsCase, needsPatientId, type Cart, type OrderLine } from './cart'
 import type { CatalogProduct } from './products'
 import { answersOf, asks, chargesOf, extrasOf, type Answers, type Extras } from './questions'
 
@@ -39,7 +39,7 @@ export function orderBody(cart: Cart, lines: OrderLine[], products: CatalogProdu
     observations: details.observations.trim() || null,
     // El modelo físico llega aparte: el servidor se lo recuerda al cliente y se lo dice al laboratorio.
     pendingCase: needsCase(lines) && (cart.caseMethod === 'PHYSICAL' || cart.caseMethod === 'BOTH') ? ('MODEL' as const) : null,
-    scanUse: needsCase(lines) && cart.caseMethod === 'DIGITAL' ? cart.scanUse : null,
+    scanUse: asksScanUse(cart, lines) ? cart.scanUse : null,
     patient: {
       name: details.patientName.trim(),
       // Si quitó el escaneo al paciente, su identificación ya no hace falta y no se envía.

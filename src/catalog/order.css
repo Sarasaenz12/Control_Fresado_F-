@@ -431,7 +431,8 @@
   .tone-group {
     margin: 16px 0 8px;
   }
-  .palette + .cards {
+  .palette + .cards,
+  .guide + h3 {
     margin-top: 12px;
   }
   .palette {
@@ -439,9 +440,12 @@
     grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
     gap: 8px;
   }
+  .palette.named {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
   /* Los del anodizado llevan nombre: necesitan más ancho. */
   .guide + .palette {
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     margin-top: 16px;
   }
   .palette button {
