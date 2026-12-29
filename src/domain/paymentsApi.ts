@@ -37,14 +37,25 @@ export interface PaymentApi {
   receipt: { name: string; mimeType: string } | null
 }
 
+/** Comprobante que subió el cliente desde el catálogo: no es un abono hasta que se anota. */
+export interface ClientReceiptApi {
+  id: string
+  name: string
+  mimeType: string
+  sentAt: string
+  state: 'WAITING' | 'RECORDED' | 'REJECTED'
+  rejection: { at: string; by: string; reason: string } | null
+}
+
 /** Grupos de la pantalla Pagos, en el orden de sus pestañas. */
-export type CollectionApi = 'OWED' | 'PENDING' | 'PARTIAL' | 'PAID' | 'REFUND'
+export type CollectionApi = 'OWED' | 'PENDING' | 'PARTIAL' | 'PAID' | 'REFUND' | 'TO_REVIEW'
 export const COLLECTION_LABEL: Record<CollectionApi, string> = {
   OWED: 'Por cobrar',
   PENDING: 'Pendiente',
   PARTIAL: 'Pago parcial',
   PAID: 'Pagado',
   REFUND: 'Por devolver',
+  TO_REVIEW: 'Comprobantes por revisar',
 }
 
 interface Payable {
@@ -102,6 +113,8 @@ export interface PaymentBody {
   paidOn: string
   method: PaymentMethodApi
   reference?: string
+  /** El comprobante del cliente con que se anota. */
+  clientReceiptId?: string
 }
 export type PaymentErrors = Partial<Record<keyof PaymentDraft, string>>
 
@@ -122,7 +135,7 @@ export function paymentBody(
   return { ok: true, body: { amount, paidOn: d.paidOn, method: d.method, ...(reference && { reference }) } }
 }
 
-export const voidReasonError = statusNoteError
+export const reasonError = statusNoteError
 
 /** «Transferencia · 26 dic 2026 · Nequi 123». */
 export const paymentDetail = (p: Pick<PaymentApi, 'method' | 'paidOn' | 'reference'>) =>

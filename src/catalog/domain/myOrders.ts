@@ -56,6 +56,8 @@ export interface MyOrder extends MyOrderSummary {
   paid: number
   toReturn: number
   payments: { id: string; amount: number; paidOn: string; method: PaymentMethod }[]
+  /** Los que VANTIA revisa o no pudo usar; el que ya anotó sale en `payments`. */
+  receipts: { id: string; name: string; sentAt: string; rejection: string | null }[]
   patient: { name: string | null; identification: string | null } | null
   observations: string | null
   files: { id: string; position: number; name: string | null }[]

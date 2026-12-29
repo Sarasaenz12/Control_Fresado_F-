@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithQueries } from '../../test/render'
 import { OrderPayments, PaymentsFromApi } from '.'
 import type { OrderApi } from '../../services/queries/orders'
-import type { PaymentApi } from '../../domain/paymentsApi'
+import type { ClientReceiptApi, PaymentApi } from '../../domain/paymentsApi'
 
 const toast = vi.hoisted(() => vi.fn())
 const saveBlob = vi.hoisted(() => vi.fn())
@@ -44,7 +44,10 @@ const payment = (over: Partial<PaymentApi> = {}): PaymentApi => ({
   ...over,
 })
 
-function serve(list: PaymentApi[], { receiptStatus = 200, writeStatus = 200, orders = [order()] as OrderApi[], total = 1 } = {}) {
+function serve(
+  list: PaymentApi[],
+  { receiptStatus = 200, writeStatus = 200, orders = [order()] as OrderApi[], total = 1, receipts = [] as ClientReceiptApi[], receiptsStatus = 200 } = {},
+) {
   const sent: { method: string; path: string; body?: unknown }[] = []
   vi.stubGlobal(
     'fetch',
@@ -58,7 +61,10 @@ function serve(list: PaymentApi[], { receiptStatus = 200, writeStatus = 200, ord
           return receiptStatus === 200
             ? new Response('%PDF')
             : json({ status: 409, message: 'El archivo ya no está.', code: 'RECEIPT_NOT_FOUND' }, receiptStatus)
-        if (path.endsWith('/counts')) return json({ OWED: 1, PENDING: 1, PARTIAL: 0, PAID: 0, REFUND: 0 })
+        if (path.endsWith('/counts')) return json({ OWED: 1, PENDING: 1, PARTIAL: 0, PAID: 0, REFUND: 0, TO_REVIEW: 2 })
+        if (path.endsWith('/file'))
+          return receiptStatus === 200 ? new Response('PNG') : json({ status: 404, message: 'Ya no está.', code: 'RECEIPT_NOT_FOUND' }, 404)
+        if (path.endsWith('/client-receipts')) return json(receipts, receiptsStatus)
         if (path.startsWith('/api/payments/')) return json({ items: orders, total })
         return json(list)
       }
@@ -191,6 +197,62 @@ describe('pagos de la orden', () => {
     renderWithQueries(<OrderPayments o={order({ cancellation: { at: '', reason: 'No va' }, balance: { ...balance, paid: 80000, due: 0, toReturn: 80000 } })} />)
     expect(screen.getByText(/Por devolver al cliente: \$80.000/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Anotar abono' })).not.toBeInTheDocument()
+  })
+})
+
+describe('comprobantes que subió el cliente', () => {
+  const receipt = (over: Partial<ClientReceiptApi> = {}): ClientReceiptApi => ({
+    id: 'r1',
+    name: 'pago.png',
+    mimeType: 'image/png',
+    sentAt: '2026-12-29T15:00:00.000Z',
+    state: 'WAITING',
+    rejection: null,
+    ...over,
+  })
+
+  it('el que sirve se anota como abono, con su archivo', async () => {
+    const sent = serve([], { receipts: [receipt(), receipt({ id: 'r2', name: 'anotado.png', state: 'RECORDED' })] })
+    const { user } = renderWithQueries(<OrderPayments o={order()} />)
+    await user.click(await screen.findByRole('button', { name: 'Descargar pago.png' }))
+    await vi.waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.anything(), 'pago.png'))
+    expect(screen.queryByText('anotado.png')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Anotar este abono' }))
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.queryByLabelText('Comprobante')).not.toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: 'Guardar abono' }))
+    await closed()
+    expect(writes(sent)).toEqual([
+      { method: 'POST', path: '/api/orders/o1/payments', body: { amount: 150000, paidOn: expect.any(String), method: 'TRANSFER', clientReceiptId: 'r1' } },
+    ])
+  })
+
+  it('el que no sirve pide el motivo que lee el cliente', async () => {
+    const sent = serve([], { receipts: [receipt()] })
+    const { user } = renderWithQueries(<OrderPayments o={order()} />)
+    await user.click(await screen.findByRole('button', { name: 'No sirve' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar motivo' }))
+    expect(screen.getByText('Escribe de 3 a 200 caracteres.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Motivo'), 'No se lee')
+    await user.click(screen.getByRole('button', { name: 'Guardar motivo' }))
+    await closed()
+    expect(writes(sent)).toEqual([{ method: 'POST', path: '/api/orders/o1/client-receipts/r1/reject', body: { reason: 'No se lee' } }])
+  })
+
+  it('muestra por qué no sirvió, y avisa si el archivo no se pudo bajar', async () => {
+    const rejection = { at: '2026-12-29T16:00:00.000Z', by: 'Leidy', reason: 'Es de otra cuenta' }
+    serve([], { receipts: [receipt({ state: 'REJECTED', rejection })], receiptStatus: 404 })
+    const { user } = renderWithQueries(<OrderPayments o={order()} />)
+    expect(await screen.findByText(/Leidy dijo que no sirve .*Es de otra cuenta/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'No sirve' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Descargar pago.png' }))
+    expect(await screen.findByText('Ya no está.')).toBeInTheDocument()
+  })
+
+  it('avisa si no se pudieron consultar', async () => {
+    serve([], { receiptsStatus: 500 })
+    renderWithQueries(<OrderPayments o={order()} />)
+    expect(await screen.findByText(/No se pudo ver si el cliente subió comprobantes/)).toBeInTheDocument()
   })
 })
 

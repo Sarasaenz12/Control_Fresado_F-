@@ -22,6 +22,8 @@ export interface Contact {
   hasTransferQr: boolean
 }
 
+export type QuoteAnswer = 'ACCEPTED' | 'REJECTED'
+
 export const createOrdersService = ({ client, unwrap, upload }: Api, apiUrl: string) => ({
   /** Repetirlo con la misma clave devuelve la misma orden. */
   send: (body: OrderBody) => unwrap<SentOrder>(client.POST('/api/portal/orders', { body } as never) as never),
@@ -34,6 +36,14 @@ export const createOrdersService = ({ client, unwrap, upload }: Api, apiUrl: str
   list: (offset: number) =>
     unwrap<{ items: MyOrderSummary[]; total: number }>(client.GET('/api/portal/me/orders', { params: { query: { offset } } } as never) as never),
   get: (orderId: string) => unwrap<MyOrder>(client.GET('/api/portal/me/orders/{orderId}', { params: { path: { orderId } } } as never) as never),
+  sendReceipt(orderId: string, file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    return upload<void>('POST', `/api/portal/me/orders/${orderId}/receipts`, form)
+  },
+  /** `amount`: el valor que vio; si VANTIA lo cambió, no se responde. */
+  answerQuote: (orderId: string, workId: string, body: { answer: QuoteAnswer; amount: number }) =>
+    unwrap<void>(client.POST('/api/portal/me/orders/{orderId}/works/{workId}/quote', { params: { path: { orderId, workId } }, body } as never) as never),
   /** El PDF de la última factura. */
   invoice: (orderId: string) =>
     unwrap<Blob>(client.GET('/api/portal/me/orders/{orderId}/invoice', { params: { path: { orderId } }, parseAs: 'blob' } as never) as never),

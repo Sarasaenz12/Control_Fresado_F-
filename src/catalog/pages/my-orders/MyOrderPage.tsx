@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { ChangeSomething, Transfer, useContact } from '../../components/Transfer'
 import { Notice } from '../../components/fields'
 import { useLoad } from '../../components/useLoad'
@@ -11,6 +11,8 @@ import { OrderFrame } from '../order/OrderFrame'
 import { InvoiceBox } from './InvoiceBox'
 import { LoadProblem } from './LoadProblem'
 import { OrderFiles } from './OrderFiles'
+import { QuoteAnswer } from './QuoteAnswer'
+import { ReceiptBox } from './ReceiptBox'
 import '../../my-orders.css'
 
 const BACK = { href: PATHS.myOrders, label: 'Mis pedidos' }
@@ -64,7 +66,9 @@ export function MyOrderPage({ orderId, service }: { orderId: string; service: Or
         </h2>
         <ul className="works">
           {order.works.map((work) => (
-            <Work key={work.id} work={work} cancelled={cancellation !== null} />
+            <Work key={work.id} work={work} cancelled={cancellation !== null}>
+              {work.quote && !cancellation && <QuoteAnswer orderId={order.id} work={{ ...work, quote: work.quote }} service={service} onChange={retry} />}
+            </Work>
           ))}
         </ul>
       </section>
@@ -72,9 +76,10 @@ export function MyOrderPage({ orderId, service }: { orderId: string; service: Or
       {owes && contact && (
         <section className="box pay">
           <h2>Paga por transferencia</h2>
-          <Transfer contact={contact} qrUrl={service.transferQrUrl} number={order.number} reach={reach} />
+          <Transfer contact={contact} qrUrl={service.transferQrUrl} number={order.number} receipt="Después sube aquí abajo el comprobante." />
         </section>
       )}
+      <ReceiptBox order={order} service={service} onChange={retry} />
       <OrderFiles order={order} service={service} onChange={retry} />
       <InvoiceBox order={order} service={service} />
       {order.observations && (
@@ -103,7 +108,7 @@ function Progress({ order }: { order: MyOrder }) {
   )
 }
 
-function Work({ work, cancelled }: { work: MyWork; cancelled: boolean }) {
+function Work({ work, cancelled, children }: { work: MyWork; cancelled: boolean; children: ReactNode }) {
   const facts = [work.teeth ? `Dientes ${work.teeth}` : `${work.pieces} ${work.pieces === 1 ? 'pieza' : 'piezas'}`, work.color, work.details]
   return (
     <li className="box work" data-state={work.rejected ? 'CANCELLED' : work.state}>
@@ -111,7 +116,7 @@ function Work({ work, cancelled }: { work: MyWork; cancelled: boolean }) {
       {!cancelled && <span className="state">{workStatus(work)}</span>}
       <p>{facts.filter(Boolean).join(' · ')}</p>
       <p className="price">{workPrice(work)}</p>
-      {work.quote && !cancelled && <p className="attention">VANTIA lo cotizó en {money(work.quote.amount)}. Escríbele para decirle si lo aceptas.</p>}
+      {children}
     </li>
   )
 }

@@ -51,7 +51,7 @@ export function SentPage({ sent, service, progress, onRetryFiles }: SentPageProp
         {paymentMethod === 'CASH' ? (
           <p>En la oficina de VANTIA{contact?.address && `: ${contact.address}`}.</p>
         ) : (
-          contact && <Transfer contact={contact} qrUrl={service.transferQrUrl} number={order.number} reach={reach} />
+          contact && <Transfer contact={contact} qrUrl={service.transferQrUrl} number={order.number} receipt="Después sube el comprobante en «Mis pedidos»." />
         )}
       </section>
       <ChangeSomething reach={reach} />

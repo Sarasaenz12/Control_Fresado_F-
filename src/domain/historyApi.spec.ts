@@ -57,7 +57,9 @@ describe('auditChanges', () => {
   })
 
   it('una orden que envió el cliente dice que llegó del catálogo', () => {
-    expect(auditChanges({ before: null, after: { origin: 'CATALOG' } })).toEqual([{ field: 'de dónde llegó', before: null, after: 'Pedido del catálogo' }])
+    expect(auditChanges({ before: null, after: { origin: 'CATALOG' } })).toEqual([{ field: 'de dónde llegó', before: null, after: 'Del catálogo' }])
+    const quote = { work: 'Corona', quote: 90000, answer: 'ACCEPTED', origin: 'CATALOG' }
+    expect(auditChanges({ entity: 'Order', before: null, after: quote })[0].after).toBe('Aceptada por el cliente desde el catálogo ($90.000)')
   })
 
   it('un disco histórico se lee en palabras, sin lo que no se conocía', () => {

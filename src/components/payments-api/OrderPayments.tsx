@@ -11,6 +11,7 @@ import { canPay, dueText, lacksReceipt, paymentDetail, paymentNotice, type Payme
 import { saveBlob } from '../../services/download'
 import type { OrderApi } from '../../services/queries/orders'
 import { downloadReceipt, usePaymentsQuery, useUploadReceipt } from '../../services/queries/payments'
+import { ClientReceipts } from './ClientReceipts'
 import { PaymentBadge } from './PaymentBadge'
 import { PaymentModal, VoidPaymentModal } from './PaymentModals'
 
@@ -36,6 +37,7 @@ export function OrderPayments({ o }: { o: OrderApi }) {
           </dl>
           {notice && <Alert tone={o.balance.toReturn > 0 ? 'bad' : 'warn'}>{notice}</Alert>}
           {problem && <Alert tone="bad">{problem}</Alert>}
+          <ClientReceipts o={o} />
           <QueryState
             query={query}
             isEmpty={(list) => !list.length}

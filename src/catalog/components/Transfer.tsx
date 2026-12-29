@@ -10,8 +10,8 @@ export function useContact(service: OrdersService) {
   return { contact, reach: [contact?.phone, contact?.email].filter(Boolean).join(' · ') }
 }
 
-/** A dónde transferir: la llave y el código QR que puso Camila. */
-export function Transfer({ contact, qrUrl, number, reach }: { contact: Contact; qrUrl: string; number: string; reach: string }) {
+/** A dónde transferir: la llave y el código QR que puso Camila. `receipt`: dónde se sube el comprobante. */
+export function Transfer({ contact, qrUrl, number, receipt }: { contact: Contact; qrUrl: string; number: string; receipt: string }) {
   if (!contact.transferKey && !contact.hasTransferQr) return <p>VANTIA te confirma a dónde transferir.</p>
   return (
     <>
@@ -22,7 +22,7 @@ export function Transfer({ contact, qrUrl, number, reach }: { contact: Contact; 
       )}
       {contact.hasTransferQr && <img className="qr" src={qrUrl} alt="Código QR para transferir a VANTIA" />}
       <p className="help">
-        Pon el número de tu orden, {number}, y envía el comprobante{reach ? ` a ${reach}` : ' a VANTIA'}.
+        Pon el número de tu orden, {number}. {receipt}
       </p>
     </>
   )
