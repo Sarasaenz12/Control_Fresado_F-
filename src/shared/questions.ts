@@ -9,13 +9,17 @@ export const MOUNTINGS: { value: Mounting; label: string }[] = [
   { value: 'BOTH', label: 'Ambas' },
 ]
 
-export type Topic = 'teeth' | 'mounting' | 'supports' | 'shade' | 'anodizing' | 'quantity' | 'requirements' | 'notes' | 'date'
+export type Topic =
+  'teeth' | 'mounting' | 'gingiva' | 'supports' | 'shade' | 'fewShades' | 'design' | 'anodizing' | 'quantity' | 'requirements' | 'notes' | 'date'
 
+// `fewShades`: los provisionales solo tienen cuatro colores. `design`: puede esperar a que VANTIA lo defina en el diseño.
 const TOPICS = {
-  CROWN: ['teeth', 'mounting', 'supports', 'shade'],
+  CROWN: ['teeth', 'mounting', 'gingiva', 'supports', 'shade'],
   TOOTH: ['teeth', 'supports', 'shade'],
   PER_TOOTH: ['teeth', 'shade'],
-  SUPPORT: ['teeth', 'shade'],
+  PROVISIONAL: ['teeth', 'supports', 'fewShades'],
+  SUPPORT: ['teeth', 'shade', 'design'],
+  GINGIVA: ['teeth', 'shade', 'design'],
   COLOR_SERVICE: ['quantity'],
   ANODIZING: ['anodizing', 'quantity'],
   ABUTMENT: ['requirements', 'quantity'],
@@ -27,6 +31,9 @@ export type ProductQuestions = keyof typeof TOPICS
 
 export const asksAbout = (questions: ProductQuestions, topic: Topic) => (TOPICS[questions] as Topic[]).includes(topic)
 
+/** Lleva color, de cualquier guía o de los pocos del provisional. */
+export const asksColor = (questions: ProductQuestions) => asksAbout(questions, 'shade') || asksAbout(questions, 'fewShades')
+
 /** Lo respondido que no cabe en dientes ni color. Solo trae lo que se sabe. */
 export interface WorkAnswers {
   mounting?: Mounting
@@ -35,6 +42,8 @@ export interface WorkAnswers {
   /** Falta el color: lo confirma el cliente, o VANTIA hace la toma. */
   colorPending?: 'CLIENT' | 'VANTIA'
   anodizing?: string
+  /** Cuántos van se define en el diseño: queda a cotizar. */
+  waitsForDesign?: boolean
   /** Como lo da el navegador: `2027-01-15T09:00`. */
   preferredDate?: string
   notes?: string

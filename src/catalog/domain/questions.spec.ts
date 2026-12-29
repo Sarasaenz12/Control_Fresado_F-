@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest'
 import type { CatalogProduct, ProductQuestions } from './products'
-import { chargesOf, describe, EMPTY_ANSWERS, extrasOf, findProblems, matchingSupport, type Answers } from './questions'
+import { answersOf, chargesOf, describe, EMPTY_ANSWERS, extrasOf, findProblems, matchingSupport, type Answers } from './questions'
 
 const product = (id: string, questions: ProductQuestions, price: number | null = 100000): CatalogProduct => ({
   id,
@@ -20,18 +20,19 @@ const crown = { ...product('corona', 'CROWN', 255000), material: 'Zirconia' }
 const support = { ...product('apoyo', 'SUPPORT', 70000), material: 'Zirconia' }
 const colorService = product('toma', 'COLOR_SERVICE', 95000)
 const extras = extrasOf([crown, support, colorService])
+const withGum = extrasOf([crown, support, colorService, product('encia', 'GINGIVA', 55000)])
 const answers = (over: Partial<Answers>): Answers => ({ ...EMPTY_ANSWERS, ...over })
 const missing = (p: CatalogProduct, over: Partial<Answers> = {}, available = extras) => Object.keys(findProblems(p, answers(over), available))
-const full = { teeth: [11, 21], mounting: 'TOOTH', wantsSupports: false, guide: 'VITA_CLASSIC', shade: 'A2' } as const
+const full = { teeth: [11, 21], mounting: 'TOOTH', supports: 'NO', guide: 'VITA_CLASSIC', shade: 'A2' } as const
 
 group('qué se pregunta', () => {
   it('una corona: dientes, sobre qué va, apoyos y color', () => {
-    expect(missing(crown)).toEqual(['teeth', 'mounting', 'wantsSupports', 'guide'])
+    expect(missing(crown)).toEqual(['teeth', 'mounting', 'supports', 'guide'])
     expect(missing(crown, { ...full, teeth: [11, 21] })).toEqual([])
   })
 
   it('una carilla no pregunta si va sobre implante', () => {
-    expect(missing({ ...product('c', 'TOOTH'), material: 'Zirconia' })).toEqual(['teeth', 'wantsSupports', 'guide'])
+    expect(missing({ ...product('c', 'TOOTH'), material: 'Zirconia' })).toEqual(['teeth', 'supports', 'guide'])
   })
 
   it('los servicios preguntan solo lo suyo', () => {
@@ -52,20 +53,36 @@ group('qué se pregunta', () => {
   })
 
   it('con apoyos hay que decir cuántos y en qué dientes', () => {
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true })).toEqual(['supportQuantity', 'supportTeeth'])
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 1, supportTeeth: [12] })).toEqual([])
+    expect(missing(crown, { ...full, teeth: [11], supports: 'YES' })).toEqual(['supportQuantity', 'supportTeeth'])
+    expect(missing(crown, { ...full, teeth: [11], supports: 'YES', supportQuantity: 1, supportTeeth: [12] })).toEqual([])
     // Dos apoyos pueden ir en un diente, pero no un apoyo en dos.
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 2, supportTeeth: [12] })).toEqual([])
-    expect(missing(crown, { ...full, teeth: [11], wantsSupports: true, supportQuantity: 1, supportTeeth: [12, 13] })).toEqual(['supportTeeth'])
+    expect(missing(crown, { ...full, teeth: [11], supports: 'YES', supportQuantity: 2, supportTeeth: [12] })).toEqual([])
+    expect(missing(crown, { ...full, teeth: [11], supports: 'YES', supportQuantity: 1, supportTeeth: [12, 13] })).toEqual(['supportTeeth'])
+  })
+
+  it('la encía adicional: solo en coronas, y con Sí hay que decir en qué dientes', () => {
+    expect(missing(crown, { ...full, teeth: [11] }, withGum)).toEqual(['gingiva'])
+    expect(missing(crown, { ...full, teeth: [11], gingiva: 'YES' }, withGum)).toEqual(['gingivaTeeth'])
+    for (const gingiva of ['NO', 'DESIGN'] as const) expect(missing(crown, { ...full, teeth: [11], gingiva }, withGum)).toEqual([])
+    expect(missing(product('c', 'PER_TOOTH'), {}, withGum)).toEqual(['teeth', 'guide'])
+  })
+
+  it('un provisional elige entre sus colores, o dice que no está seguro', () => {
+    const provisional = { ...product('p', 'PROVISIONAL'), material: 'PMMA' }
+    expect(missing(provisional, { teeth: [11] })).toEqual(['shade'])
+    expect(missing(provisional, { teeth: [11], guide: 'VITA_CLASSIC', shade: 'A1' })).toEqual([])
+    // No se le ofrece la toma de color: VANTIA lo confirma.
+    expect(missing(provisional, { teeth: [11], guide: 'NONE' })).toEqual([])
+    expect(answersOf(provisional, answers({ guide: 'NONE', wantsColorService: true }))).toEqual({ colorPending: 'CLIENT' })
   })
 
   it('los apoyos van del mismo material del trabajo, y si no hay de ese material no se ofrecen', () => {
     const inMaterial = (material: string) => ({ ...crown, material })
     expect(matchingSupport(inMaterial('Zirconia de alta translucidez'), extras)?.id).toBe('apoyo')
     expect(matchingSupport(inMaterial('Resina fresada'), extras)).toBeNull()
-    const a = { ...full, teeth: [11], wantsSupports: true, supportQuantity: 2, supportTeeth: [12, 13] }
+    const a = { ...full, teeth: [11], supports: 'YES' as const, supportQuantity: 2, supportTeeth: [12, 13] }
     expect(missing(inMaterial('Zirconia'), a)).toEqual([])
-    expect(missing(inMaterial('Resina fresada'), { ...a, wantsSupports: null })).toEqual([])
+    expect(missing(inMaterial('Resina fresada'), { ...a, supports: null })).toEqual([])
     expect(chargesOf(inMaterial('Zirconia'), answers(a), extras)[1]).toMatchObject({ productId: 'apoyo', units: 2 })
     expect(matchingSupport({ ...crown, material: null }, extras)).toBeNull()
     // Una respuesta que quedó guardada de antes tampoco se cobra ni se lee.
@@ -88,7 +105,7 @@ group('qué se cobra', () => {
     const a = answers({
       ...full,
       teeth: [11, 12, 21],
-      wantsSupports: true,
+      supports: 'YES',
       supportQuantity: 2,
       supportTeeth: [22, 23],
       guide: 'NONE',
@@ -101,8 +118,22 @@ group('qué se cobra', () => {
     ])
   })
 
+  it('la encía por diente; lo que espera el diseño queda a cotizar', () => {
+    const charged = (over: Partial<Answers>) =>
+      chargesOf(crown, answers({ ...full, teeth: [11, 12], ...over }), withGum)
+        .slice(1)
+        .map((c) => [c.productId, c.units, c.unitPrice, c.teeth, c.waitsForDesign])
+    expect(charged({ gingiva: 'YES', gingivaTeeth: [11, 12] })).toEqual([['encia', 2, 55000, [11, 12], false]])
+    // Los dientes que alcanzó a marcar antes de cambiar de idea no cuentan.
+    expect(charged({ gingiva: 'DESIGN', gingivaTeeth: [11], supports: 'DESIGN', supportTeeth: [12] })).toEqual([
+      ['encia', 1, null, [], true],
+      ['apoyo', 1, null, [], true],
+    ])
+    expect(charged({ gingiva: 'NO' })).toEqual([])
+  })
+
   it('lo que respondió y ya no aplica no se cobra', () => {
-    const a = answers({ ...full, teeth: [11], wantsSupports: false, supportTeeth: [22], wantsColorService: true })
+    const a = answers({ ...full, teeth: [11], supports: 'NO', supportTeeth: [22], wantsColorService: true })
     expect(chargesOf(crown, a, extras)).toHaveLength(1)
   })
 
@@ -122,15 +153,24 @@ group('cómo se lee', () => {
         teeth: [11, 21, 22],
         mounting: 'BOTH',
         implantTeeth: [22],
-        wantsSupports: true,
+        supports: 'YES',
         supportQuantity: 1,
         supportTeeth: [23],
       }),
     ).toEqual(['Dientes: 11, 21, 22', 'Va: Sobre implante: 22 · Sobre diente: 11, 21', 'Apoyos: 1 apoyo en 23 · Zirconia', 'Color: VITA A2'])
   })
 
+  it('la encía y los apoyos que esperan el diseño', () => {
+    const lines = (over: Partial<Answers>) => describe(crown, answers({ ...full, teeth: [11], ...over }), withGum).map((r) => `${r.label}: ${r.value}`)
+    expect(lines({ gingiva: 'YES', gingivaTeeth: [11] })).toContain('Encía adicional: En 11')
+    expect(lines({ gingiva: 'DESIGN', supports: 'DESIGN' })).toEqual(
+      expect.arrayContaining(['Encía adicional: Esperar el diseño', 'Apoyos: Esperar el diseño']),
+    )
+    expect(lines({ gingiva: 'NO' })).toContain('Encía adicional: No')
+  })
+
   it('a medio responder no inventa lo que falta', () => {
-    const half = { teeth: [11], wantsSupports: true, supportTeeth: [12], guide: 'VITA_CLASSIC' } as const
+    const half = { teeth: [11], supports: 'YES', supportTeeth: [12], guide: 'VITA_CLASSIC' } as const
     expect(read(crown, { ...half, teeth: [11], supportTeeth: [12] })).toContain('Apoyos: 0 apoyos en 12 · Zirconia')
     expect(read(crown, { ...half, teeth: [11], supportTeeth: [12] }).join()).not.toContain('VITA')
     expect(chargesOf(crown, answers({ ...half, teeth: [11], supportTeeth: [12] }), extras)[1]).toMatchObject({ units: 0 })

@@ -26,10 +26,12 @@ export type ProductCategoryApi = keyof typeof PRODUCT_CATEGORY_LABEL
 
 /** Qué se le pregunta al cliente al pedirlo en el catálogo. */
 export const PRODUCT_QUESTIONS_LABEL = {
-  CROWN: 'Dientes, diente o implante, apoyos y color',
+  CROWN: 'Dientes, diente o implante, encía, apoyos y color',
   TOOTH: 'Dientes, apoyos y color',
   PER_TOOTH: 'Dientes y color',
+  PROVISIONAL: 'Provisional: dientes, apoyos y sus cuatro colores',
   SUPPORT: 'Es un apoyo adicional: dientes y color',
+  GINGIVA: 'Es la encía adicional de las coronas: dientes y color',
   COLOR_SERVICE: 'Es la toma de color: cantidad',
   ANODIZING: 'Color del anodizado y cantidad',
   ABUTMENT: 'Cantidad, con los requisitos del abutment',
@@ -41,7 +43,7 @@ export type ProductQuestionsApi = keyof typeof PRODUCT_QUESTIONS_LABEL
 
 /** Las de siempre de cada categoría: las mismas que pone el servidor si nadie las elige. */
 export const usualQuestions = (category: ProductCategoryApi): ProductQuestionsApi =>
-  category === 'CROWN' ? 'CROWN' : ['VENEER', 'INLAY', 'PROVISIONAL'].includes(category) ? 'TOOTH' : 'QUANTITY'
+  category === 'CROWN' || category === 'PROVISIONAL' ? category : ['VENEER', 'INLAY'].includes(category) ? 'PER_TOOTH' : 'QUANTITY'
 
 export interface VersionApi {
   name: string

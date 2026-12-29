@@ -431,6 +431,9 @@
   .tone-group {
     margin: 16px 0 8px;
   }
+  .palette + .cards {
+    margin-top: 12px;
+  }
   .palette {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));

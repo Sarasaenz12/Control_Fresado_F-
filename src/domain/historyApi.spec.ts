@@ -263,7 +263,7 @@ describe('auditChanges · productos', () => {
       { field: 'categoría', before: 'Coronas', after: 'Carillas' },
     ])
     expect(auditChanges({ before: { questions: 'CROWN' }, after: { questions: 'QUANTITY' } })).toEqual([
-      { field: 'qué se pregunta', before: 'Dientes, diente o implante, apoyos y color', after: 'Solo la cantidad' },
+      { field: 'qué se pregunta', before: 'Dientes, diente o implante, encía, apoyos y color', after: 'Solo la cantidad' },
     ])
     expect(auditChanges({ before: { aestheticLevel: 4 }, after: { aestheticLevel: null } })).toEqual([{ field: 'estrellas', before: 4, after: null }])
     expect(auditChanges({ before: { hasPhoto: false }, after: { hasPhoto: true } })).toEqual([{ field: 'tiene foto', before: 'No', after: 'Sí' }])

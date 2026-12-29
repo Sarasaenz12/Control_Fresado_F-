@@ -1,6 +1,6 @@
 // ===== El carrito de quien está mirando =====
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { cartFor, EMPTY_CART, newLine, type Cart, type CaseMethod } from '../domain/cart'
+import { cartFor, EMPTY_CART, newLine, type Cart, type CaseMethod, type ScanUse } from '../domain/cart'
 import { checkFiles, isScan } from '../domain/caseFiles'
 import type { OrderDetails } from '../domain/details'
 import type { Answers } from '../domain/questions'
@@ -16,6 +16,7 @@ interface CartValue {
   remove: (lineId: string) => void
   answer: (lineId: string, answers: Answers, reviewed: boolean) => void
   setCaseMethod: (method: CaseMethod) => void
+  setScanUse: (use: ScanUse) => void
   setDetails: (patch: Partial<OrderDetails>) => void
   /** Devuelve los motivos de los que no se pudieron agregar. */
   addFiles: (files: File[]) => string[]
@@ -73,6 +74,7 @@ export function CartProvider({ fileBox, children }: { fileBox: FileBox; children
       remove: (lineId) => change((c) => ({ lines: c.lines.filter((l) => l.id !== lineId) })),
       answer: (lineId, answers, reviewed) => change((c) => ({ lines: c.lines.map((l) => (l.id === lineId ? { ...l, answers, reviewed } : l)) })),
       setCaseMethod: (caseMethod) => change(() => ({ caseMethod })),
+      setScanUse: (scanUse) => change(() => ({ scanUse })),
       setDetails: (patch) => change((c) => ({ details: { ...c.details, ...patch } })),
       addFiles: (picked) => {
         const { accepted, rejected } = checkFiles(picked, files.length)

@@ -75,12 +75,15 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato, las rev
   cuántos lleva, con − y +. **Cada uno es otro procedimiento**: puede ir en otro color o en otros dientes. El − quita primero uno
   sin responder.
 - **Qué se pregunta lo decide el producto** (`questions`, que Camila cambia en su ficha) y `shared/questions.ts` dice qué
-  preguntas son, qué falta y qué se cobra: por diente, o por cantidad en los servicios; los apoyos y la toma de color se cobran
+  preguntas son, qué falta y qué se cobra: por diente, o por cantidad en los servicios; la encía adicional, los apoyos y la toma de color se cobran
   aparte (los apoyos van del mismo material del trabajo, y si no hay de ese material, como en resina o feldespato, no se ofrecen), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.
 - **Mientras se llena el pedido no salen precios**: ya se vieron en el catálogo; la suma sale en el resumen.
 - **Cada color lleva su muestra**, recortada de la imagen de su guía (`shared/shades.ts`): en el celular la guía completa es pequeña.
+- **Son las preguntas del formulario de Google**, revisado el 29-dic-2026. La encía adicional sale solo en las coronas y cobra la
+  CAD/CAM por diente (el producto con las preguntas `GINGIVA`). La encía y los apoyos pueden «Esperar el diseño»: van «A cotizar»
+  y no suman. Carillas e incrustaciones no preguntan apoyos; los provisionales vienen en cuatro colores.
 - **Los STL son obligatorios** (Sara, 29-dic-2026): el pedido pasa al técnico apenas llega, así que no se dejan para después
-  (`caseProblem`). La otra opción es el modelo físico. Lo que no se fabrica desde un caso (servicios y anodizado) puede ir sin
+  (`caseProblem`). Se dice si son para diseño o para fresado. Las otras opciones son el modelo físico o las dos cosas. Lo que no se fabrica desde un caso (servicios y anodizado) puede ir sin
   ninguno. Un archivo que falla al subir se intenta otra vez; si vuelve a fallar, la página pide subirlo antes de cerrarla.
 - **Al terminar sale «Qué sigue»**: lo que hay que llevar o esperar (modelo físico, abutment, escaneo, color). El texto lo
   arma el servidor (`nextSteps`), porque es el mismo del correo.

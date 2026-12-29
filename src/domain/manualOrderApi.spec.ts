@@ -99,7 +99,13 @@ describe('las respuestas de un trabajo', () => {
     price: 1,
     summary: '',
   })
-  const catalog = [product('Corona', 'CROWN'), product('Carilla', 'TOOTH'), product('Anodizado', 'ANODIZING')]
+  const catalog = [
+    product('Corona', 'CROWN'),
+    product('Carilla', 'TOOTH'),
+    product('Anodizado', 'ANODIZING'),
+    product('Encía', 'GINGIVA'),
+    product('Provisional', 'PROVISIONAL'),
+  ]
   const draft = (over: Partial<ProcedureDraft>): ProcedureDraft => ({ ...emptyProcedureDraft(), workType: 'Corona', teeth: '11,12', ...over })
   const answersOf = (d: ProcedureDraft, list?: CatalogProcedure[]) => {
     const r = workBody(d, list)
@@ -133,6 +139,14 @@ describe('las respuestas de un trabajo', () => {
     const answers = { colorPending: 'VANTIA' as const }
     expect(answersOf(draft({ answers }), catalog)).toEqual(answers)
     expect(answersOf(draft({ color: 'VITA A2', answers }), catalog)).toBeUndefined()
+    expect(answersOf(draft({ workType: 'Provisional', answers }), catalog)).toEqual(answers)
+  })
+
+  it('solo la encía y los apoyos pueden esperar el diseño, y se quita cuando ya se sabe', () => {
+    const answers = { waitsForDesign: true }
+    expect(answersOf(draft({ workType: 'Encía', answers }), catalog)).toEqual(answers)
+    expect(answersOf(draft({ workType: 'Encía', answers: { waitsForDesign: false } }), catalog)).toBeUndefined()
+    expect(answersOf(draft({ answers }), catalog)).toBeUndefined()
   })
 
   it('las indicaciones tienen un largo máximo', () => {

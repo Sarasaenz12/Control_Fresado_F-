@@ -85,12 +85,16 @@ describe('en qué va el pedido', () => {
   it('los STL no se dejan para después; solo un servicio que no parte de un caso puede ir sin nada', () => {
     const crown = { ...product('corona', 'CROWN', 90000), category: 'CROWN' as const }
     const of = (...ids: string[]) => orderLines(cart(...ids.map((id) => line(id))), [...products, crown])
-    expect(caseProblem('DIGITAL', of('corona'), false)).toBe('SCANS')
-    expect(caseProblem('DIGITAL', of('corona'), true)).toBeNull()
-    expect(caseProblem('PHYSICAL', of('corona'), false)).toBeNull()
-    expect([caseProblem(null, of('corona'), true), caseProblem('NONE', of('modelo', 'corona'), true)]).toEqual(['METHOD', 'METHOD'])
-    expect(caseProblem('NONE', of('modelo'), false)).toBeNull()
-    expect(caseProblem(null, of('escaner'), false)).toBeNull()
+    const by = (caseMethod: Cart['caseMethod'], scanUse: Cart['scanUse'] = 'DESIGN') => ({ caseMethod, scanUse })
+    expect(caseProblem(by('DIGITAL'), of('corona'), false)).toBe('SCANS')
+    expect(caseProblem(by('DIGITAL', null), of('corona'), true)).toBe('USE')
+    expect(caseProblem(by('BOTH', null), of('corona'), false)).toBe('SCANS')
+    expect(caseProblem(by('BOTH', null), of('corona'), true)).toBeNull()
+    expect(caseProblem(by('DIGITAL'), of('corona'), true)).toBeNull()
+    expect(caseProblem(by('PHYSICAL'), of('corona'), false)).toBeNull()
+    expect([caseProblem(by(null), of('corona'), true), caseProblem(by('NONE'), of('modelo', 'corona'), true)]).toEqual(['METHOD', 'METHOD'])
+    expect(caseProblem(by('NONE'), of('modelo'), false)).toBeNull()
+    expect(caseProblem(by(null), of('escaner'), false)).toBeNull()
     expect([canSkipCase(of('modelo', 'escaner')), canSkipCase(of('abutment'))]).toEqual([true, false])
   })
 

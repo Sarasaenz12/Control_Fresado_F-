@@ -38,6 +38,8 @@ const CATALOG = [
   { ...product('corona', 'CROWN', 'Corona Zirconio', 255000), material: 'Zirconia', note: 'Aviso de este producto' },
   { ...product('apoyo', 'SUPPORT', 'Apoyo Zirconio', 70000), material: 'Zirconia' },
   { ...product('apoyo2', 'SUPPORT', 'Apoyo PMMA', 30000), material: 'PMMA' },
+  product('encia', 'GINGIVA', 'Integración Gingival CAD/CAM', 55000),
+  { ...product('provisional', 'PROVISIONAL', 'Provisional PMMA', 55000), material: 'PMMA' },
   { ...product('resina', 'TOOTH', 'Carilla Resina', 180000), material: 'Resina fresada' },
   product('toma', 'COLOR_SERVICE', 'Toma de color', 95000),
   product('chroma', 'ANODIZING', 'Abutment Chroma', 95000),
@@ -166,6 +168,7 @@ async function answerCrown(user: User) {
   await user.click(answerIn('Dientes').getByRole('button', { name: /^11,/ }))
   await user.click(answerIn('Dientes').getByRole('button', { name: /^21,/ }))
   await user.click(answerIn('Sobre diente o implante').getByRole('button', { name: 'Sobre diente' }))
+  await user.click(answerIn('Encía adicional').getByRole('button', { name: 'No' }))
   await user.click(answerIn('Apoyos adicionales').getByRole('button', { name: 'No' }))
   await press(user, 'VITA clásica')
   await press(user, 'A2')
@@ -185,6 +188,7 @@ async function reachSummary(user: User, options?: Parameters<typeof answerDetail
   await press(user, 'Continuar')
   await title('¿Qué nos vas a enviar?')
   await press(user, /^Archivos STL/)
+  await press(user, /^STL para diseño/)
   await user.upload(screen.getByLabelText('Elegir archivos', { selector: 'input' }), [new File(['a'], 'superior.stl'), new File(['b'], 'inferior.stl')])
   await press(user, 'Continuar')
   await answerDetails(user, options)
@@ -279,6 +283,10 @@ describe('las preguntas', () => {
     await title('¿Qué nos vas a enviar?')
     await press(user, /^Archivos STL/)
     await press(user, 'Continuar')
+    expect(screen.getByText('Dinos si son para diseño o para fresado.')).toBeInTheDocument()
+    await press(user, /^STL para fresado/)
+    expect(screen.getByText(/asumes la responsabilidad/)).toBeInTheDocument()
+    await press(user, 'Continuar')
     expect(screen.getByText('Sube al menos un archivo STL para continuar.')).toBeInTheDocument()
     const input = screen.getByLabelText('Elegir archivos', { selector: 'input' })
     await user.upload(input, [new File(['solid'], 'superior.stl')])
@@ -305,6 +313,7 @@ describe('las preguntas', () => {
     expect(screen.getByText(/No existe: 99/)).toBeInTheDocument()
     await user.click(answerIn('Sobre diente o implante').getByRole('button', { name: 'Ambas' }))
     await user.click(answerIn('Dientes sobre implante').getByRole('button', { name: '12' }))
+    await user.click(answerIn('Encía adicional').getByRole('button', { name: /^Esperar el diseño/ }))
     await user.click(answerIn('Apoyos adicionales').getByRole('button', { name: 'Sí' }))
     // En el mismo material de la corona: no se pregunta.
     expect(screen.queryByText('¿En qué material?')).not.toBeInTheDocument()
@@ -326,6 +335,36 @@ describe('las preguntas', () => {
     expect(screen.getByText('2 apoyos en 14, 15 · Zirconia')).toBeInTheDocument()
     // 3 coronas, 2 apoyos y la toma de color.
     expect(screen.getByText('1.000.000 COP', { selector: 'strong' })).toBeInTheDocument()
+  })
+
+  it('la encía adicional por diente, y un provisional con sus colores', async () => {
+    const { user } = open()
+    await start(user, 'Corona Zirconio', 'Provisional PMMA')
+    await title('Corona Zirconio')
+    expect(screen.getByText(/Si tu caso requiere cerámica estética, te lo informamos para cotizar/)).toBeInTheDocument()
+    await answerCrown(user)
+    await user.click(answerIn('Encía adicional').getByRole('button', { name: 'Sí' }))
+    await press(user, 'Siguiente procedimiento')
+    expect(await screen.findByText('Elige en qué dientes va la encía.')).toBeInTheDocument()
+    await user.click(answerIn('Dientes con encía').getByRole('button', { name: /^11,/ }))
+    await press(user, 'Siguiente procedimiento')
+    await title('Provisional PMMA')
+    expect(screen.queryByText('¿Tu trabajo requiere encía adicional?')).not.toBeInTheDocument()
+    expect(screen.queryByText('¿Qué guía de color usas?')).not.toBeInTheDocument()
+    await user.click(answerIn('Dientes').getByRole('button', { name: /^21,/ }))
+    await user.click(answerIn('Apoyos adicionales').getByRole('button', { name: /^Esperar el diseño/ }))
+    await press(user, /^No estoy seguro/)
+    await user.click(answerIn('Color del provisional').getByRole('button', { name: 'B1' }))
+    await press(user, 'Continuar')
+    await title('¿Qué nos vas a enviar?')
+    goTo('#/pedido/resumen')
+    await title('Revisa tu pedido')
+    expect(screen.getByText('En 11')).toBeInTheDocument()
+    expect(screen.getByText('VITA B1')).toBeInTheDocument()
+    expect(screen.getByText('1 × 55.000 COP = 55.000 COP', { selector: '.charges li:nth-child(2) span' })).toBeInTheDocument()
+    // Dos coronas, una encía y un provisional; los apoyos quedan por cotizar.
+    expect(screen.getByText('620.000 COP', { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.getByText(/Falta sumar lo que está «A cotizar»/)).toBeInTheDocument()
   })
 
   it('si no hay apoyos del material del trabajo, no se ofrecen', async () => {
@@ -414,6 +453,7 @@ describe('las preguntas', () => {
     expect(screen.getByText('Elige una opción.')).toBeInTheDocument()
     await press(user, /^Archivos STL/)
     expect(screen.queryByText('Elige una opción.')).not.toBeInTheDocument()
+    await press(user, /^STL para diseño/)
 
     const zone = screen.getByText('Elegir archivos', { selector: 'strong' }).closest('label')!
     fireEvent.dragOver(zone)
@@ -443,6 +483,7 @@ describe('las preguntas', () => {
     await press(user, 'Continuar')
     await title('¿Qué nos vas a enviar?')
     await press(user, /^Archivos STL/)
+    await press(user, /^STL para diseño/)
     goTo('#/pedido/resumen')
     await title('Revisa tu pedido')
     expect(screen.getByText('Falta subir tus archivos STL.')).toBeInTheDocument()
@@ -541,6 +582,7 @@ describe('enviar el pedido', () => {
         paymentMethod: 'TRANSFER',
         observations: null,
         pendingCase: null,
+        scanUse: 'DESIGN',
         patient: { name: 'Paciente Demo', identification: null },
         patientConsent: true,
         accepted: true,

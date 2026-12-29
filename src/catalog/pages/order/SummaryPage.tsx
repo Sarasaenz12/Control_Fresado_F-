@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
 import { SubmitButton } from '../../components/fields'
 import { useSubmit } from '../../components/useSubmit'
-import { cartTotal, caseProblem, needsCase, needsPatientId, nextStep, type CaseMethod, type OrderLine } from '../../domain/cart'
+import { cartTotal, caseProblem, needsCase, needsPatientId, nextStep, type CaseMethod, type OrderLine, type ScanUse } from '../../domain/cart'
 import { findPatientProblems, labelOf, PAYMENT_METHODS, PRIORITIES } from '../../domain/details'
 import { money, type CatalogProduct } from '../../domain/products'
 import { chargesOf, describe, extrasOf } from '../../domain/questions'
@@ -19,8 +19,18 @@ interface SummaryPageProps {
   sending: Pick<ReturnType<typeof useSendOrder>, 'progress' | 'error' | 'send'>
 }
 
-const CASE_TITLES: Record<CaseMethod, string> = { DIGITAL: 'Envías archivos STL', PHYSICAL: 'Envías el modelo físico', NONE: 'Sin STL ni modelo' }
-const CASE_WARNINGS = { METHOD: 'Falta elegir cómo llega tu caso.', SCANS: 'Falta subir tus archivos STL.' }
+const CASE_TITLES: Record<CaseMethod, string> = {
+  DIGITAL: 'Envías archivos STL',
+  PHYSICAL: 'Envías el modelo físico',
+  BOTH: 'Envías archivos STL y modelo físico',
+  NONE: 'Sin STL ni modelo',
+}
+const SCAN_USE: Record<ScanUse, string> = { DESIGN: 'Los STL son para diseño.', MILLING: 'Los STL son para fresado.' }
+const CASE_WARNINGS = {
+  USE: 'Falta decir si tus STL son para diseño o para fresado.',
+  METHOD: 'Falta elegir cómo llega tu caso.',
+  SCANS: 'Falta subir tus archivos STL.',
+}
 
 /** Todo lo que va a pedir, para revisarlo antes de enviarlo. */
 export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
@@ -28,7 +38,7 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
   const extras = extrasOf(products)
   const pending = nextStep(cart, lines, hasScans)
   const withCase = needsCase(lines)
-  const caseWarning = caseProblem(cart.caseMethod, lines, hasScans)
+  const caseWarning = caseProblem(cart, lines, hasScans)
   const { details } = cart
   const withPatient = Object.keys(findPatientProblems(details, needsPatientId(lines))).length === 0
   const allAnswered = lines.every((line) => !line.product || line.ready)
@@ -90,6 +100,7 @@ export function SummaryPage({ lines, products, sending }: SummaryPageProps) {
       {withCase && (
         <section className="box">
           <h2>{cart.caseMethod ? CASE_TITLES[cart.caseMethod] : 'Tu caso'}</h2>
+          {cart.caseMethod === 'DIGITAL' && cart.scanUse && <p>{SCAN_USE[cart.scanUse]}</p>}
           {caseWarning && <p className="err">{CASE_WARNINGS[caseWarning]}</p>}
           {files.length > 0 && (
             <ul className="bullets">
