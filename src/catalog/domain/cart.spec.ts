@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cartFor, cartTotal, EMPTY_CART, newLine, nextStep, orderLines, stepAfter, type Cart, type CartLine } from './cart'
+import { cartFor, cartTotal, EMPTY_CART, lineToRemove, newLine, nextStep, orderLines, stepAfter, type Cart, type CartLine } from './cart'
 import { EMPTY_DETAILS, type OrderDetails } from './details'
 import type { CatalogProduct, ProductQuestions } from './products'
 
@@ -29,6 +29,15 @@ const patient: OrderDetails = { ...EMPTY_DETAILS, patientName: 'Paciente Demo', 
 const cart = (...lines: CartLine[]): Cart => ({ ...EMPTY_CART, details: patient, lines })
 const details: OrderDetails = { ...patient, priority: 'NORMAL', paymentMethod: 'CASH' }
 const step = (c: Cart) => nextStep(c, orderLines(c, products))
+
+describe('quitar uno desde el producto', () => {
+  it('sale el último sin responder; si no hay, el último', () => {
+    const [first, second, third] = [true, false, true].map((reviewed, i) => ({ ...newLine(String(i), 'modelo'), reviewed }))
+    expect(lineToRemove([first!, second!, third!], 'modelo')).toBe(second)
+    expect(lineToRemove([first!, third!], 'modelo')).toBe(third)
+    expect(lineToRemove([first!], 'abutment')).toBeUndefined()
+  })
+})
 
 describe('en qué va el pedido', () => {
   it('lo primero es el paciente; para el escaneo, con su identificación', () => {

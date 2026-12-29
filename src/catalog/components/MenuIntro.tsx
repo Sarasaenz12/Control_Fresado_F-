@@ -1,15 +1,19 @@
+import { CartLink } from './CartLink'
+import { AccountIcon } from './icons'
 import { countLabel, type Menu } from '../domain/menus'
 import { PATHS } from '../router'
 
 interface MenuIntroProps {
   menu: Menu
   signedIn: boolean
+  /** Quien mira puede pedir: se le muestra su carrito. */
+  ordering: boolean
   /** Nulo mientras cargan los productos. */
   total: number | null
 }
 
 /** Cabecera, presentación y mensajes de marca. */
-export function MenuIntro({ menu, signedIn, total }: MenuIntroProps) {
+export function MenuIntro({ menu, signedIn, ordering, total }: MenuIntroProps) {
   const patients = menu.kind === 'PATIENTS'
   return (
     <>
@@ -24,14 +28,15 @@ export function MenuIntro({ menu, signedIn, total }: MenuIntroProps) {
               Entrar
             </a>
           )}
-          {signedIn && !patients && (
-            <a className="enter" href={PATHS.myOrders}>
-              Mis pedidos
+          {signedIn && patients && (
+            <a className="enter" href={PATHS.home}>
+              Volver a mi catálogo
             </a>
           )}
-          {signedIn && (
-            <a className="enter" href={patients ? PATHS.home : PATHS.account}>
-              {patients ? 'Volver a mi catálogo' : 'Mi cuenta'}
+          {ordering && <CartLink />}
+          {signedIn && !patients && (
+            <a className="round" href={PATHS.account} aria-label="Mi cuenta" title="Mi cuenta">
+              <AccountIcon />
             </a>
           )}
         </div>

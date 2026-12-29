@@ -7,7 +7,7 @@ import { createApi } from '../../../services/api/client'
 import { App } from '../../App'
 import { CartProvider } from '../../cart/CartProvider'
 import { memoryFileBox } from '../../cart/memoryFileBox.testing'
-import type { MyOrder } from '../../domain/myOrders'
+import type { MyOrder, MyPayments } from '../../domain/myOrders'
 import { createAccountService } from '../../services/accountService'
 import { createOrdersService } from '../../services/ordersService'
 import { createProductsService } from '../../services/productsService'
@@ -66,6 +66,7 @@ let verified: boolean
 let failing: boolean
 let broken: string[]
 let answers: unknown[]
+let payments: MyPayments
 beforeEach(() => {
   orders = [makeOrder()]
   signedIn = true
@@ -73,6 +74,7 @@ beforeEach(() => {
   failing = false
   broken = []
   answers = []
+  payments = { owing: [], payments: [], receipts: [] }
   saved.mockClear()
   localStorage.clear()
   vi.stubGlobal('XMLHttpRequest', FakeUpload)
@@ -111,6 +113,7 @@ async function server(input: RequestInfo | URL, init?: RequestInit) {
   if (path.startsWith('auth/')) return signedIn ? json(200, { client, accessToken: 't' }) : json(401, { status: 401, code: 'UNAUTHENTICATED', message: 'x' })
   if (path === 'me/contact') return json(200, { phone: '300 000 0000', email: null, address: null, transferKey: '@llave-demo', hasTransferQr: true })
   if (failing) return json(500, { status: 500, code: 'INTERNAL', message: 'x' })
+  if (path === 'me/payments') return json(200, payments)
   if (path === 'me/orders') {
     const offset = Number(url.searchParams.get('offset'))
     return json(200, { items: orders.slice(offset, offset + 2), total: orders.length })
@@ -207,6 +210,47 @@ describe('la lista', () => {
     open()
     await title('Primero confirma tu correo')
     expect(screen.getByRole('button', { name: 'Enviar otra vez' })).toBeInTheDocument()
+  })
+})
+
+describe('mis pagos', () => {
+  const of = { orderId: 'o1', number: 'D001' }
+
+  it('desde la cuenta: lo que debe, lo que está en revisión y lo que ha pagado', async () => {
+    payments = {
+      owing: [
+        { ...of, due: 150000 },
+        { orderId: 'o2', number: 'D002', due: null },
+      ],
+      payments: [{ ...of, id: 'p1', amount: 50000, paidOn: '2026-12-28', method: 'TRANSFER' }],
+      receipts: [{ ...of, id: 'r1', sentAt: '2026-12-29T15:00:00.000Z' }],
+    }
+    const user = open('#/cuenta')
+    await user.click(await screen.findByRole('link', { name: /Mis pagos/ }))
+    await title('Tus pagos')
+    const rows = (name: string) => within(screen.getByRole('list', { name })).getAllByRole('link')
+    expect(rows('Lo que debes').map((r) => r.textContent)).toEqual([expect.stringMatching(/D001.*150.000 COP/), expect.stringMatching(/D002.*Por confirmar/)])
+    expect(rows('Comprobantes en revisión')[0]).toHaveTextContent('Enviado el 29/12/2026')
+    expect(rows('Lo que has pagado')[0]).toHaveTextContent('Transferencia50.000 COP')
+    expect((await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([])
+    await user.click(rows('Lo que debes')[0]!)
+    await title('Orden D001')
+  })
+
+  it('sin pagos lo dice, y si falla se intenta otra vez', async () => {
+    failing = true
+    const user = open('#/mis-pagos')
+    await title('No pudimos abrir tus pagos')
+    failing = false
+    await user.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+    expect(await screen.findByText('Todavía no hay pagos anotados.')).toBeInTheDocument()
+    expect(screen.getByText('No debes nada.')).toBeInTheDocument()
+  })
+
+  it('primero hay que entrar', async () => {
+    signedIn = false
+    open('#/mis-pagos')
+    expect(await screen.findByText('Entra a tu cuenta para ver tus pagos.')).toBeInTheDocument()
   })
 })
 

@@ -41,10 +41,14 @@ export const PATHS = {
   sent: '#/pedido/enviado',
   account: '#/cuenta',
   myOrders: '#/mis-pedidos',
+  myPayments: '#/mis-pagos',
   myOrder: (id: string) => `#/mis-pedidos/${id}`,
   forgot: '#/olvide-mi-clave',
   dataPolicy: '#/datos',
 }
+
+/** «Volver» de lo que vive dentro de la cuenta. */
+export const TO_ACCOUNT = { href: PATHS.account, label: 'Mi cuenta' }
 
 /** A dónde vuelve después de entrar. */
 export const placePath = (place: string) => (place === FROM_CART ? PATHS.cart : place ? PATHS.product(place) : PATHS.home)

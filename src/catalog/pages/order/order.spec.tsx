@@ -159,7 +159,7 @@ async function start(user: User, ...names: string[]) {
 }
 async function addAndContinue(user: User, ...names: string[]) {
   for (const name of names) await user.click(await screen.findByRole('button', { name: `Agregar ${name} al carrito` }))
-  await user.click(screen.getByRole('link', { name: /Continúa tu orden/ }))
+  await user.click(screen.getByRole('link', { name: /^Tu carrito/ }))
   await user.click(await screen.findByRole('link', { name: 'Continuar' }))
 }
 async function answerCrown(user: User) {
@@ -202,7 +202,7 @@ describe('el carrito', () => {
     const { user } = open('#/producto/corona')
     const dialog = await screen.findByRole('dialog', { name: 'Corona Zirconio' })
     await user.click(within(dialog).getByRole('button', { name: /al carrito/ }))
-    await user.click(within(dialog).getByRole('link', { name: /En tu carrito/ }))
+    await user.click(within(dialog).getByRole('link', { name: /Ver mi carrito/ }))
     await title('Tu carrito')
     await user.click(screen.getByRole('link', { name: 'Entrar para continuar' }))
     await user.type(await screen.findByLabelText('Correo'), doctor.email)
@@ -218,10 +218,27 @@ describe('el carrito', () => {
     const add = await screen.findByRole('button', { name: 'Agregar Corona Zirconio al carrito' })
     await user.click(add)
     await user.click(add)
-    await user.click(screen.getByRole('link', { name: /Continúa tu orden \(2\)/ }))
+    await user.click(screen.getByRole('link', { name: 'Tu carrito: 2' }))
     await user.click((await screen.findAllByRole('button', { name: 'Quitar Corona Zirconio' }))[0]!)
     await press(user, 'Quitar Corona Zirconio')
     expect(await title('Tu carrito está vacío')).toBeInTheDocument()
+  })
+
+  it('después de agregar se ve la cantidad, con − y +', async () => {
+    const { user } = open()
+    const add = await screen.findByRole('button', { name: 'Agregar Corona Zirconio al carrito' })
+    expect(add).toHaveTextContent('Agregar al carrito')
+    await user.click(add)
+    await user.click(add)
+    expect(add).toHaveTextContent('+')
+    expect(screen.getByText('2', { selector: '.qty' })).toHaveTextContent('2 en tu carrito')
+    expect(screen.getByRole('link', { name: 'Tu carrito: 2' })).toHaveAttribute('href', '#/carrito')
+    const less = screen.getByRole('button', { name: 'Quitar uno de Corona Zirconio' })
+    await user.click(less)
+    await user.click(less)
+    expect(add).toHaveTextContent('Agregar al carrito')
+    expect(add).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Tu carrito' })).toBeInTheDocument()
   })
 
   it('al cerrar la sesión se borra de este aparato, con los archivos', async () => {

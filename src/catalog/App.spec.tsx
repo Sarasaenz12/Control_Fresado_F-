@@ -230,7 +230,7 @@ describe('los productos', () => {
     expect(cards()).toEqual(['Corona Estética', 'Modelo impreso'])
     expect(container.textContent).not.toMatch(/COP|A cotizar/)
     expect(paths()).not.toContain('GET me/products')
-    expect(screen.queryByRole('link', { name: /Crea tu orden/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Tu carrito' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Servicios adicionales 1' }))
     expect(cards()).toEqual(['Modelo impreso'])
     // Al escribir se busca en todas las categorías.
@@ -295,7 +295,7 @@ describe('los productos', () => {
     expect(await screen.findByText('255.000 COP')).toBeInTheDocument()
     expect(screen.getByText('A cotizar')).toBeInTheDocument()
     expect(screen.getByText('Odontólogos · Coronas')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Crea tu orden/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tu carrito' })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Haz clic aquí' }))
     await title(FOR_PATIENTS)
     await user.click(await screen.findByRole('link', { name: 'Conocer más: Corona Estética' }))

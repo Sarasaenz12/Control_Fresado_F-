@@ -10,38 +10,6 @@
     transform: none;
   }
 }
-@keyframes fab-beat {
-  0%,
-  40%,
-  100% {
-    transform: scale(1);
-  }
-  8% {
-    transform: scale(1.14);
-  }
-  16% {
-    transform: scale(1);
-  }
-  24% {
-    transform: scale(1.09);
-  }
-  32% {
-    transform: scale(1);
-  }
-}
-@keyframes fab-ring {
-  0% {
-    box-shadow:
-      0 6px 18px rgba(0, 0, 0, 0.55),
-      0 0 0 0 rgba(212, 158, 46, 0.55);
-  }
-  60%,
-  100% {
-    box-shadow:
-      0 6px 18px rgba(0, 0, 0, 0.55),
-      0 0 0 16px rgba(212, 158, 46, 0);
-  }
-}
 .menu {
   .wrap {
     position: relative;
@@ -554,86 +522,6 @@
     }
   }
 
-  /* --- botón flotante para ordenar --- */
-  .order-fab {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 9px;
-    text-decoration: none;
-  }
-  .order-fab .msg {
-    position: relative;
-    max-width: 150px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: var(--black);
-    border: 1px solid var(--gold);
-    color: #fff;
-    font-family: var(--head);
-    font-weight: 700;
-    font-size: 11px;
-    line-height: 1.25;
-    text-align: center;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
-  }
-  .order-fab .msg::after {
-    content: '';
-    position: absolute;
-    right: 17px;
-    bottom: -6px;
-    width: 9px;
-    height: 9px;
-    background: var(--black);
-    border-right: 1px solid var(--gold);
-    border-bottom: 1px solid var(--gold);
-    transform: rotate(45deg);
-  }
-  .order-fab .hand {
-    width: 46px;
-    height: 46px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo));
-    font-size: 22px;
-    line-height: 1;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
-    transition:
-      box-shadow 0.2s,
-      filter 0.2s;
-  }
-  .order-fab:hover .hand {
-    filter: brightness(1.08);
-    box-shadow:
-      0 6px 18px rgba(0, 0, 0, 0.55),
-      0 0 18px rgba(212, 158, 46, 0.6);
-  }
-  .order-fab:focus-visible {
-    outline: 2px solid var(--blue);
-    outline-offset: 4px;
-    border-radius: 12px;
-  }
-  @media (max-width: 560px) {
-    .order-fab {
-      right: 10px;
-      bottom: 10px;
-    }
-    .order-fab .msg {
-      font-size: 10px;
-      max-width: 130px;
-    }
-    .order-fab .hand {
-      width: 42px;
-      height: 42px;
-      font-size: 20px;
-    }
-  }
-
   /* --- fotos sin franjas: recorte + fondo difuminado que las integra --- */
   .ph {
     position: relative;
@@ -698,20 +586,6 @@
     font-size: 12px;
   }
   /* --- latido suave del botón de ordenar --- */
-
-  .order-fab .hand {
-    animation:
-      fab-beat 3.2s ease-in-out infinite,
-      fab-ring 3.2s ease-out infinite;
-  }
-  .order-fab:hover .hand {
-    animation-play-state: paused;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .order-fab .hand {
-      animation: none;
-    }
-  }
 
   /* --- chips de categoría --- */
   .controls input {
@@ -830,17 +704,66 @@
     flex: 1 1 auto;
     min-height: 44px;
   }
-  .add a {
-    font-size: 14px;
+  /* La cantidad ocupa lo mismo que el botón: las tarjetas siguen niveladas. */
+  .add .step {
+    flex: 0 0 52px;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1;
+  }
+  .add .qty {
+    flex: 1;
+    font: 700 20px var(--head);
+    text-align: center;
   }
   /* Vacío no ocupa lugar: si no, el botón queda corrido. */
-  .add span:empty {
+  .add .qty:empty {
     position: absolute;
+  }
+  .see-cart {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+  .round {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    color: var(--gold);
+    transition: background 0.2s;
+  }
+  .round:hover {
+    background: rgba(212, 158, 46, 0.14);
+  }
+  .round svg {
+    width: 27px;
+    height: 27px;
+  }
+  .cart-count {
+    position: absolute;
+    top: -9px;
+    right: -12px;
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 11px;
+    background: var(--gold);
+    box-shadow: 0 0 0 2px var(--black);
+    color: var(--black);
+    font: 700 12px/1 var(--head);
+    font-variant-numeric: lining-nums;
   }
   .acts {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
   }
   .enter {
     font-family: var(--head);
@@ -856,28 +779,9 @@
   .enter:hover {
     background: var(--gold-hi);
   }
-  .enter + .enter {
-    padding: 9px 17px;
-    border: 1px solid var(--gold);
-    background: none;
-    color: var(--gold);
-  }
   @media (max-width: 560px) {
     .acts .pill {
       display: none;
-    }
-    /* Dos botones no caben al lado del logo: van debajo, del mismo ancho. */
-    .bar:has(.enter + .enter) {
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .acts:has(.enter + .enter) {
-      flex: 1 1 100%;
-    }
-    .enter + .enter,
-    .enter:has(+ .enter) {
-      flex: 1;
-      text-align: center;
     }
   }
 }

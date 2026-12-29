@@ -35,11 +35,18 @@ export function Account({ profile }: { profile: ClientProfile }) {
   ]
   return (
     <Frame eyebrow="Mi cuenta" title={`Hola, ${profile.name}`}>
+      <nav className="tiles" aria-label="Mi cuenta">
+        <a href={PATHS.myOrders}>
+          <strong>Mis pedidos</strong>
+          <span>Cómo va cada uno</span>
+        </a>
+        <a href={PATHS.myPayments}>
+          <strong>Mis pagos</strong>
+          <span>Lo pagado y lo que debes</span>
+        </a>
+      </nav>
       <a className="btn" href={PATHS.home}>
         Ver los productos
-      </a>
-      <a className="btn alt" href={PATHS.myOrders}>
-        Mis pedidos
       </a>
       {!profile.emailVerified && <ResendConfirmation email={profile.email} />}
       <dl className="facts">
