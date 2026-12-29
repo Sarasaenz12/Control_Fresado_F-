@@ -36,10 +36,17 @@ module.exports = {
     },
     {
       name: 'catalogo-aparte',
-      comment: 'El catálogo de los clientes es otra página: del aplicativo solo comparte el cliente de la API y cómo se guarda un archivo.',
+      comment: 'El catálogo de los clientes es otra página: del aplicativo solo comparte el cliente de la API, cómo se guarda un archivo y lo de shared/.',
       severity: 'error',
       from: { path: '^src/catalog/' },
-      to: { path: '^src/', pathNot: ['^src/catalog/', '^src/services/(api/(client|connect|errors)|download)\\.ts$'] },
+      to: { path: '^src/', pathNot: ['^src/catalog/', '^src/shared/', '^src/services/(api/(client|connect|errors)|download)\\.ts$'] },
+    },
+    {
+      name: 'compartido-puro',
+      comment: 'shared/ son reglas que usan el catálogo y el aplicativo: no depende de ninguno.',
+      severity: 'error',
+      from: { path: '^src/shared/' },
+      to: { path: '^(src/(?!shared/)|node_modules/(react|react-dom)/)', pathNot: '^node_modules/(vitest|@vitest)/' },
     },
     {
       name: 'aplicativo-sin-catalogo',

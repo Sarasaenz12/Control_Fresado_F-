@@ -199,13 +199,13 @@ describe('NewOrderFromApi', () => {
       within(list)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['A1', 'A2'])
+    ).toEqual(expect.arrayContaining(['A1', 'A2', 'VITA A2']))
     await user.click(screen.getByRole('option', { name: 'A2' }))
     expect(color()).toHaveValue('A2')
     await user.clear(color())
-    await user.type(color(), 'VITA B3')
+    await user.type(color(), 'Gris especial')
     expect(screen.getByText('No está en la lista: se guarda como lo escribas.')).toBeInTheDocument()
-    expect(color()).toHaveValue('VITA B3')
+    expect(color()).toHaveValue('Gris especial')
   })
 
   it('avisa si lo escrito no está en el catálogo, sin impedirlo', async () => {

@@ -1,7 +1,7 @@
 // Piezas de las preguntas de un procedimiento.
 import { useId, type ReactNode } from 'react'
 import { MAX_QUANTITY } from '../../domain/questions'
-import { IMAGE, type Crop, type Tone } from '../../domain/shades'
+import { IMAGE, type Crop, type Tone } from '../../../shared/shades'
 
 interface QuestionProps {
   title: string

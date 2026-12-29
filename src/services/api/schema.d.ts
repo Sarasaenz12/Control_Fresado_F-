@@ -3340,6 +3340,16 @@ export interface operations {
                         pieces: number;
                         teeth?: string;
                         color?: string;
+                        answers?: {
+                            /** @enum {string} */
+                            mounting?: "TOOTH" | "IMPLANT" | "BOTH";
+                            implantTeeth?: number[];
+                            /** @enum {string} */
+                            colorPending?: "CLIENT" | "VANTIA";
+                            anodizing?: string;
+                            preferredDate?: string;
+                            notes?: string;
+                        } | null;
                     }[];
                 };
             };
@@ -4752,6 +4762,16 @@ export interface operations {
                     pieces: number;
                     teeth?: string;
                     color?: string;
+                    answers?: {
+                        /** @enum {string} */
+                        mounting?: "TOOTH" | "IMPLANT" | "BOTH";
+                        implantTeeth?: number[];
+                        /** @enum {string} */
+                        colorPending?: "CLIENT" | "VANTIA";
+                        anodizing?: string;
+                        preferredDate?: string;
+                        notes?: string;
+                    } | null;
                 };
             };
         };
@@ -4781,6 +4801,16 @@ export interface operations {
                     pieces: number;
                     teeth?: string;
                     color?: string;
+                    answers?: {
+                        /** @enum {string} */
+                        mounting?: "TOOTH" | "IMPLANT" | "BOTH";
+                        implantTeeth?: number[];
+                        /** @enum {string} */
+                        colorPending?: "CLIENT" | "VANTIA";
+                        anodizing?: string;
+                        preferredDate?: string;
+                        notes?: string;
+                    } | null;
                 };
             };
         };
@@ -5696,7 +5726,16 @@ export interface operations {
                         /** @default 1 */
                         quantity?: number;
                         color: string | null;
-                        details: string | null;
+                        answers: {
+                            /** @enum {string} */
+                            mounting?: "TOOTH" | "IMPLANT" | "BOTH";
+                            implantTeeth?: number[];
+                            /** @enum {string} */
+                            colorPending?: "CLIENT" | "VANTIA";
+                            anodizing?: string;
+                            preferredDate?: string;
+                            notes?: string;
+                        } | null;
                         price: number | null;
                     }[];
                     /** @enum {string} */

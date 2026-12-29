@@ -47,8 +47,8 @@ describe('discountBody', () => {
 })
 
 describe('precio mientras se escribe la orden', () => {
-  const catalog = [{ id: 'p1', name: 'Corona', material: null, price: 100000, summary: '' }]
-  const draft = { workType: 'Corona', pieces: '2', teeth: '', color: '' }
+  const catalog = [{ id: 'p1', name: 'Corona', material: null, price: 100000, questions: 'CROWN' as const, summary: '' }]
+  const draft = { workType: 'Corona', pieces: '2', teeth: '', color: '', answers: {} }
   it('cobra por diente distinto y, si no los dice, por pieza', () => {
     expect(estimateWork({ ...draft, teeth: '11,12,12,13' }, catalog)).toMatchObject({ units: 3, amount: 300000 })
     expect(estimateWork(draft, catalog)).toMatchObject({ status: 'PRICED', units: 2, amount: 200000 })

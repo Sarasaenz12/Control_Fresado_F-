@@ -1,9 +1,10 @@
 // ===== Lo que se le envía a VANTIA (puro) =====
+import type { WorkAnswers } from '../../shared/questions'
+import { shadeLabel } from '../../shared/shades'
 import { needsPatientId, type Cart, type CaseMethod, type OrderLine } from './cart'
 import { isScan } from './caseFiles'
 import type { CatalogProduct } from './products'
-import { asks, chargesOf, detailsOf, extrasOf, type Answers, type Extras } from './questions'
-import { shadeLabel } from './shades'
+import { answersOf, asks, chargesOf, extrasOf, type Answers, type Extras } from './questions'
 
 export interface OrderItem {
   productId: string
@@ -11,7 +12,7 @@ export interface OrderItem {
   quantity: number
   color: string | null
   /** Lo que respondió y no cabe en dientes ni color. */
-  details: string | null
+  answers: WorkAnswers | null
   /** El precio que vio: si ya no es ese, el servidor no lo recibe. */
   price: number | null
 }
@@ -22,10 +23,10 @@ export function itemsOf(product: CatalogProduct, a: Answers, extras: Extras): Or
     const item = { productId, quantity: units, price: unitPrice, teeth: [], color: null }
     if (productId === product.id) {
       const color = asks(product, 'shade') && a.guide && a.guide !== 'NONE' && a.shade ? shadeLabel(a.guide, a.shade) : null
-      return { ...item, teeth: asks(product, 'teeth') ? a.teeth : [], color, details: detailsOf(product, a) }
+      return { ...item, teeth: asks(product, 'teeth') ? a.teeth : [], color, answers: answersOf(product, a) }
     }
     // El apoyo lleva los suyos; la toma de color es una para todo el trabajo.
-    return { ...item, teeth: extras.supports.some((s) => s.id === productId) ? a.supportTeeth : [], details: `Para: ${product.name}`.slice(0, 500) }
+    return { ...item, teeth: extras.supports.some((s) => s.id === productId) ? a.supportTeeth : [], answers: { notes: `Para: ${product.name}` } }
   })
 }
 

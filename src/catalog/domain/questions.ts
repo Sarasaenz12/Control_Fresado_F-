@@ -1,15 +1,9 @@
 // ===== Qué se le pregunta al cliente en cada producto, qué le falta y cómo se lee (puro) =====
 // Las mismas preguntas del formulario de VANTIA. Cuáles lleva cada producto lo decide Camila en su ficha.
-import type { CatalogProduct, ProductQuestions } from './products'
-import { shadeLabel, type GuideId } from './shades'
-import { teethLabel } from './teeth'
-
-export type Mounting = 'TOOTH' | 'IMPLANT' | 'BOTH'
-export const MOUNTINGS: { value: Mounting; label: string }[] = [
-  { value: 'TOOTH', label: 'Sobre diente' },
-  { value: 'IMPLANT', label: 'Sobre implante' },
-  { value: 'BOTH', label: 'Ambas' },
-]
+import { asksAbout, MOUNTINGS, type Mounting, type Topic, type WorkAnswers } from '../../shared/questions'
+import { shadeLabel, type GuideId } from '../../shared/shades'
+import { teethLabel } from '../../shared/teeth'
+import type { CatalogProduct } from './products'
 
 /** Lo que respondió de un procedimiento. Nulo o vacío = todavía no. */
 export interface Answers {
@@ -48,22 +42,7 @@ export const EMPTY_ANSWERS: Answers = {
   date: '',
 }
 
-export type Topic = 'teeth' | 'mounting' | 'supports' | 'shade' | 'anodizing' | 'quantity' | 'requirements' | 'notes' | 'date'
-
-const TOPICS: Record<ProductQuestions, Topic[]> = {
-  CROWN: ['teeth', 'mounting', 'supports', 'shade'],
-  TOOTH: ['teeth', 'supports', 'shade'],
-  PER_TOOTH: ['teeth', 'shade'],
-  SUPPORT: ['teeth', 'shade'],
-  COLOR_SERVICE: ['quantity'],
-  ANODIZING: ['anodizing', 'quantity'],
-  ABUTMENT: ['requirements', 'quantity'],
-  MODEL_SCAN: ['quantity', 'notes'],
-  PATIENT_SCAN: ['date'],
-  QUANTITY: ['quantity'],
-}
-
-export const asks = (product: CatalogProduct, topic: Topic) => TOPICS[product.questions].includes(topic)
+export const asks = (product: CatalogProduct, topic: Topic) => asksAbout(product.questions, topic)
 
 /** Los productos que se ofrecen dentro de otro. Sin ellos en su lista, esa pregunta no sale. */
 export interface Extras {
@@ -144,15 +123,16 @@ function mountingText(a: Answers): string | null {
 }
 
 /** Lo que el laboratorio tiene que saber y no cabe en dientes ni color; nulo = nada. */
-export function detailsOf(product: CatalogProduct, a: Answers): string | null {
-  const parts = [
-    asks(product, 'mounting') && mountingText(a),
-    asks(product, 'shade') && a.guide === 'NONE' && `Color por confirmar${a.wantsColorService ? ': VANTIA hace la toma' : ''}`,
-    asks(product, 'anodizing') && a.anodizing && `Anodizado: ${a.anodizing}`,
-    asks(product, 'date') && a.date && `Día que le interesa: ${dateLabel(a.date)}`,
-    asks(product, 'notes') && a.notes.trim(),
-  ]
-  return parts.filter(Boolean).join(' · ') || null
+export function answersOf(product: CatalogProduct, a: Answers): WorkAnswers | null {
+  const answers: WorkAnswers = {
+    ...(asks(product, 'mounting') && a.mounting && { mounting: a.mounting }),
+    ...(asks(product, 'mounting') && a.mounting === 'BOTH' && { implantTeeth: implantsOf(a) }),
+    ...(asks(product, 'shade') && a.guide === 'NONE' && { colorPending: a.wantsColorService ? ('VANTIA' as const) : ('CLIENT' as const) }),
+    ...(asks(product, 'anodizing') && a.anodizing && { anodizing: a.anodizing }),
+    ...(asks(product, 'date') && a.date && { preferredDate: a.date }),
+    ...(asks(product, 'notes') && a.notes.trim() && { notes: a.notes.trim() }),
+  }
+  return Object.keys(answers).length ? answers : null
 }
 
 /** Lo que pidió, listo para leer. */

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { ToothPicker } from '../../components/odontogram/ToothPicker'
 import type { CatalogProduct } from '../../domain/products'
-import { asks, matchingSupport, MOUNTINGS, type Answers, type Extras, type Problems, type Topic } from '../../domain/questions'
-import { ANODIZING_COLORS, ANODIZING_IMAGE, guideOf, GUIDES } from '../../domain/shades'
-import { toggleTooth } from '../../domain/teeth'
+import { asks, matchingSupport, type Answers, type Extras, type Problems } from '../../domain/questions'
+import { MOUNTINGS, type Topic } from '../../../shared/questions'
+import { ANODIZING_COLORS, ANODIZING_IMAGE, guideOf, GUIDES } from '../../../shared/shades'
+import { toggleTooth } from '../../../shared/teeth'
 import { Choices, Palette, Question, Stepper, YES_NO } from './Question'
 
 interface QuestionsProps {

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { parseTeeth, QUADRANTS, teethLabel, toggleTooth, toothName } from '../../domain/teeth'
+import { parseTeeth, QUADRANTS, teethLabel, toggleTooth, toothName } from '../../../shared/teeth'
 import { NoMouth } from './NoMouth'
 
 // La boca pesa: solo se baja cuando hay que elegir dientes. Si no llega, el pedido sigue con los números.

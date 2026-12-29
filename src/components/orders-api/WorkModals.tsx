@@ -29,7 +29,7 @@ export function WorkModal({ o, work, inProduction, onClose }: { o: OrderApi; wor
   const price = catalog && draft.workType !== work?.workType ? estimateWork(draft, catalog) : null
   const mutation = useSaveWork()
   const save = () => {
-    const r = workBody(draft)
+    const r = workBody(draft, catalog)
     setErrors(r.ok ? {} : r.errors)
     if (!r.ok) return
     mutation.mutate(

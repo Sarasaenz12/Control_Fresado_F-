@@ -8,6 +8,7 @@ PWA en React 18 + Vite + Tailwind. Hoy es el **prototipo**: los datos viven en e
 models/      tipos del dominio (Disc, Order, MillingRecord…). Solo tipos.
 domain/      reglas de negocio PURAS (rules, inventory, analytics, labels). Sin React.
 data/        semilla de datos ficticios y migraciones del almacenamiento local
+shared/      reglas que usan el aplicativo y el catálogo: preguntas de cada producto, dientes y colores
 catalog/     catálogo de pedidos de los clientes: OTRA página, ver docs/catalogo.md
 services/    acceso al exterior: auth, almacenamiento, integraciones, exportación
 store/       estado global (React context) y acciones
@@ -40,7 +41,7 @@ test/        constructores de estado ficticio para pruebas
 2. **`models/` no depende de nada:** solo declara tipos.
 3. **Las páginas son hojas:** solo `App.tsx` las importa.
 4. **`components/` no importa `pages` ni `layout`.**
-5. **`catalog/` va aparte:** del aplicativo solo usa `services/api`, y el aplicativo no usa nada de `catalog/`.
+5. **`catalog/` va aparte:** del aplicativo solo usa `services/api`, y el aplicativo no usa nada de `catalog/`. Lo que los dos preguntan de un trabajo (preguntas de cada producto, dientes, guías de color) vive en `shared/`, que no depende de ninguno: así Leidy corrige en la orden (`WorkAnswerFields`) lo mismo que respondió el cliente.
 6. Las dependencias circulares se reportan como aviso.
 
 ## Camino hacia el backend

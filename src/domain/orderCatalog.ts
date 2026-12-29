@@ -2,6 +2,7 @@
 // Los procedimientos son los productos (Sara, 22-dic-2026): cada cliente tiene los de su catálogo, con su nombre.
 import type { ClientTypeApi } from './clientsApi'
 import { PRODUCT_CATEGORY_LABEL, starsLabel, type ProductApi } from './productsApi'
+import type { ProductQuestions } from '../shared/questions'
 import { matchesWords, plain } from './search'
 
 export interface CatalogProcedure {
@@ -10,6 +11,8 @@ export interface CatalogProcedure {
   material: string | null
   /** Pesos por unidad; null = «A cotizar». */
   price: number | null
+  /** Qué se le pregunta al cliente al pedirlo. */
+  questions: ProductQuestions
   /** «Coronas · Zirconia · ★★★» */
   summary: string
 }
@@ -26,6 +29,7 @@ export function catalogProcedures(products: ProductApi[], type: ClientTypeApi): 
           name: version.name,
           material: p.material,
           price: version.price ?? null,
+          questions: p.questions,
           summary: [PRODUCT_CATEGORY_LABEL[p.category], p.material, starsLabel(p.aestheticLevel)].filter(Boolean).join(' · '),
         },
       ]
@@ -38,5 +42,11 @@ export const filterProcedures = (list: CatalogProcedure[], q: string) => list.fi
 
 const nameKey = (name: string) => plain(name.trim().replace(/\s+/g, ' '))
 
-/** El precio de hoy por el nombre, como lo busca el servidor; null = no está en el catálogo o no tiene precio fijo. */
-export const catalogPrice = (list: CatalogProcedure[], name: string) => list.find((p) => nameKey(p.name) === nameKey(name))?.price ?? null
+/** El producto por su nombre, como lo busca el servidor. */
+const findProcedure = (list: CatalogProcedure[], name: string) => list.find((p) => nameKey(p.name) === nameKey(name))
+
+/** El precio de hoy; null = no está en el catálogo o no tiene precio fijo. */
+export const catalogPrice = (list: CatalogProcedure[], name: string) => findProcedure(list, name)?.price ?? null
+
+/** Qué se pregunta de ese trabajo; undefined = no se sabe (no está en el catálogo o todavía no carga). */
+export const questionsFor = (list: CatalogProcedure[] | undefined, name: string) => list && findProcedure(list, name)?.questions

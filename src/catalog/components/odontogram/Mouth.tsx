@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ALL_TEETH, toothName } from '../../domain/teeth'
+import { ALL_TEETH, toothName } from '../../../shared/teeth'
 import { createMouthScene, type MouthScene, type MouthView } from './mouthScene'
 import { NoMouth } from './NoMouth'
 
