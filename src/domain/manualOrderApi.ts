@@ -3,7 +3,7 @@
 // (P9d). El área es obligatoria y sin valor por defecto, y los procedimientos nacen autorizados (P9a/P9c): lo que esté
 // para cotizar se marca después en la ficha. La unidad es la pieza fresada, no el diente (P5).
 // Aquí se valida igual que el servidor para avisar en el campo; el número repetido lo decide el servidor.
-import { asksAbout, type ProductQuestions, type WorkAnswers } from '../shared/questions'
+import { asksAbout, asksColor, type ProductQuestions, type WorkAnswers } from '../shared/questions'
 import { parseTeeth } from '../shared/teeth'
 import { questionsFor, type CatalogProcedure } from './orderCatalog'
 import type { OrderAreaApi, OrderPriorityApi } from './orderListApi'
@@ -61,16 +61,16 @@ function text(value: string, max: number, errors: OrderErrors, key: string, requ
 }
 
 /** Lo que se pregunta además de dientes, color y piezas. Las indicaciones se pueden escribir siempre. */
-export type AnswerTopic = 'mounting' | 'shade' | 'anodizing' | 'date'
-const FIELD_OF = { mounting: 'mounting', shade: 'colorPending', anodizing: 'anodizing', date: 'preferredDate' } as const
+export type AnswerTopic = 'mounting' | 'shade' | 'design' | 'anodizing' | 'date'
+const FIELD_OF = { mounting: 'mounting', shade: 'colorPending', design: 'waitsForDesign', anodizing: 'anodizing', date: 'preferredDate' } as const
 
 /** Lo pregunta su producto; si no se sabe cuál es, solo sale lo que ya tenía respuesta. */
 export const showsTopic = ({ answers }: ProcedureDraft, topic: AnswerTopic, questions?: ProductQuestions) =>
-  questions ? asksAbout(questions, topic) : answers[FIELD_OF[topic]] !== undefined
+  questions ? (topic === 'shade' ? asksColor(questions) : asksAbout(questions, topic)) : answers[FIELD_OF[topic]] !== undefined
 
 /** Las respuestas que siguen valiendo: sin lo vacío, lo de otro producto ni lo de dientes que ya no están. */
 function relevantAnswers(p: ProcedureDraft, questions?: ProductQuestions): WorkAnswers {
-  const { mounting, colorPending, anodizing, preferredDate } = p.answers
+  const { mounting, colorPending, waitsForDesign, anodizing, preferredDate } = p.answers
   const asked = (topic: AnswerTopic) => showsTopic(p, topic, questions)
   const implantTeeth = mounting === 'BOTH' ? implantTeethOf(p) : []
   const notes = p.answers.notes?.trim()
@@ -78,6 +78,7 @@ function relevantAnswers(p: ProcedureDraft, questions?: ProductQuestions): WorkA
     ...(mounting && asked('mounting') && { mounting }),
     ...(implantTeeth.length > 0 && asked('mounting') && { implantTeeth }),
     ...(colorPending && !p.color && asked('shade') && { colorPending }),
+    ...(waitsForDesign && asked('design') && { waitsForDesign }),
     ...(anodizing && asked('anodizing') && { anodizing }),
     ...(preferredDate && asked('date') && { preferredDate }),
     ...(notes && { notes }),

@@ -1,9 +1,12 @@
 // ===== Qué se le pregunta al cliente en cada producto, qué le falta y cómo se lee (puro) =====
 // Las mismas preguntas del formulario de VANTIA. Cuáles lleva cada producto lo decide Camila en su ficha.
-import { asksAbout, MOUNTINGS, type Mounting, type Topic, type WorkAnswers } from '../../shared/questions'
+import { asksAbout, asksColor, MOUNTINGS, type Mounting, type Topic, type WorkAnswers } from '../../shared/questions'
 import { shadeLabel, type GuideId } from '../../shared/shades'
 import { teethLabel } from '../../shared/teeth'
 import type { CatalogProduct } from './products'
+
+/** Encía adicional o apoyos: también puede esperar a que VANTIA lo defina en el diseño, y entonces queda a cotizar. */
+export type Need = 'NO' | 'YES' | 'DESIGN'
 
 /** Lo que respondió de un procedimiento. Nulo o vacío = todavía no. */
 export interface Answers {
@@ -11,7 +14,9 @@ export interface Answers {
   mounting: Mounting | null
   /** Solo con «Ambas»: cuáles de sus dientes van sobre implante. */
   implantTeeth: number[]
-  wantsSupports: boolean | null
+  gingiva: Need | null
+  gingivaTeeth: number[]
+  supports: Need | null
   supportQuantity: number | null
   supportTeeth: number[]
   /** `NONE`: no está seguro o no aplica. */
@@ -30,7 +35,9 @@ export const EMPTY_ANSWERS: Answers = {
   teeth: [],
   mounting: null,
   implantTeeth: [],
-  wantsSupports: null,
+  gingiva: null,
+  gingivaTeeth: [],
+  supports: null,
   supportQuantity: null,
   supportTeeth: [],
   guide: null,
@@ -47,11 +54,13 @@ export const asks = (product: CatalogProduct, topic: Topic) => asksAbout(product
 /** Los productos que se ofrecen dentro de otro. Sin ellos en su lista, esa pregunta no sale. */
 export interface Extras {
   supports: CatalogProduct[]
+  gingiva: CatalogProduct | null
   colorService: CatalogProduct | null
 }
 
 export const extrasOf = (products: CatalogProduct[]): Extras => ({
   supports: products.filter((p) => p.questions === 'SUPPORT'),
+  gingiva: products.find((p) => p.questions === 'GINGIVA') ?? null,
   colorService: products.find((p) => p.questions === 'COLOR_SERVICE') ?? null,
 })
 
@@ -64,6 +73,9 @@ export function matchingSupport(product: CatalogProduct, extras: Extras): Catalo
   const material = product.material?.toLowerCase() ?? ''
   return extras.supports.find((s) => s.material && material.startsWith(s.material.toLowerCase())) ?? null
 }
+
+/** La encía adicional que se cobra con ese trabajo; nulo = no se ofrece. */
+export const matchingGingiva = (product: CatalogProduct, extras: Extras) => (asks(product, 'gingiva') ? extras.gingiva : null)
 
 export const MAX_QUANTITY = 99
 const isQuantity = (n: number | null): n is number => n !== null && Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY
@@ -82,9 +94,13 @@ export function findProblems(product: CatalogProduct, a: Answers, extras: Extras
       else if (implants === a.teeth.length) problems.implantTeeth = 'Si todas van sobre implante, elige «Sobre implante».'
     }
   }
+  if (matchingGingiva(product, extras)) {
+    if (!a.gingiva) problems.gingiva = 'Dinos si tu trabajo requiere encía adicional.'
+    else if (a.gingiva === 'YES' && a.gingivaTeeth.length === 0) problems.gingivaTeeth = 'Elige en qué dientes va la encía.'
+  }
   if (matchingSupport(product, extras)) {
-    if (a.wantsSupports === null) problems.wantsSupports = 'Dinos si necesitas apoyos adicionales.'
-    if (a.wantsSupports) {
+    if (!a.supports) problems.supports = 'Dinos si necesitas apoyos adicionales.'
+    if (a.supports === 'YES') {
       if (!isQuantity(a.supportQuantity)) problems.supportQuantity = 'Escribe cuántos apoyos necesitas.'
       if (a.supportTeeth.length === 0) problems.supportTeeth = 'Elige en qué dientes van los apoyos.'
       else if (isQuantity(a.supportQuantity) && a.supportTeeth.length > a.supportQuantity)
@@ -97,6 +113,7 @@ export function findProblems(product: CatalogProduct, a: Answers, extras: Extras
       if (extras.colorService && a.wantsColorService === null) problems.wantsColorService = 'Dinos si quieres este servicio.'
     } else if (!a.shade) problems.shade = 'Elige el color.'
   }
+  if (asks(product, 'fewShades') && a.guide !== 'NONE' && !a.shade) problems.shade = 'Elige el color.'
   if (asks(product, 'anodizing') && !a.anodizing) problems.anodizing = 'Elige el color del anodizado.'
   if (asks(product, 'quantity') && !isQuantity(a.quantity)) problems.quantity = `Escribe cuántos necesitas, de 1 a ${MAX_QUANTITY}.`
   if (asks(product, 'date') && !a.date) problems.date = 'Elige el día que te interesa.'
@@ -127,13 +144,16 @@ export function answersOf(product: CatalogProduct, a: Answers): WorkAnswers | nu
   const answers: WorkAnswers = {
     ...(asks(product, 'mounting') && a.mounting && { mounting: a.mounting }),
     ...(asks(product, 'mounting') && a.mounting === 'BOTH' && { implantTeeth: implantsOf(a) }),
-    ...(asks(product, 'shade') && a.guide === 'NONE' && { colorPending: a.wantsColorService ? ('VANTIA' as const) : ('CLIENT' as const) }),
+    ...(asksColor(product.questions) &&
+      a.guide === 'NONE' && { colorPending: asks(product, 'shade') && a.wantsColorService ? ('VANTIA' as const) : ('CLIENT' as const) }),
     ...(asks(product, 'anodizing') && a.anodizing && { anodizing: a.anodizing }),
     ...(asks(product, 'date') && a.date && { preferredDate: a.date }),
     ...(asks(product, 'notes') && a.notes.trim() && { notes: a.notes.trim() }),
   }
   return Object.keys(answers).length ? answers : null
 }
+
+const needText = (need: Need, chosen: string) => ({ NO: 'No', YES: chosen, DESIGN: 'Esperar el diseño' })[need]
 
 /** Lo que pidió, listo para leer. */
 export function describe(product: CatalogProduct, a: Answers, extras: Extras): { label: string; value: string }[] {
@@ -143,12 +163,14 @@ export function describe(product: CatalogProduct, a: Answers, extras: Extras): {
   const mounting = asks(product, 'mounting') && mountingText(a)
   if (mounting) add('Va', mounting)
   const support = matchingSupport(product, extras)
-  if (support && a.wantsSupports) {
-    add('Apoyos', [`${units(a.supportQuantity ?? 0, 'apoyo', 'apoyos')} en ${teethLabel(a.supportTeeth)}`, support.material].filter(Boolean).join(' · '))
+  if (matchingGingiva(product, extras) && a.gingiva) add('Encía adicional', needText(a.gingiva, `En ${teethLabel(a.gingivaTeeth)}`))
+  if (support && a.supports) {
+    const chosen = `${units(a.supportQuantity ?? 0, 'apoyo', 'apoyos')} en ${teethLabel(a.supportTeeth)}`
+    add('Apoyos', needText(a.supports, [chosen, support.material].filter(Boolean).join(' · ')))
   }
-  if (asks(product, 'shade') && a.guide) {
+  if (asksColor(product.questions) && a.guide) {
     if (a.guide !== 'NONE') add('Color', a.shade ? shadeLabel(a.guide, a.shade) : '')
-    else add('Color', a.wantsColorService ? 'VANTIA hace la toma de color' : 'Por confirmar con VANTIA')
+    else add('Color', asks(product, 'shade') && a.wantsColorService ? 'VANTIA hace la toma de color' : 'Por confirmar con VANTIA')
   }
   if (asks(product, 'anodizing') && a.anodizing) add('Color del anodizado', a.anodizing)
   if (asks(product, 'quantity')) add('Cantidad', String(a.quantity))
@@ -163,14 +185,30 @@ export interface Charge {
   units: number
   /** Pesos; nulo = «A cotizar». */
   unitPrice: number | null
+  /** Los del extra; el trabajo ya tiene los suyos. */
+  teeth: number[]
+  waitsForDesign: boolean
 }
 
-/** Lo que se cobra: el trabajo por diente (o por cantidad), los apoyos y la toma de color, cada uno aparte. */
+/** Lo que se cobra: el trabajo por diente (o por cantidad), la encía adicional, los apoyos y la toma de color, cada uno aparte. */
 export function chargesOf(product: CatalogProduct, a: Answers, extras: Extras): Charge[] {
-  const charge = (p: CatalogProduct, count: number): Charge => ({ productId: p.id, name: p.name, units: count, unitPrice: p.price ?? null })
+  const charge = (p: CatalogProduct, count: number, teeth: number[] = []): Charge => ({
+    productId: p.id,
+    name: p.name,
+    units: count,
+    unitPrice: p.price ?? null,
+    teeth,
+    waitsForDesign: false,
+  })
+  /** Todavía no se sabe cuántos van: no se suma. */
+  const byDesign = (p: CatalogProduct): Charge => ({ ...charge(p, 1), unitPrice: null, waitsForDesign: true })
   const charges = [charge(product, asks(product, 'teeth') ? a.teeth.length : asks(product, 'quantity') ? (a.quantity ?? 1) : 1)]
+  const gingiva = matchingGingiva(product, extras)
+  if (gingiva && a.gingiva === 'YES') charges.push(charge(gingiva, a.gingivaTeeth.length, a.gingivaTeeth))
+  if (gingiva && a.gingiva === 'DESIGN') charges.push(byDesign(gingiva))
   const support = matchingSupport(product, extras)
-  if (support && a.wantsSupports) charges.push(charge(support, a.supportQuantity ?? 0))
+  if (support && a.supports === 'YES') charges.push(charge(support, a.supportQuantity ?? 0, a.supportTeeth))
+  if (support && a.supports === 'DESIGN') charges.push(byDesign(support))
   if (asks(product, 'shade') && a.guide === 'NONE' && a.wantsColorService && extras.colorService) charges.push(charge(extras.colorService, 1))
   return charges
 }

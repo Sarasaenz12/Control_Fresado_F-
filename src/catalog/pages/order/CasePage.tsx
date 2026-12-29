@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCart } from '../../cart/CartProvider'
 import { FileDrop } from '../../components/FileDrop'
-import { canSkipCase, caseProblem, stepAfter, type CaseMethod, type OrderLine } from '../../domain/cart'
+import { canSkipCase, caseProblem, stepAfter, type CaseMethod, type OrderLine, type ScanUse } from '../../domain/cart'
 import { fileSize } from '../../domain/caseFiles'
 import { go, PATHS, stepPath } from '../../router'
 import { OrderFrame } from './OrderFrame'
@@ -10,28 +10,35 @@ import { Choices, Question } from './Question'
 const METHODS: { value: CaseMethod; label: string; detail: string }[] = [
   { value: 'DIGITAL', label: 'Archivos STL', detail: 'Los subes aquí' },
   { value: 'PHYSICAL', label: 'Modelo físico', detail: 'Lo llevas o lo envías a VANTIA' },
+  { value: 'BOTH', label: 'STL y modelo físico', detail: 'Subes los STL y nos llega el modelo' },
+]
+const SCAN_USES: { value: ScanUse; label: string; detail: string }[] = [
+  { value: 'DESIGN', label: 'STL para diseño', detail: 'VANTIA hace el diseño' },
+  { value: 'MILLING', label: 'STL para fresado', detail: 'El diseño ya está listo para fresar' },
 ]
 /** Solo si nada de lo que pide se fabrica desde un caso. */
 const SKIP: (typeof METHODS)[number] = { value: 'NONE', label: 'Ni STL ni modelo', detail: 'Este servicio no los necesita' }
 const PHOTOS = { title: 'Fotos o radiografías', help: 'Opcional: lo que nos ayude a planear el trabajo.' }
+const SCANS = {
+  title: 'Sube tus archivos STL',
+  help: 'Arcada superior, arcada inferior y registro de mordida. También puedes subir fotos. Son obligatorios: tu caso pasa a producción apenas llega.',
+}
 const UPLOAD: Record<CaseMethod, { title: string; help: string }> = {
-  DIGITAL: {
-    title: 'Sube tus archivos STL',
-    help: 'Arcada superior, arcada inferior y registro de mordida. También puedes subir fotos. Son obligatorios: tu caso pasa a producción apenas llega.',
-  },
+  DIGITAL: SCANS,
+  BOTH: SCANS,
   PHYSICAL: PHOTOS,
   NONE: PHOTOS,
 }
 
 /** Cómo llega el caso: los archivos del escáner o el modelo físico. */
 export function CasePage({ lines }: { lines: OrderLine[] }) {
-  const { cart, files, hasScans, setCaseMethod, addFiles, removeFile } = useCart()
+  const { cart, files, hasScans, setCaseMethod, setScanUse, addFiles, removeFile } = useCart()
   const [rejected, setRejected] = useState<string[]>([])
   const [warned, setWarned] = useState(false)
   const method = cart.caseMethod
   const last = lines.filter((l) => l.product).at(-1)
   const options = canSkipCase(lines) ? [...METHODS, SKIP] : METHODS
-  const problem = caseProblem(method, lines, hasScans)
+  const problem = caseProblem(cart, lines, hasScans)
   const next = () => {
     if (problem) return setWarned(true)
     go(stepPath(stepAfter({ page: 'case' }, cart, lines, hasScans)))
@@ -53,6 +60,11 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
           }}
         />
       </Question>
+      {method === 'DIGITAL' && (
+        <Question title="¿Para qué son tus STL?" error={warned && problem === 'USE' ? 'Dinos si son para diseño o para fresado.' : undefined}>
+          <Choices label="Para qué son tus STL" options={SCAN_USES} value={cart.scanUse} onChange={setScanUse} />
+        </Question>
+      )}
       {method && (
         <Question
           title={UPLOAD[method].title}
@@ -73,7 +85,9 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
               ))}
             </ul>
           )}
-          {method === 'DIGITAL' && <p className="help">Al enviar tus STL asumes la responsabilidad del diseño, sellado, estabilidad y función.</p>}
+          {method === 'DIGITAL' && cart.scanUse === 'MILLING' && (
+            <p className="help">Al enviar tus STL asumes la responsabilidad del diseño, sellado, estabilidad y función.</p>
+          )}
         </Question>
       )}
       <div className="bottom">

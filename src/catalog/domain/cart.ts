@@ -11,20 +11,24 @@ export interface CartLine {
   reviewed: boolean
 }
 
-/** Cómo llega el caso al laboratorio. `NONE`: ese servicio no parte de un caso. */
-export type CaseMethod = 'DIGITAL' | 'PHYSICAL' | 'NONE'
+/** Cómo llega el caso al laboratorio. `BOTH`: STL y modelo. `NONE`: ese servicio no parte de un caso. */
+export type CaseMethod = 'DIGITAL' | 'PHYSICAL' | 'BOTH' | 'NONE'
+/** Para qué son los STL: VANTIA diseña con ellos, o ya traen el diseño listo para fresar. */
+export type ScanUse = 'DESIGN' | 'MILLING'
 
 export interface Cart {
   /** Correo de quien lo armó; nulo = todavía no ha entrado. */
   owner: string | null
   lines: CartLine[]
   caseMethod: CaseMethod | null
+  /** Solo con `DIGITAL`. */
+  scanUse: ScanUse | null
   details: OrderDetails
   /** Identifica el envío. Cualquier cambio la borra: lo cambiado es otro pedido. */
   requestKey: string | null
 }
 
-export const EMPTY_CART: Cart = { owner: null, lines: [], caseMethod: null, details: EMPTY_DETAILS, requestKey: null }
+export const EMPTY_CART: Cart = { owner: null, lines: [], caseMethod: null, scanUse: null, details: EMPTY_DETAILS, requestKey: null }
 
 export const newLine = (id: string, productId: string): CartLine => ({ id, productId, answers: EMPTY_ANSWERS, reviewed: false })
 
@@ -68,10 +72,15 @@ export const canSkipCase = (lines: OrderLine[]) =>
   )
 
 /** Lo que falta del caso. Los STL no se dejan para después: el pedido pasa a producción apenas llega. */
-export function caseProblem(method: CaseMethod | null, lines: OrderLine[], hasScans: boolean): 'METHOD' | 'SCANS' | null {
+export function caseProblem(
+  { caseMethod: method, scanUse }: Pick<Cart, 'caseMethod' | 'scanUse'>,
+  lines: OrderLine[],
+  hasScans: boolean,
+): 'METHOD' | 'USE' | 'SCANS' | null {
   if (!needsCase(lines)) return null
   if (!method || (method === 'NONE' && !canSkipCase(lines))) return 'METHOD'
-  return method === 'DIGITAL' && !hasScans ? 'SCANS' : null
+  if (method === 'DIGITAL' && !scanUse) return 'USE'
+  return (method === 'DIGITAL' || method === 'BOTH') && !hasScans ? 'SCANS' : null
 }
 
 /** El escaneo al paciente se agenda con su documento. */
@@ -84,7 +93,7 @@ export function nextStep(cart: Cart, lines: OrderLine[], hasScans: boolean): Ord
   if (Object.keys(findPatientProblems(cart.details, needsPatientId(lines))).length > 0) return { page: 'patient' }
   const pending = lines.find((line) => line.product && !line.ready)
   if (pending) return { page: 'procedure', lineId: pending.id }
-  if (caseProblem(cart.caseMethod, lines, hasScans)) return { page: 'case' }
+  if (caseProblem(cart, lines, hasScans)) return { page: 'case' }
   return { page: Object.keys(findDetailProblems(cart.details)).length > 0 ? 'details' : 'summary' }
 }
 

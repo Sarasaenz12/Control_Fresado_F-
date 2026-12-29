@@ -1,6 +1,6 @@
 // Piezas de las preguntas de un procedimiento.
 import { useId, type ReactNode } from 'react'
-import { MAX_QUANTITY } from '../../domain/questions'
+import { MAX_QUANTITY, type Need } from '../../domain/questions'
 import { IMAGE, type Crop, type Tone } from '../../../shared/shades'
 
 interface QuestionProps {
@@ -50,6 +50,12 @@ export function Choices<V extends string | boolean>({ label, options, value, onC
 export const YES_NO = [
   { value: false, label: 'No' },
   { value: true, label: 'Sí' },
+]
+
+export const NEEDS: { value: Need; label: string; detail?: string }[] = [
+  { value: 'NO', label: 'No' },
+  { value: 'YES', label: 'Sí' },
+  { value: 'DESIGN', label: 'Esperar el diseño', detail: 'VANTIA lo define y te envía el valor' },
 ]
 
 /** Una parte de la imagen de la guía, al tamaño que tenga el recuadro. */

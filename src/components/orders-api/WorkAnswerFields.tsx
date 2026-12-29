@@ -53,6 +53,17 @@ export function WorkAnswerFields({ n, p, questions, notesError, onChange }: Prop
           />
         </Field>
       )}
+      {shows('design') && (
+        <Field label="Cuántos van" className={half}>
+          <Select
+            aria-label={`Cuántos van ${n}`}
+            value={answers.waitsForDesign ? 'DESIGN' : ''}
+            onChange={(v) => set({ waitsForDesign: v === 'DESIGN' })}
+            placeholder="Ya se sabe"
+            options={[{ value: 'DESIGN', label: 'Esperar el diseño' }]}
+          />
+        </Field>
+      )}
       {shows('anodizing') && (
         <Field label="Color del anodizado" className={half}>
           <Select
@@ -78,7 +89,7 @@ export function WorkAnswerFields({ n, p, questions, notesError, onChange }: Prop
       <Field
         label="Indicaciones"
         error={notesError}
-        hint={questions && asksAbout(questions, 'supports') ? 'Los apoyos y la toma de color van como un trabajo aparte.' : undefined}
+        hint={questions && asksAbout(questions, 'supports') ? 'La encía, los apoyos y la toma de color van como un trabajo aparte.' : undefined}
         className="col-span-6 sm:col-span-12"
       >
         <input aria-label={`Indicaciones ${n}`} className="input" value={answers.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} />

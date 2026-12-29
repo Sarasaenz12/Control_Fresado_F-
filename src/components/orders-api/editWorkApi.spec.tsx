@@ -26,7 +26,7 @@ const product = (name: string, questions: string) => ({
   hasPhoto: false,
   versions: { DOCTOR: { name, summary: '', description: '', note: null, facts: [], active: true, price: 100000, quoteOnly: false } },
 })
-const products = [product('Corona', 'CROWN'), product('Anodizado', 'ANODIZING')]
+const products = [product('Corona', 'CROWN'), product('Anodizado', 'ANODIZING'), product('Encía', 'GINGIVA')]
 
 /** Orden con una corona en Recibida, una carilla en producción y un puente listo. Guarda lo que se le envía. */
 function server({
@@ -148,6 +148,18 @@ describe('cambiar los trabajos de una orden', () => {
     await user.click(dialog.getByRole('button', { name: 'Agregar' }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]!.body).toEqual({ workType: 'Anodizado', pieces: 1, answers: { anodizing: '17 · Cian' } })
+  })
+
+  it('la encía puede esperar el diseño', async () => {
+    const sent = server({ number: 'D001' })
+    const { user } = open()
+    await user.click(await button('Agregar trabajo'))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.type(dialog.getByLabelText('Procedimiento 1'), 'Encía')
+    await user.selectOptions(await dialog.findByLabelText('Cuántos van 1'), 'Esperar el diseño')
+    await user.click(dialog.getByRole('button', { name: 'Agregar' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toEqual({ workType: 'Encía', pieces: 1, answers: { waitsForDesign: true } })
   })
 
   it('agrega un trabajo, y no lo envía si falta el procedimiento', async () => {

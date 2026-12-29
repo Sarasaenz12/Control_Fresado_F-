@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { ToothPicker } from '../../components/odontogram/ToothPicker'
 import type { CatalogProduct } from '../../domain/products'
-import { asks, matchingSupport, type Answers, type Extras, type Problems } from '../../domain/questions'
+import { asks, matchingGingiva, matchingSupport, type Answers, type Extras, type Problems } from '../../domain/questions'
 import { MOUNTINGS, type Topic } from '../../../shared/questions'
-import { ANODIZING_COLORS, ANODIZING_IMAGE, guideOf, GUIDES } from '../../../shared/shades'
+import { ANODIZING_COLORS, ANODIZING_IMAGE, FEW_SHADES, guideOf, GUIDES } from '../../../shared/shades'
 import { toggleTooth } from '../../../shared/teeth'
-import { Choices, Palette, Question, Stepper, YES_NO } from './Question'
+import { Choices, NEEDS, Palette, Question, Stepper, YES_NO } from './Question'
 
 interface QuestionsProps {
   product: CatalogProduct
@@ -23,8 +23,10 @@ export function ProcedureQuestions(props: QuestionsProps) {
       {when('requirements', <Requirements quoteOnly={props.product.quoteOnly} />)}
       {when('teeth', <Teeth {...props} />)}
       {when('mounting', <MountingQuestion {...props} />)}
+      {when('gingiva', matchingGingiva(props.product, props.extras) && <Gingiva {...props} />)}
       {when('supports', matchingSupport(props.product, props.extras) && <Supports {...props} />)}
       {when('shade', <Shade {...props} />)}
+      {when('fewShades', <FewShades {...props} />)}
       {when('anodizing', <Anodizing {...props} />)}
       {when('quantity', <Quantity {...props} />)}
       {when('notes', <Notes {...props} />)}
@@ -72,16 +74,34 @@ function MountingQuestion({ answers, problems, onChange }: QuestionsProps) {
   )
 }
 
+function Gingiva({ answers, problems, onChange }: QuestionsProps) {
+  return (
+    <Question
+      title="¿Tu trabajo requiere encía adicional?"
+      help="Se cobra por diente. Si eliges «Esperar el diseño», queda a cotizar. Si tu caso requiere cerámica estética, te lo informamos para cotizar."
+      error={problems.gingiva ?? problems.gingivaTeeth}
+    >
+      <Choices label="Encía adicional" options={NEEDS} value={answers.gingiva} onChange={(gingiva) => onChange({ gingiva })} />
+      {answers.gingiva === 'YES' && (
+        <div className="follow">
+          <h3>¿En qué dientes va la encía?</h3>
+          <ToothPicker label="Dientes con encía" teeth={answers.gingivaTeeth} onChange={(gingivaTeeth) => onChange({ gingivaTeeth })} />
+        </div>
+      )}
+    </Question>
+  )
+}
+
 function Supports({ product, answers, extras, problems, onChange }: QuestionsProps) {
   const material = matchingSupport(product, extras)?.material
   return (
     <Question
       title="¿Necesitas apoyos adicionales?"
       help={`Se cobran por unidad${material ? ` y van en el mismo material: ${material === 'PMMA' ? material : material.toLowerCase()}` : ''}.`}
-      error={problems.wantsSupports ?? problems.supportQuantity ?? problems.supportTeeth}
+      error={problems.supports ?? problems.supportQuantity ?? problems.supportTeeth}
     >
-      <Choices label="Apoyos adicionales" options={YES_NO} value={answers.wantsSupports} onChange={(wantsSupports) => onChange({ wantsSupports })} />
-      {answers.wantsSupports && (
+      <Choices label="Apoyos adicionales" options={NEEDS} value={answers.supports} onChange={(supports) => onChange({ supports })} />
+      {answers.supports === 'YES' && (
         <div className="follow">
           <h3>¿Cuántos apoyos necesitas?</h3>
           <Stepper label="Cantidad de apoyos" value={answers.supportQuantity} onChange={(supportQuantity) => onChange({ supportQuantity })} />
@@ -137,6 +157,28 @@ function Shade({ answers, extras, problems, onChange }: QuestionsProps) {
         </div>
       )}
       {answers.guide === 'NONE' && !extras.colorService && <p className="help follow">VANTIA confirma el color contigo.</p>}
+    </Question>
+  )
+}
+
+/** Los provisionales vienen en pocos colores: se eligen sin pasar por una guía. */
+function FewShades({ answers, problems, onChange }: QuestionsProps) {
+  const unsure = answers.guide === 'NONE'
+  return (
+    <Question title="Elige el color" help="Los provisionales vienen en estos colores." error={problems.shade}>
+      <Palette
+        label="Color del provisional"
+        image={guideOf('VITA_CLASSIC').image}
+        tones={FEW_SHADES}
+        value={answers.shade}
+        onChange={(shade) => onChange({ guide: 'VITA_CLASSIC', shade })}
+      />
+      <div className="cards">
+        <button type="button" aria-pressed={unsure} onClick={() => onChange({ guide: 'NONE', shade: null })}>
+          No estoy seguro
+          <small>VANTIA confirma el color contigo</small>
+        </button>
+      </div>
     </Question>
   )
 }

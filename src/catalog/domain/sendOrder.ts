@@ -1,5 +1,5 @@
 // ===== Lo que se le envía a VANTIA (puro) =====
-import type { WorkAnswers } from '../../shared/questions'
+import { asksColor, type WorkAnswers } from '../../shared/questions'
 import { shadeLabel } from '../../shared/shades'
 import { needsCase, needsPatientId, type Cart, type OrderLine } from './cart'
 import type { CatalogProduct } from './products'
@@ -16,16 +16,15 @@ export interface OrderItem {
   price: number | null
 }
 
-/** Un procedimiento del carrito: el trabajo y, aparte, sus apoyos y la toma de color. */
+/** Un procedimiento del carrito: el trabajo y, aparte, la encía, sus apoyos y la toma de color. */
 export function itemsOf(product: CatalogProduct, a: Answers, extras: Extras): OrderItem[] {
-  return chargesOf(product, a, extras).map(({ productId, units, unitPrice }) => {
-    const item = { productId, quantity: units, price: unitPrice, teeth: [], color: null }
+  return chargesOf(product, a, extras).map(({ productId, units, unitPrice, teeth, waitsForDesign }) => {
+    const item = { productId, quantity: units, price: unitPrice, teeth, color: null }
     if (productId === product.id) {
-      const color = asks(product, 'shade') && a.guide && a.guide !== 'NONE' && a.shade ? shadeLabel(a.guide, a.shade) : null
+      const color = asksColor(product.questions) && a.guide && a.guide !== 'NONE' && a.shade ? shadeLabel(a.guide, a.shade) : null
       return { ...item, teeth: asks(product, 'teeth') ? a.teeth : [], color, answers: answersOf(product, a) }
     }
-    // El apoyo lleva los suyos; la toma de color es una para todo el trabajo.
-    return { ...item, teeth: extras.supports.some((s) => s.id === productId) ? a.supportTeeth : [], answers: { notes: `Para: ${product.name}` } }
+    return { ...item, answers: { notes: `Para: ${product.name}`, ...(waitsForDesign && { waitsForDesign }) } }
   })
 }
 
@@ -39,7 +38,8 @@ export function orderBody(cart: Cart, lines: OrderLine[], products: CatalogProdu
     paymentMethod: details.paymentMethod!,
     observations: details.observations.trim() || null,
     // El modelo físico llega aparte: el servidor se lo recuerda al cliente y se lo dice al laboratorio.
-    pendingCase: needsCase(lines) && cart.caseMethod === 'PHYSICAL' ? ('MODEL' as const) : null,
+    pendingCase: needsCase(lines) && (cart.caseMethod === 'PHYSICAL' || cart.caseMethod === 'BOTH') ? ('MODEL' as const) : null,
+    scanUse: needsCase(lines) && cart.caseMethod === 'DIGITAL' ? cart.scanUse : null,
     patient: {
       name: details.patientName.trim(),
       // Si quitó el escaneo al paciente, su identificación ya no hace falta y no se envía.

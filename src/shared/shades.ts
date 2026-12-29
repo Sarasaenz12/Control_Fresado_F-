@@ -85,6 +85,9 @@ export const GUIDES: ShadeGuide[] = [
   },
 ]
 
+/** Los del provisional, con su muestra de la guía VITA clásica. */
+export const FEW_SHADES = GUIDES[0]!.groups.flatMap((g) => g.tones).filter(({ value }) => ['A1', 'A2', 'A3', 'B1'].includes(value))
+
 export const guideOf = (id: GuideId) => GUIDES.find((g) => g.id === id)!
 export const shadeLabel = (guide: GuideId, shade: string) => `${guideOf(guide).prefix} ${shade}`
 

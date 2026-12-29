@@ -30,7 +30,7 @@ describe('lo que se envía de un procedimiento', () => {
       teeth: [11, 12],
       mounting: 'BOTH' as const,
       implantTeeth: [12],
-      wantsSupports: true,
+      supports: 'YES' as const,
       supportQuantity: 3,
       supportTeeth: [14, 15],
       guide: 'NONE' as const,
@@ -48,6 +48,18 @@ describe('lo que se envía de un procedimiento', () => {
       { productId: 'Apoyo', teeth: [14, 15], quantity: 3, color: null, answers: { notes: 'Para: Corona' }, price: 70000 },
       { productId: 'Toma', teeth: [], quantity: 1, color: null, answers: { notes: 'Para: Corona' }, price: 95000 },
     ])
+  })
+
+  it('lo que espera el diseño va sin dientes, sin precio y dicho', () => {
+    const answers = { ...EMPTY_ANSWERS, teeth: [11], supports: 'DESIGN' as const }
+    expect(itemsOf(crown, answers, extras)[1]).toEqual({
+      productId: 'Apoyo',
+      teeth: [],
+      quantity: 1,
+      color: null,
+      answers: { notes: 'Para: Corona', waitsForDesign: true },
+      price: null,
+    })
   })
 
   it('un servicio va por cantidad, con el color de su anodizado', () => {
@@ -72,6 +84,7 @@ describe('el pedido completo', () => {
 
   it('el laboratorio sabe si espera el modelo físico', () => {
     expect(body({ caseMethod: 'PHYSICAL' }).pendingCase).toBe('MODEL')
-    expect(body({ caseMethod: 'DIGITAL' }).pendingCase).toBeNull()
+    expect(body({ caseMethod: 'BOTH', scanUse: 'DESIGN' })).toMatchObject({ pendingCase: 'MODEL', scanUse: null })
+    expect(body({ caseMethod: 'DIGITAL', scanUse: 'MILLING' })).toMatchObject({ pendingCase: null, scanUse: 'MILLING' })
   })
 })
