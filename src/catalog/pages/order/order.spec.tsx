@@ -118,7 +118,7 @@ async function server(input: RequestInfo | URL, init?: RequestInit) {
       return json(body.status, body)
     }
     orders.push(await req.json())
-    return json(201, { id: 'o1', number: 'D001', dueDate: '2026-12-31', total: 663000, mayChange: false })
+    return json(201, { id: 'o1', number: 'D001', dueDate: '2026-12-31', total: 663000, mayChange: false, nextSteps: ['Lleva el modelo.'] })
   }
   if (failing) return json(500, { status: 500, code: 'INTERNAL', message: 'El servidor no responde.' })
   return json(200, path === 'products' ? catalog.map(({ price: _price, quoteOnly: _quote, ...p }) => p) : catalog)
@@ -351,12 +351,14 @@ describe('las preguntas', () => {
     await press(user, 'Siguiente procedimiento')
     await title('Abutment Personalizado')
     expect(screen.getByText('Registro de mordida')).toBeInTheDocument()
+    expect(screen.getByText(/VANTIA te envía la cotización/)).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Cantidad'))
     await press(user, 'Siguiente procedimiento')
     expect(await screen.findByText(/Escribe cuántos necesitas/)).toBeInTheDocument()
     await user.type(screen.getByLabelText('Cantidad'), '1')
     await press(user, 'Siguiente procedimiento')
     await title('Escaneo de modelos')
+    expect(screen.getByText('¿Cuántos modelos vas a enviar?')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Indicaciones para el escaneo'), 'Con cuidado')
     await press(user, 'Siguiente procedimiento')
     await title('Escaneo al paciente')
@@ -534,6 +536,7 @@ describe('enviar el pedido', () => {
         priority: 'PRIME',
         paymentMethod: 'TRANSFER',
         observations: null,
+        pendingCase: null,
         patient: { name: 'Paciente Demo', identification: null },
         patientConsent: true,
         accepted: true,
@@ -576,6 +579,7 @@ describe('enviar el pedido', () => {
       items: [{ answers: { preferredDate: '2027-01-15T09:00' } }],
     })
     expect(await screen.findByText(/oficina de VANTIA: Calle 1/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Qué sigue' })).getByText('Lleva el modelo.')).toBeInTheDocument()
     expect(screen.queryByText('@llave-demo')).not.toBeInTheDocument()
   })
 

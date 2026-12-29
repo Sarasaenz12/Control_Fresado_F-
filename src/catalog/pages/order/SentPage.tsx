@@ -41,6 +41,16 @@ export function SentPage({ sent, service, progress, onRetryFiles }: SentPageProp
           </button>
         </Notice>
       )}
+      {order.nextSteps.length > 0 && (
+        <section className="box" aria-labelledby="next">
+          <h2 id="next">Qué sigue</h2>
+          <ul className="bullets">
+            {order.nextSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="box total">
         <span>Total</span>
         <strong>{order.total === 0 && order.mayChange ? 'A cotizar' : money(order.total)}</strong>

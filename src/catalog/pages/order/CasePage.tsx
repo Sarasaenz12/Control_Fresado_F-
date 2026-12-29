@@ -14,7 +14,7 @@ const METHODS: { value: CaseMethod; label: string; detail: string }[] = [
 const UPLOAD = {
   DIGITAL: {
     title: 'Sube tus archivos STL',
-    help: 'Arcada superior, arcada inferior y registro de mordida. También puedes subir fotos.',
+    help: 'Arcada superior, arcada inferior y registro de mordida. También puedes subir fotos. Si aún no los tienes, los subes después en «Mis pedidos».',
   },
   PHYSICAL: { title: 'Fotos o radiografías', help: 'Opcional: lo que nos ayude a planear el trabajo.' },
 }
@@ -70,7 +70,7 @@ export function CasePage({ lines }: { lines: OrderLine[] }) {
       <div className="bottom">
         {warned && withoutScans && (
           <p className="notice" role="alert">
-            Todavía no has subido ningún STL. Puedes continuar y enviarlos después.
+            Todavía no has subido ningún STL. Puedes continuar y subirlos después en «Mis pedidos».
           </p>
         )}
         <button type="button" className="btn" onClick={next}>

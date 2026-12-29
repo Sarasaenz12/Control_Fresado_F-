@@ -80,6 +80,8 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato, las rev
 - **Mientras se llena el pedido no salen precios**: ya se vieron en el catálogo; la suma sale en el resumen.
 - **Cada color lleva su muestra**, recortada de la imagen de su guía (`shared/shades.ts`): en el celular la guía completa es pequeña.
 - **Los STL se piden, pero no detienen el pedido**: como en el formulario, se pueden enviar después, y la página lo avisa.
+- **Al terminar sale «Qué sigue»**: lo que hay que llevar o esperar (modelo físico, STL, abutment, escaneo, color). El texto lo
+  arma el servidor (`nextSteps`), porque es el mismo del correo.
 - **La boca en 3D** (`components/odontogram/`) es el «Selector de dientes VANTIA». Se baja solo al elegir dientes (unos 1,7 MB con
   la librería). Los números y el campo escrito hacen lo mismo y quedan si no se alcanza a bajar o el navegador no puede con 3D. El modelo
   (`catalogo/public/modelos/boca-3d.glb`) es el original simplificado de 7,8 a 1,5 MB.
