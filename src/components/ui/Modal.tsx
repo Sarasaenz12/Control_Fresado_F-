@@ -93,7 +93,11 @@ export function Modal({
           <IconButton icon={X} label="Cerrar" onClick={onClose} className="-mr-2 -mt-1" />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
-        {footer && <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">{footer}</footer>}
+        {footer && (
+          <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
+            {footer}
+          </footer>
+        )}
       </div>
     </div>,
     document.body,
