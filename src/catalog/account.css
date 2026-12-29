@@ -244,6 +244,37 @@
   .facts + .help {
     margin-bottom: 24px;
   }
+  .tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .tiles a {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--black);
+    color: var(--white);
+    text-decoration: none;
+    transition: border-color 0.2s;
+  }
+  .tiles a:hover {
+    border-color: var(--gold);
+  }
+  .tiles strong {
+    color: var(--gold);
+    font: 700 17px var(--head);
+  }
+  .tiles span {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.35;
+  }
   .prose h2 {
     margin: 20px 0 4px;
     font: 700 17px var(--head);

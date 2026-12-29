@@ -28,6 +28,12 @@ export const EMPTY_CART: Cart = { owner: null, lines: [], caseMethod: null, deta
 
 export const newLine = (id: string, productId: string): CartLine => ({ id, productId, answers: EMPTY_ANSWERS, reviewed: false })
 
+/** Al quitar uno desde el producto sale el último sin responder; si todos tienen respuestas, el último. */
+export function lineToRemove(lines: CartLine[], productId: string): CartLine | undefined {
+  const same = lines.filter((l) => l.productId === productId)
+  return same.filter((l) => !l.reviewed).at(-1) ?? same.at(-1)
+}
+
 /**
  * El carrito para quien está mirando (`null` = no ha entrado). Al entrar se queda con lo que llevaba; el de otra persona, o
  * el de quien ya cerró su sesión, no se muestra.

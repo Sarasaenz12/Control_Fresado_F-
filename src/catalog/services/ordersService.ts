@@ -1,6 +1,6 @@
 // ===== Los pedidos del cliente contra el servidor =====
 import type { Api } from '../../services/api/client'
-import type { MyOrder, MyOrderSummary } from '../domain/myOrders'
+import type { MyOrder, MyOrderSummary, MyPayments } from '../domain/myOrders'
 import type { OrderBody } from '../domain/sendOrder'
 
 export interface SentOrder {
@@ -36,6 +36,7 @@ export const createOrdersService = ({ client, unwrap, upload }: Api, apiUrl: str
   list: (offset: number) =>
     unwrap<{ items: MyOrderSummary[]; total: number }>(client.GET('/api/portal/me/orders', { params: { query: { offset } } } as never) as never),
   get: (orderId: string) => unwrap<MyOrder>(client.GET('/api/portal/me/orders/{orderId}', { params: { path: { orderId } } } as never) as never),
+  payments: () => unwrap<MyPayments>(client.GET('/api/portal/me/payments') as never),
   sendReceipt(orderId: string, file: File) {
     const form = new FormData()
     form.append('file', file)

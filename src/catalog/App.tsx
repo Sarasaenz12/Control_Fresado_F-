@@ -8,7 +8,10 @@ import { ForgotPassword } from './pages/ForgotPassword'
 import { Register } from './pages/Register'
 import { ResetPassword } from './pages/ResetPassword'
 import { SignIn } from './pages/SignIn'
-import { MyOrders } from './pages/my-orders/MyOrders'
+import { ConfirmedOnly } from './pages/my-orders/ConfirmedOnly'
+import { MyOrderPage } from './pages/my-orders/MyOrderPage'
+import { MyOrdersPage } from './pages/my-orders/MyOrdersPage'
+import { MyPaymentsPage } from './pages/my-orders/MyPaymentsPage'
 import { OrderFlow } from './pages/order/OrderFlow'
 import { placePath, replaceRoute, useRoute } from './router'
 import type { OrdersService } from './services/ordersService'
@@ -38,7 +41,21 @@ export function App({ products, orders }: { products: ProductsService; orders: O
     case 'cuenta':
       return profile ? <Account profile={profile} /> : <SignIn />
     case 'mis-pedidos':
-      return profile ? <MyOrders profile={profile} orderId={param} service={orders} /> : <SignIn reason="Entra a tu cuenta para ver tus pedidos." />
+      return profile ? (
+        <ConfirmedOnly profile={profile} eyebrow="Mis pedidos">
+          {param ? <MyOrderPage key={param} orderId={param} service={orders} /> : <MyOrdersPage service={orders} />}
+        </ConfirmedOnly>
+      ) : (
+        <SignIn reason="Entra a tu cuenta para ver tus pedidos." />
+      )
+    case 'mis-pagos':
+      return profile ? (
+        <ConfirmedOnly profile={profile} eyebrow="Mis pagos">
+          <MyPaymentsPage service={orders} />
+        </ConfirmedOnly>
+      ) : (
+        <SignIn reason="Entra a tu cuenta para ver tus pagos." />
+      )
     case 'entrar':
     case 'crear-cuenta':
       // Ya entró: sigue con lo que estaba mirando.

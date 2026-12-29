@@ -3,13 +3,11 @@ import { useLoad } from '../../components/useLoad'
 import { useSubmit } from '../../components/useSubmit'
 import { debtLabel, instantDay, orderStatus, type MyOrderSummary } from '../../domain/myOrders'
 import { dayLabel } from '../../domain/questions'
-import { PATHS } from '../../router'
+import { PATHS, TO_ACCOUNT } from '../../router'
 import type { OrdersService } from '../../services/ordersService'
 import { OrderFrame } from '../order/OrderFrame'
 import { LoadProblem } from './LoadProblem'
 import '../../my-orders.css'
-
-const BACK = { href: PATHS.home, label: 'Catálogo' }
 
 /** Todas las órdenes del cliente, las más recientes primero. */
 export function MyOrdersPage({ service }: { service: OrdersService }) {
@@ -18,7 +16,7 @@ export function MyOrdersPage({ service }: { service: OrdersService }) {
   const next = useSubmit()
   if (!data) {
     return (
-      <OrderFrame eyebrow="Mis pedidos" title={error ? 'No pudimos abrir tus pedidos' : 'Buscando tus pedidos…'} back={BACK}>
+      <OrderFrame eyebrow="Mis pedidos" title={error ? 'No pudimos abrir tus pedidos' : 'Buscando tus pedidos…'} back={TO_ACCOUNT}>
         <LoadProblem error={error} onRetry={retry} />
       </OrderFrame>
     )
@@ -26,7 +24,7 @@ export function MyOrdersPage({ service }: { service: OrdersService }) {
   const orders = [...data.items, ...more]
   if (orders.length === 0) {
     return (
-      <OrderFrame eyebrow="Mis pedidos" title="Todavía no tienes pedidos" lead="Cuando envíes el primero, aquí ves cómo va." back={BACK}>
+      <OrderFrame eyebrow="Mis pedidos" title="Todavía no tienes pedidos" lead="Cuando envíes el primero, aquí ves cómo va." back={TO_ACCOUNT}>
         <a className="btn" href={PATHS.home}>
           Ver los productos
         </a>
@@ -34,7 +32,7 @@ export function MyOrdersPage({ service }: { service: OrdersService }) {
     )
   }
   return (
-    <OrderFrame eyebrow="Mis pedidos" title="Tus pedidos" lead="Abre uno para ver cómo va cada trabajo, tus pagos y tus archivos." back={BACK}>
+    <OrderFrame eyebrow="Mis pedidos" title="Tus pedidos" lead="Abre uno para ver cómo va cada trabajo, tus pagos y tus archivos." back={TO_ACCOUNT}>
       <ul className="orders" aria-label="Tus pedidos">
         {orders.map((order) => (
           <OrderRow key={order.id} order={order} />

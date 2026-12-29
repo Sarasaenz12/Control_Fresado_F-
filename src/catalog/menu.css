@@ -584,7 +584,7 @@
   .order-fab .msg::after {
     content: '';
     position: absolute;
-    right: 17px;
+    right: 22px;
     bottom: -6px;
     width: 9px;
     height: 9px;
@@ -594,18 +594,20 @@
     transform: rotate(45deg);
   }
   .order-fab .hand {
-    width: 46px;
-    height: 46px;
+    width: 56px;
+    height: 56px;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo));
-    font-size: 22px;
-    line-height: 1;
+    background: var(--black);
+    border: 1.5px solid var(--gold);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
     transition:
       box-shadow 0.2s,
       filter 0.2s;
+  }
+  .order-fab .hand svg {
+    width: 74%;
   }
   .order-fab:hover .hand {
     filter: brightness(1.08);
@@ -628,9 +630,8 @@
       max-width: 130px;
     }
     .order-fab .hand {
-      width: 42px;
-      height: 42px;
-      font-size: 20px;
+      width: 52px;
+      height: 52px;
     }
   }
 
@@ -830,17 +831,76 @@
     flex: 1 1 auto;
     min-height: 44px;
   }
-  .add a {
-    font-size: 14px;
+  /* La cantidad ocupa lo mismo que el botón: las tarjetas siguen niveladas. */
+  .add .step {
+    flex: 0 0 52px;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1;
+  }
+  .add .qty {
+    flex: 1;
+    font: 700 20px var(--head);
+    text-align: center;
   }
   /* Vacío no ocupa lugar: si no, el botón queda corrido. */
-  .add span:empty {
+  .add .qty:empty {
     position: absolute;
+  }
+  .see-cart {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+  .round {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    color: var(--gold);
+    transition: background 0.2s;
+  }
+  .round:hover {
+    background: rgba(212, 158, 46, 0.14);
+  }
+  .round svg {
+    width: 27px;
+    height: 27px;
+  }
+  .cart-link {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    transition: transform 0.2s;
+  }
+  .cart-link:hover {
+    transform: translateY(-2px);
+  }
+  .cart-link svg {
+    display: block;
+  }
+  .badge {
+    position: absolute;
+    top: -5px;
+    right: -11px;
+    min-width: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--blue);
+    color: #08080a;
+    font: 700 12px/20px var(--head);
+    text-align: center;
   }
   .acts {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
   }
   .enter {
     font-family: var(--head);
@@ -856,28 +916,9 @@
   .enter:hover {
     background: var(--gold-hi);
   }
-  .enter + .enter {
-    padding: 9px 17px;
-    border: 1px solid var(--gold);
-    background: none;
-    color: var(--gold);
-  }
   @media (max-width: 560px) {
     .acts .pill {
       display: none;
-    }
-    /* Dos botones no caben al lado del logo: van debajo, del mismo ancho. */
-    .bar:has(.enter + .enter) {
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .acts:has(.enter + .enter) {
-      flex: 1 1 100%;
-    }
-    .enter + .enter,
-    .enter:has(+ .enter) {
-      flex: 1;
-      text-align: center;
     }
   }
 }

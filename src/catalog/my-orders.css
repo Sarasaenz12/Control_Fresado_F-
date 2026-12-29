@@ -141,10 +141,47 @@
     margin-top: 8px;
   }
   .answers {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 10px;
     margin: 12px 0 0;
+  }
+  .answers .btn {
+    min-height: 48px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .pay-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pay-rows li + li {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .pay-rows a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 52px;
+    padding: 8px 0;
+    color: var(--muted);
+    font-weight: 400;
+    text-decoration: none;
+  }
+  .pay-rows a:hover strong {
+    text-decoration: underline;
+  }
+  .pay-rows strong {
+    margin-right: 6px;
+    color: var(--gold);
+  }
+  .pay-rows b {
+    color: var(--white);
+    text-align: right;
+    white-space: nowrap;
   }
   .receipts {
     display: grid;

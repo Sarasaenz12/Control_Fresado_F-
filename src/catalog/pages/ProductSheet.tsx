@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useCart } from '../cart/CartProvider'
 import { AddToCart } from '../components/AddToCart'
 import { Photo, Stars } from '../components/ProductBits'
 import type { Menu } from '../domain/menus'
@@ -16,6 +17,17 @@ interface ProductSheetProps {
 
 /** La ficha, en una ventana sobre la lista. Se cierra con el botón, con Escape o tocando afuera. */
 export function ProductSheet({ product, menu, photo, signedIn, onClose }: ProductSheetProps) {
+  const { cart } = useCart()
+  const order = product && (
+    <>
+      <AddToCart product={product} />
+      {cart.lines.length > 0 && (
+        <a className="see-cart" href={PATHS.cart}>
+          Ver mi carrito →
+        </a>
+      )}
+    </>
+  )
   const closeButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
@@ -55,7 +67,7 @@ export function ProductSheet({ product, menu, photo, signedIn, onClose }: Produc
                   ))}
                 </ul>
                 {product.note && <p className="smallnote">{product.note}</p>}
-                {menu.kind !== 'PATIENTS' && <AddToCart product={product} />}
+                {menu.kind !== 'PATIENTS' && order}
                 {menu.kind === 'PATIENTS' && (
                   <div className="actions">
                     <button type="button" className="btn alt" onClick={onClose}>
@@ -68,7 +80,7 @@ export function ProductSheet({ product, menu, photo, signedIn, onClose }: Produc
                     )}
                   </div>
                 )}
-                {menu.kind === 'PATIENTS' && !signedIn && <AddToCart product={product} />}
+                {menu.kind === 'PATIENTS' && !signedIn && order}
               </div>
             </section>
             <p className="footer">{menu.footer}</p>

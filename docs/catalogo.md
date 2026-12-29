@@ -64,12 +64,16 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
   aceptarla se confirma, porque ese trabajo no se hace; si ya se empezó, solo se puede aceptar.
 - **El comprobante de pago** (`ReceiptBox`, `domain/receipts.ts`) no descuenta nada: queda en revisión hasta que Leidy o Camila
   anotan el abono, o dice por qué no sirvió.
+- **La cuenta** es el ícono de la persona, arriba. Adentro están «Mis pedidos» y **«Mis pagos»** (`MyPaymentsPage`): lo que debe
+  por orden, los comprobantes en revisión y los pagos que VANTIA le anotó, de todos sus pedidos.
 - **Los archivos que faltaron** se suben desde la orden y suben apenas se eligen; de una cancelada ya no.
 - **Lo que no se sabe no se inventa**: si solo el formulario dice que pagó una parte, no se muestra un saldo.
 - **El carrito vive en el aparato** hasta enviarlo (`cart/`): lo elegido en `localStorage` y los archivos en la base de datos del
   navegador. Quien no ha entrado puede llenarlo y al entrar lo conserva; al cerrar la sesión, o si entra otra persona, se borra
   todo, porque el computador puede ser compartido.
-- **Cada «Agregar» es otro procedimiento**: el mismo producto puede ir en otro color o en otros dientes.
+- **El carrito es una canasta en forma de muela** (`BasketIcon`), arriba y en el botón flotante. Después de agregar un producto se ve
+  cuántos lleva, con − y +. **Cada uno es otro procedimiento**: puede ir en otro color o en otros dientes. El − quita primero uno
+  sin responder.
 - **Qué se pregunta lo decide el producto** (`questions`, que Camila cambia en su ficha) y `domain/questions.ts` dice qué
   preguntas son, qué falta y qué se cobra: por diente, o por cantidad en los servicios; los apoyos y la toma de color se cobran
   aparte (los apoyos van del mismo material del trabajo, y si no hay de ese material, como en resina o feldespato, no se ofrecen), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.

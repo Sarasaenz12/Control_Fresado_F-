@@ -64,6 +64,14 @@ export interface MyOrder extends MyOrderSummary {
   invoice: { version: number; total: number; issuedAt: string } | null
 }
 
+/** Los pagos de todos sus pedidos. */
+export interface MyPayments {
+  /** `due` nulo = pagó una parte y VANTIA todavía no ha anotado cuánto. */
+  owing: { orderId: string; number: string; due: number | null }[]
+  payments: (MyOrder['payments'][number] & { orderId: string; number: string })[]
+  receipts: { id: string; sentAt: string; orderId: string; number: string }[]
+}
+
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CARD' | 'OTHER'
 export const METHOD_LABEL: Record<PaymentMethod, string> = { CASH: 'Efectivo', TRANSFER: 'Transferencia', CARD: 'Tarjeta', OTHER: 'Otro medio' }
 
