@@ -59,7 +59,7 @@ export function NewOrderFromApi({ onClose }: { onClose: () => void }) {
   const notice = pricingNotice(estimate)
   const filesError = orderFilesError(files)
   const save = () => {
-    const r = createOrderBody(d)
+    const r = createOrderBody(d, catalog)
     const missingConsent = consentError(request)
     setErrors(r.ok ? {} : r.errors)
     setRequestError(missingConsent)

@@ -14,6 +14,7 @@ export default defineConfig({
       reporter: ['text-summary', 'lcov'],
       include: [
         'src/domain/**/*.ts',
+        'src/shared/**/*.ts',
         'src/catalog/**/*.{ts,tsx}',
         'src/services/spreadsheet.ts',
         'src/services/api/errors.ts',

@@ -1,10 +1,10 @@
 // ===== Los productos como los ve un cliente (puro) =====
+import type { ProductQuestions } from '../../shared/questions'
 
 export type Category = 'CROWN' | 'VENEER' | 'INLAY' | 'PROVISIONAL' | 'TITANIUM' | 'SERVICE' | 'DIAGNOSTIC'
 
 /** Qué se le pregunta al pedirlo (`questions.ts`). */
-export type ProductQuestions =
-  'CROWN' | 'TOOTH' | 'PER_TOOTH' | 'SUPPORT' | 'COLOR_SERVICE' | 'ANODIZING' | 'ABUTMENT' | 'MODEL_SCAN' | 'PATIENT_SCAN' | 'QUANTITY'
+export type { ProductQuestions }
 
 export interface CatalogProduct {
   id: string

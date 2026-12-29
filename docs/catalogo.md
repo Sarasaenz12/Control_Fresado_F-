@@ -4,7 +4,7 @@ Página de los clientes: doctores y técnicos que compran. Es **otra página**, 
 
 ## Por qué en este mismo proyecto
 
-Comparte con el aplicativo el cliente de la API, los tipos del contrato y las revisiones automáticas, pero se construye aparte: `npm run build` deja el aplicativo en `dist/` y el catálogo en `dist-catalogo/`. Lo comprueba `npm run arquitectura`: el catálogo solo puede usar `src/services/api/` y `src/services/download.ts`, y el aplicativo no puede usar nada de `src/catalog/`.
+Comparte con el aplicativo el cliente de la API, los tipos del contrato, las revisiones automáticas y, en `src/shared/`, las preguntas de cada producto, los dientes y las guías de color, pero se construye aparte: `npm run build` deja el aplicativo en `dist/` y el catálogo en `dist-catalogo/`. Lo comprueba `npm run arquitectura`: el catálogo solo puede usar `src/shared/`, `src/services/api/` y `src/services/download.ts`, y el aplicativo no puede usar nada de `src/catalog/`.
 
 | Dónde | Qué hay |
 |---|---|
@@ -74,11 +74,11 @@ Comparte con el aplicativo el cliente de la API, los tipos del contrato y las re
 - **El carrito lleva una muelita** (`CartIcon`), arriba. Después de agregar un producto se ve
   cuántos lleva, con − y +. **Cada uno es otro procedimiento**: puede ir en otro color o en otros dientes. El − quita primero uno
   sin responder.
-- **Qué se pregunta lo decide el producto** (`questions`, que Camila cambia en su ficha) y `domain/questions.ts` dice qué
+- **Qué se pregunta lo decide el producto** (`questions`, que Camila cambia en su ficha) y `shared/questions.ts` dice qué
   preguntas son, qué falta y qué se cobra: por diente, o por cantidad en los servicios; los apoyos y la toma de color se cobran
   aparte (los apoyos van del mismo material del trabajo, y si no hay de ese material, como en resina o feldespato, no se ofrecen), y cada procedimiento que pida la toma de color la suma. La nota del producto sale mientras se responde.
 - **Mientras se llena el pedido no salen precios**: ya se vieron en el catálogo; la suma sale en el resumen.
-- **Cada color lleva su muestra**, recortada de la imagen de su guía (`domain/shades.ts`): en el celular la guía completa es pequeña.
+- **Cada color lleva su muestra**, recortada de la imagen de su guía (`shared/shades.ts`): en el celular la guía completa es pequeña.
 - **Los STL se piden, pero no detienen el pedido**: como en el formulario, se pueden enviar después, y la página lo avisa.
 - **La boca en 3D** (`components/odontogram/`) es el «Selector de dientes VANTIA». Se baja solo al elegir dientes (unos 1,7 MB con
   la librería). Los números y el campo escrito hacen lo mismo y quedan si no se alcanza a bajar o el navegador no puede con 3D. El modelo

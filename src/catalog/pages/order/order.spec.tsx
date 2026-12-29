@@ -530,7 +530,7 @@ describe('enviar el pedido', () => {
     expect(orders).toEqual([
       {
         requestKey: expect.stringMatching(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/),
-        items: [{ productId: 'corona', teeth: [11, 21], quantity: 2, color: 'VITA A2', details: 'Sobre diente', price: 255000 }],
+        items: [{ productId: 'corona', teeth: [11, 21], quantity: 2, color: 'VITA A2', answers: { mounting: 'TOOTH' }, price: 255000 }],
         priority: 'PRIME',
         paymentMethod: 'TRANSFER',
         observations: null,
@@ -573,7 +573,7 @@ describe('enviar el pedido', () => {
     expect(orders[0]).toMatchObject({
       observations: 'Llamar antes',
       patient: { identification: '123' },
-      items: [{ details: 'Día que le interesa: 15/01/2027, 09:00' }],
+      items: [{ answers: { preferredDate: '2027-01-15T09:00' } }],
     })
     expect(await screen.findByText(/oficina de VANTIA: Calle 1/)).toBeInTheDocument()
     expect(screen.queryByText('@llave-demo')).not.toBeInTheDocument()

@@ -17,12 +17,28 @@ const work = (id: string, workType: string) => ({
   price: { status: 'NO_PRICE', units: 1, unitPrice: null, amount: null },
 })
 
+const product = (name: string, questions: string) => ({
+  id: name,
+  category: 'CROWN',
+  questions,
+  material: null,
+  aestheticLevel: null,
+  hasPhoto: false,
+  versions: { DOCTOR: { name, summary: '', description: '', note: null, facts: [], active: true, price: 100000, quoteOnly: false } },
+})
+const products = [product('Corona', 'CROWN'), product('Anodizado', 'ANODIZING')]
+
 /** Orden con una corona en Recibida, una carilla en producción y un puente listo. Guarda lo que se le envía. */
-function server({ fail, works = ['p1', 'p2', 'p3'], cancelled = false }: { fail?: string; works?: string[]; cancelled?: boolean } = {}) {
+function server({
+  fail,
+  works = ['p1', 'p2', 'p3'],
+  cancelled = false,
+  number = '00027',
+}: { fail?: string; works?: string[]; cancelled?: boolean; number?: string } = {}) {
   const sent: { method: string; path: string; body?: unknown }[] = []
   const order = {
     id: 'o1',
-    number: '00027',
+    number,
     client: 'Consultorio Demo',
     clientId: null,
     technicianId: null,
@@ -48,6 +64,7 @@ function server({ fail, works = ['p1', 'p2', 'p3'], cancelled = false }: { fail?
         sent.push({ method: req.method, path, ...(req.method !== 'DELETE' && { body: await req.json() }) })
         return fail ? json(422, { status: 422, code: 'WORK_ALREADY_DONE', message: fail }) : json(200, order)
       }
+      if (path === '/api/products') return json(200, products)
       if (path === '/api/orders/o1') return json(200, order)
       if (path === '/api/order-stages/orders/o1')
         return json(200, {
@@ -95,6 +112,42 @@ describe('cambiar los trabajos de una orden', () => {
     expect(dialog.getByText(/ya lo está haciendo/)).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: 'Guardar cambio' }))
     expect(await dialog.findByText('Ese trabajo ya está listo.')).toBeInTheDocument()
+  })
+
+  it('pregunta lo mismo que el catálogo según el producto, y envía las respuestas', async () => {
+    const sent = server({ number: 'D001' })
+    const { user } = open()
+    await user.click(await button('Cambiar Corona'))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.selectOptions(await dialog.findByLabelText('Va sobre 1'), 'Ambas')
+    expect(dialog.queryByLabelText('Color del anodizado 1')).not.toBeInTheDocument()
+    await user.type(dialog.getByLabelText('Dientes 1'), ',12')
+    expect(dialog.getByLabelText('Piezas 1')).toHaveValue(2)
+    await user.click(dialog.getByRole('button', { name: '12' }))
+    await user.clear(dialog.getByLabelText('Color 1'))
+    await user.selectOptions(dialog.getByLabelText('Si falta el color 1'), 'VANTIA hace la toma')
+    await user.type(dialog.getByLabelText('Indicaciones 1'), 'Pulir')
+    await user.click(dialog.getByRole('button', { name: 'Guardar cambio' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toEqual({
+      workType: 'Corona',
+      pieces: 2,
+      teeth: '11,12',
+      answers: { mounting: 'BOTH', implantTeeth: [12], colorPending: 'VANTIA', notes: 'Pulir' },
+    })
+  })
+
+  it('otro producto trae otras preguntas', async () => {
+    const sent = server({ number: 'D001' })
+    const { user } = open()
+    await user.click(await button('Agregar trabajo'))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.type(dialog.getByLabelText('Procedimiento 1'), 'Anodizado')
+    await user.selectOptions(await dialog.findByLabelText('Color del anodizado 1'), '17 · Cian')
+    expect(dialog.queryByLabelText('Va sobre 1')).not.toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: 'Agregar' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toEqual({ workType: 'Anodizado', pieces: 1, answers: { anodizing: '17 · Cian' } })
   })
 
   it('agrega un trabajo, y no lo envía si falta el procedimiento', async () => {

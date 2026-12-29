@@ -42,18 +42,18 @@ describe('lo que se envía de un procedimiento', () => {
         teeth: [11, 12],
         quantity: 2,
         color: null,
-        details: 'Sobre implante: 12 · Sobre diente: 11 · Color por confirmar: VANTIA hace la toma',
+        answers: { mounting: 'BOTH', implantTeeth: [12], colorPending: 'VANTIA' },
         price: 255000,
       },
-      { productId: 'Apoyo', teeth: [14, 15], quantity: 3, color: null, details: 'Para: Corona', price: 70000 },
-      { productId: 'Toma', teeth: [], quantity: 1, color: null, details: 'Para: Corona', price: 95000 },
+      { productId: 'Apoyo', teeth: [14, 15], quantity: 3, color: null, answers: { notes: 'Para: Corona' }, price: 70000 },
+      { productId: 'Toma', teeth: [], quantity: 1, color: null, answers: { notes: 'Para: Corona' }, price: 95000 },
     ])
   })
 
   it('un servicio va por cantidad, con el color de su anodizado', () => {
     const answers = { ...EMPTY_ANSWERS, quantity: 2, anodizing: '17 · Cian' }
     expect(itemsOf(products[3]!, answers, extras)).toEqual([
-      { productId: 'Chroma', teeth: [], quantity: 2, color: null, details: 'Anodizado: 17 · Cian', price: null },
+      { productId: 'Chroma', teeth: [], quantity: 2, color: null, answers: { anodizing: '17 · Cian' }, price: null },
     ])
   })
 })
